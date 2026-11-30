@@ -110,7 +110,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
             patch("frappe.db.exists", return_value="FILE-DRIVER-SOURCE"),
         ):
             self.assertTrue(is_driver_private_attachment(duplicate))
-            with patch("frappe.get_roles", return_value=["Fleet Manager"]):
+            with patch("frappe.get_roles", return_value=["Fleet Manager"]):  # FLEET_ROLES
                 self.assertFalse(
                     file_has_permission(
                         duplicate, user="fleet@example.invalid", ptype="read"
@@ -1435,3 +1435,111 @@ class TestDriverIntegration(unittest.TestCase):
         self.assertEqual(redact.call_count, 2)
         self.assertEqual(clear_field.call_count, 2)
         self.assertEqual(remove_shares.call_count, 2)
+
+
+class TestDriverEmployeeCompanyPermission(unittest.TestCase):
+    """Test Company User Permission enforcement on Employee read in Driver._validate_employee_link."""
+
+    def setUp(self):
+        self.company = _get_test_company()
+
+    def tearDown(self):
+        for driver in frappe.get_all("Driver", filters={"driver_name": ["like", "Test Driver%"]}):
+            _delete_test_record("Driver", driver.name)
+
+    def test_employee_link_blocks_when_no_company_user_permission(
+        self,
+    ):
+        """Fleet Manager without Company User Permission on Employee cannot link Driver to Employee."""
+        from sotrama.tp.doctype.driver.driver import Driver
+
+        driver = frappe.new_doc("Driver")
+        driver.driver_name = "Test Driver Employee Permission"
+        driver.company = self.company
+        driver.license_number = "TEST-LIC-001"
+        driver.license_expiry = add_days(today(), 365)
+        driver.employee = "HR-EMP-001"
+
+        with (
+            patch("frappe.get_doc") as mock_get_doc,
+            patch("frappe.db.get_value") as mock_get_value,
+            patch("frappe.get_roles", return_value=["Fleet Manager"]),
+            patch("sotrama.tp.settings.get_tp_setting", return_value=1),
+            self.assertRaises(frappe.PermissionError),
+        ):
+            mock_employee = frappe._dict(
+                name="HR-EMP-001",
+                company="OTHER-COMPANY",
+                status="Active",
+                employee_name="HR Employee",
+                company_email="hr@example.com",
+                date_of_joining=today(),
+                check_permission=Mock(),
+            )
+            mock_get_doc.return_value = mock_employee
+
+            def get_value_side_effect(doctype, filters, fields, as_dict=True):
+                if doctype == "Employee" and filters.get("name") == "HR-EMP-001":
+                    return frappe._dict(
+                        company="OTHER-COMPANY",
+                        status="Active",
+                    )
+                return None
+
+            mock_get_value.side_effect = get_value_side_effect
+
+            with patch(
+                "sotrama.tp.doctype.driver.driver.validate_company_access"
+            ) as mock_validate:
+                mock_validate.side_effect = frappe.PermissionError(
+                    "No Company User Permission for OTHER-COMPANY"
+                )
+                Driver._validate_employee_link(driver)
+
+    def test_employee_link_allows_when_company_user_permission_exists(
+        self,
+    ):
+        """Fleet Manager WITH Company User Permission on Employee can link Driver to Employee."""
+        from sotrama.tp.doctype.driver.driver import Driver
+
+        driver = frappe.new_doc("Driver")
+        driver.driver_name = "Test Driver Employee Permission OK"
+        driver.company = self.company
+        driver.license_number = "TEST-LIC-002"
+        driver.license_expiry = add_days(today(), 365)
+        driver.employee = "HR-EMP-002"
+
+        with (
+            patch("frappe.get_doc") as mock_get_doc,
+            patch("frappe.db.get_value") as mock_get_value,
+            patch("frappe.get_roles", return_value=["Fleet Manager"]),
+            patch("sotrama.tp.settings.get_tp_setting", return_value=1),
+        ):
+            mock_employee = frappe._dict(
+                name="HR-EMP-002",
+                company=self.company,
+                status="Active",
+                employee_name="HR Employee 2",
+                company_email="hr2@example.com",
+                date_of_joining=today(),
+                check_permission=Mock(),
+            )
+            mock_get_doc.return_value = mock_employee
+
+            def get_value_side_effect(doctype, filters, fields, as_dict=True):
+                if doctype == "Employee" and filters.get("name") == "HR-EMP-002":
+                    return frappe._dict(
+                        company=self.company,
+                        status="Active",
+                    )
+                return None
+
+            mock_get_value.side_effect = get_value_side_effect
+
+            with patch(
+                "sotrama.tp.doctype.driver.driver.validate_company_access"
+            ) as mock_validate:
+                mock_validate.return_value = None
+                Driver._validate_employee_link(driver)
+
+            self.assertEqual(driver.company, self.company)

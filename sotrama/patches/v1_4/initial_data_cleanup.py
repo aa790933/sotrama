@@ -29,17 +29,19 @@ def execute():
         refresh_vehicle_document_statuses,
     )
 
+    # Security remediations FIRST — must complete before master normalization
+    # These are idempotent and safe to run early
+    remove_unsafe_fleet_docshares()
+    migrate_driver_private_attachments()
+    migrate_fleet_attachments_private()
+    remediate_fleet_alert_todo_assignments()
+
+    # Master data and reference normalization (after security)
     ensure_default_masters()
     migrate_fleet_document_options()
     simplify_fleet_reference_masters()
     remove_legacy_algerian_localization_workspace()
     normalize_fleet_master_names()
-
-    # These security remediations must complete before the upgrade is considered successful.
-    remove_unsafe_fleet_docshares()
-    migrate_driver_private_attachments()
-    migrate_fleet_attachments_private()
-    remediate_fleet_alert_todo_assignments()
 
     # This is a one-off backfill for every Vehicle, including draft records.
     # The daily scheduler only processes submitted Vehicles, so it cannot

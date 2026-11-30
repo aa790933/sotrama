@@ -64,6 +64,24 @@ scheduler_events = {
 }
 
 
+# Global search — make TP doctypes discoverable in Frappe global search
+global_search_doctypes = {
+    "Sotrama": [
+        "Vehicle",
+        "Driver",
+        "Maintenance Job Card",
+        "Maintenance Schedule",
+        "Vehicle Inspection",
+        "Breakdown Incident",
+        "Operational Task",
+        "Company Classification",
+        "Vehicle Document",
+        "Vehicle Make",
+        "Vehicle Model",
+    ]
+}
+
+
 # ---------------------------------------------------------------------------
 # Desk assets are registered per DocType; no global bundle is needed.
 # ---------------------------------------------------------------------------

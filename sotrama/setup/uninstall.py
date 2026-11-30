@@ -61,7 +61,11 @@ def preserve_company_fields_on_uninstall():
     from sotrama.permissions import (
         preserve_driver_file_privacy_on_uninstall,
         preserve_fleet_file_privacy_on_uninstall,
+        migrate_fleet_attachments_private,
     )
 
     preserve_driver_file_privacy_on_uninstall()
+    # Run fleet attachment migration directly from permissions to avoid
+    # circular import with migrations.security (which also imports permissions)
+    migrate_fleet_attachments_private()
     preserve_fleet_file_privacy_on_uninstall()

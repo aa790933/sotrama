@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, getdate, today
+from sotrama.roles import DRIVER_EMPLOYEE_ROLES
 
 DRIVER_STATUS_TRANSITIONS = {
     "Active": {"Suspended", "On Leave", "Terminated"},
@@ -105,7 +106,7 @@ class Driver(Document):
         if employee_link_changed and (
             self.employee or (previous and previous.employee)
         ):
-            frappe.only_for(["System Manager", "HR Manager"])
+            frappe.only_for(DRIVER_EMPLOYEE_ROLES)
 
         if not self.employee:
             self.company = self.company or get_tp_setting("default_company")
@@ -127,6 +128,10 @@ class Driver(Document):
                 frappe.throw(
                     _("Set the Driver Company before validating its Employee link.")
                 )
+            # Enforce Company User Permission on Employee before read
+            from sotrama.tp.settings import validate_company_access
+
+            validate_company_access(self.company, "Employee")
             employee_data = frappe.db.get_value(
                 "Employee",
                 {"name": self.employee, "company": self.company},

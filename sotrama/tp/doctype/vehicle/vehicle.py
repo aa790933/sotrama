@@ -23,10 +23,12 @@ class Vehicle(Document):
         self._validate_chassis()
         self._validate_asset_values()
         self._validate_make_model()
-        self._validate_company_links()
         self._validate_asset_link()
         self._validate_company_ownership()
         self._validate_safety_hold()
+
+    def before_insert(self):
+        self._validate_company_links()
 
     def _update_vehicle_document_statuses(self):
         from sotrama.tp.doctype.vehicle_document.vehicle_document import (
