@@ -729,18 +729,18 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.migrations.security.frappe.get_all",
+                "frappe.get_all",
                 side_effect=[todos, [driver]],
             ) as get_all,
             patch(
-                "sotrama.migrations.security._user_for_role",
+                "sotrama.tp.scheduler.common._user_for_role",
                 side_effect=[
                     "fleet@example.invalid",
                     "hr@example.invalid",
                     "hr@example.invalid",
                 ],
             ),
-            patch("sotrama.migrations.security.frappe.db.set_value") as set_value,
+            patch("frappe.db.set_value") as set_value,
         ):
             remediate_fleet_alert_todo_assignments()
 
@@ -794,18 +794,18 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
 
         with (
             patch(
-                "sotrama.migrations.security.frappe.get_all",
+                "frappe.get_all",
                 side_effect=[todos, [driver]],
             ) as get_all,
             patch(
-                "sotrama.migrations.security._user_for_role",
+                "sotrama.tp.scheduler.common._user_for_role",
                 side_effect=[
                     "fleet@example.invalid",
                     "hr@example.invalid",
                     "hr@example.invalid",
                 ],
             ),
-            patch("sotrama.migrations.security.frappe.db.set_value") as set_value,
+            patch("frappe.db.set_value") as set_value,
         ):
             remediate_fleet_alert_todo_assignments()
 

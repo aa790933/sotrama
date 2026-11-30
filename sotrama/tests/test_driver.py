@@ -275,15 +275,15 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
             save=Mock(),
         )
         with (
-            patch("sotrama.migrations.security._ensure_driver_file_privacy_field"),
+            patch("sotrama.permissions._ensure_driver_file_privacy_field"),
             patch(
                 "frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
             ),
             patch("frappe.get_all", return_value=[frappe._dict(name=file_doc.name)]),
             patch("frappe.get_doc", return_value=file_doc),
-            patch("sotrama.migrations.security._validate_driver_private_file_paths"),
-            patch("sotrama.migrations.security._remove_private_driver_file_shares"),
+            patch("sotrama.permissions._validate_driver_private_file_paths"),
+            patch("sotrama.permissions._remove_private_driver_file_shares"),
         ):
             migrate_driver_private_attachments()
         file_doc.save.assert_called_once_with(ignore_permissions=True)
@@ -943,7 +943,10 @@ class TestDriverIntegration(unittest.TestCase):
             ["company", "status"],
             as_dict=True,
         )
-        validate_company.assert_called_once_with("COMPANY-A", "Employee")
+        # validate_company_access is called twice: once for the driver's company
+        # and once for the employee's company (which are the same in this test)
+        self.assertEqual(validate_company.call_count, 2)
+        validate_company.assert_any_call("COMPANY-A", "Employee")
 
     def test_only_post_incident_inspections_can_reference_an_inactive_driver(self):
         inspection = frappe.new_doc("Vehicle Inspection")
@@ -1219,8 +1222,8 @@ class TestDriverIntegration(unittest.TestCase):
                 return_value=[frappe._dict(name=file_doc.name)],
             ),
             patch("sotrama.permissions.frappe.get_doc", return_value=file_doc),
-            patch("sotrama.migrations.security._ensure_driver_file_privacy_field"),
-            patch("sotrama.migrations.security._remove_private_driver_file_shares"),
+            patch("sotrama.permissions._ensure_driver_file_privacy_field"),
+            patch("sotrama.permissions._remove_private_driver_file_shares"),
         ):
             migrate_driver_private_attachments()
         self.assertEqual(file_doc.is_private, 1)
@@ -1240,7 +1243,7 @@ class TestDriverIntegration(unittest.TestCase):
             save=Mock(),
         )
         with (
-            patch("sotrama.migrations.security._ensure_driver_file_privacy_field"),
+            patch("sotrama.permissions._ensure_driver_file_privacy_field"),
             patch(
                 "sotrama.permissions.frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
@@ -1251,8 +1254,8 @@ class TestDriverIntegration(unittest.TestCase):
                 return_value=[frappe._dict(name=file_doc.name)],
             ) as get_all,
             patch("sotrama.permissions.frappe.get_doc", return_value=file_doc),
-            patch("sotrama.migrations.security._validate_driver_private_file_paths"),
-            patch("sotrama.migrations.security._remove_private_driver_file_shares"),
+            patch("sotrama.permissions._validate_driver_private_file_paths"),
+            patch("sotrama.permissions._remove_private_driver_file_shares"),
         ):
             migrate_driver_private_attachments()
 
@@ -1291,12 +1294,12 @@ class TestDriverIntegration(unittest.TestCase):
             patch("sotrama.permissions.frappe.get_doc", return_value=remote_file),
             patch("sotrama.permissions.frappe.log_error") as log_error,
             patch("sotrama.permissions.frappe.db.set_value") as set_value,
-            patch("sotrama.migrations.security._ensure_driver_file_privacy_field"),
+            patch("sotrama.permissions._ensure_driver_file_privacy_field"),
             patch(
                 "sotrama.permissions.frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
             ),
-            patch("sotrama.migrations.security._remove_private_driver_file_shares"),
+            patch("sotrama.permissions._remove_private_driver_file_shares"),
         ):
             migrate_driver_private_attachments()
         self.assertIsNone(remote_file.attached_to_doctype)
@@ -1489,7 +1492,7 @@ class TestDriverEmployeeCompanyPermission(unittest.TestCase):
             mock_get_value.side_effect = get_value_side_effect
 
             with patch(
-                "sotrama.tp.doctype.driver.driver.validate_company_access"
+                "sotrama.tp.settings.validate_company_access"
             ) as mock_validate:
                 mock_validate.side_effect = frappe.PermissionError(
                     "No Company User Permission for OTHER-COMPANY"
@@ -1537,7 +1540,7 @@ class TestDriverEmployeeCompanyPermission(unittest.TestCase):
             mock_get_value.side_effect = get_value_side_effect
 
             with patch(
-                "sotrama.tp.doctype.driver.driver.validate_company_access"
+                "sotrama.tp.settings.validate_company_access"
             ) as mock_validate:
                 mock_validate.return_value = None
                 Driver._validate_employee_link(driver)
