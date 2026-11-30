@@ -13,6 +13,7 @@ from sotrama.permissions import (
     _validate_driver_private_file_paths,
     is_driver_private_attachment,
 )
+from sotrama.tp.scheduler.common import _user_for_role
 
 
 def migrate_driver_private_attachments():

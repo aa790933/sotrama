@@ -1,8 +1,8 @@
 """App-level access checks for the Sotrama Desk application."""
 
 import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from sotrama.roles import APP_ROLES, HR_FILE_ROLES
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 COMPANY_SCOPED_FLEET_DOCTYPES = {
     "Vehicle",

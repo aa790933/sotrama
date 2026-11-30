@@ -59,9 +59,9 @@ def preserve_company_fields_on_uninstall():
         frappe.clear_cache(doctype="Company")
 
     from sotrama.permissions import (
+        migrate_fleet_attachments_private,
         preserve_driver_file_privacy_on_uninstall,
         preserve_fleet_file_privacy_on_uninstall,
-        migrate_fleet_attachments_private,
     )
 
     preserve_driver_file_privacy_on_uninstall()
