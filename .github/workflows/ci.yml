@@ -100,7 +100,7 @@ jobs:
           settings_controller = Path("sotrama/sotrama/doctype/sotrama_settings/sotrama_settings.py").read_text(encoding="utf-8")
           assert "Import Missing BTPH Job Titles" in settings_js
           assert "frappe.confirm(" in settings_js
-          assert 'frappe.only_for(["System Manager", "HR Manager"])' in settings_controller
+          assert "frappe.only_for(SOTRAMA_SETTINGS_ROLES)" in settings_controller
           assert 'frappe.has_permission("Designation", "create", throw=True)' in settings_controller
 
           designation_tree = ast.parse(Path("sotrama/designations.py").read_text(encoding="utf-8"))
@@ -184,7 +184,7 @@ jobs:
           assert "Only HR Manager and System Manager" in employee_link["description"]
           assert "set_df_property('employee', 'read_only'" in Path("sotrama/public/js/driver.js").read_text(encoding="utf-8")
           driver_controller = Path("sotrama/tp/doctype/driver/driver.py").read_text(encoding="utf-8")
-          assert 'frappe.only_for(["System Manager", "HR Manager"])' in driver_controller
+          assert "frappe.only_for(DRIVER_EMPLOYEE_ROLES)" in driver_controller
           inspection_js = Path("sotrama/public/js/inspection.js").read_text(encoding="utf-8")
           assert "frm.perm?.[0]?.create" in inspection_js
           assert "frm.perm?.[0]?.write" in inspection_js
@@ -518,15 +518,16 @@ jobs:
           assert "if not standard_nif:" in app_company_migrations
           app_patch = Path("sotrama/patches/v1_4/initial_data_cleanup.py").read_text(encoding="utf-8")
           security_migrations = Path("sotrama/migrations/security.py").read_text(encoding="utf-8")
+          permissions_source = Path("sotrama/permissions.py").read_text(encoding="utf-8")
           assert 'file_doc = frappe.get_doc("File", row.name)' in security_migrations
           assert 'file_doc.save(ignore_permissions=True)' in security_migrations
-          assert 'file_doc.handle_is_private_changed()' in security_migrations
-          assert "prevent_fleet_attachment_content_reuse(file_doc)" in security_migrations
+          assert 'file_doc.handle_is_private_changed()' not in security_migrations
+          assert "prevent_fleet_attachment_content_reuse(file_doc)" in permissions_source
           assert 'frappe.db.set_value("File", file_name, "is_private", 1)' not in security_migrations
-          assert 'title="Remote Fleet attachment detached"' in security_migrations
+          assert 'title="Remote Fleet attachment detached"' in permissions_source
           assert 'title="Duplicate Fleet attachment detached"' in permissions_source
-          assert "secure_duplicate_fleet_file_rows(file_doc)" in security_migrations
-          assert "_ensure_fleet_file_privacy_field()" in security_migrations
+          assert "secure_duplicate_fleet_file_rows(file_doc)" in permissions_source
+          assert "_ensure_fleet_file_privacy_field()" in permissions_source
           assert "never_skip_patches" in hooks_source
           assert "post_model_sync" in Path("sotrama/patches.txt").read_text(encoding="utf-8")
           assert "migrate_driver_private_attachments()" in app_patch
