@@ -2,8 +2,8 @@
 
 import frappe
 from frappe import _
-from sotrama.roles import SOTRAMA_SETTINGS_ROLES
 from frappe.model.document import Document
+from sotrama.roles import SOTRAMA_SETTINGS_ROLES
 
 
 class SotramaSettings(Document):
