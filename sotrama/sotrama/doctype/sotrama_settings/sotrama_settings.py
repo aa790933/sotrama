@@ -3,6 +3,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+
 from sotrama.roles import SOTRAMA_SETTINGS_ROLES
 
 

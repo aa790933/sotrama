@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, getdate, today
+
 from sotrama.roles import DRIVER_EMPLOYEE_ROLES
 
 DRIVER_STATUS_TRANSITIONS = {

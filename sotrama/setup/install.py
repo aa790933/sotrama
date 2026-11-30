@@ -1,8 +1,8 @@
 """Frappe app installation lifecycle."""
 
 import frappe
-from sotrama.setup.masters import ensure_default_masters
 from sotrama.roles import INSTALL_ROLES
+from sotrama.setup.masters import ensure_default_masters
 
 
 def ensure_roles():

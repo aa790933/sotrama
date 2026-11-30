@@ -2,6 +2,7 @@
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
 from sotrama.roles import APP_ROLES, HR_FILE_ROLES
 
 COMPANY_SCOPED_FLEET_DOCTYPES = {
