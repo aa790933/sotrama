@@ -1886,6 +1886,54 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
         ):
             validate_company_access("OTHER-COMPANY", "Vehicle")
 
+    def test_validate_company_access_general_permission_excludes_company(self):
+        """General Company permission (no applicable_for) that excludes company raises PermissionError."""
+        from sotrama.tp.settings import validate_company_access
+
+        with (
+            patch("sotrama.tp.settings.frappe.db.exists", return_value=True),
+            patch(
+                "frappe.permissions.get_user_permissions",
+                return_value={
+                    "Company": [
+                        frappe._dict(doc="ALLOWED-COMPANY", applicable_for=None)
+                    ]
+                },
+            ),
+            self.assertRaises(frappe.PermissionError),
+        ):
+            validate_company_access("OTHER-COMPANY")
+
+    def test_validate_company_access_no_permissions_at_all_allows_any_company(self):
+        """No Company user permissions at all means no restriction (empty allowed list)."""
+        from sotrama.tp.settings import validate_company_access
+
+        with (
+            patch("sotrama.tp.settings.frappe.db.exists", return_value=True),
+            patch(
+                "frappe.permissions.get_user_permissions",
+                return_value={"Company": []},
+            ),
+        ):
+            result = validate_company_access("ANY-COMPANY")
+            self.assertEqual(result, "ANY-COMPANY")
+
+    def test_validate_company_access_applicable_for_with_empty_matches_allows_any_company(
+        self,
+    ):
+        """applicable_for given but no matching scoped permissions means no restriction."""
+        from sotrama.tp.settings import validate_company_access
+
+        with (
+            patch("sotrama.tp.settings.frappe.db.exists", return_value=True),
+            patch(
+                "frappe.permissions.get_user_permissions",
+                return_value={"Company": []},
+            ),
+        ):
+            result = validate_company_access("ANY-COMPANY", "Vehicle")
+            self.assertEqual(result, "ANY-COMPANY")
+
     def test_company_link_is_required_on_all_company_scoped_fleet_records(self):
         for doctype in (
             "Vehicle",
