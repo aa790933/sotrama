@@ -4,24 +4,15 @@ import frappe
 from frappe import _
 
 from sotrama.permissions import (
-    COMPANY_SCOPED_FLEET_DOCTYPES,
     DRIVER_FILE_PRIVACY_FIELD,
-    FLEET_FILE_PRIVACY_FIELD,
-    SOTRAMA_CHILD_TABLE_DOCTYPES,
-    _clear_attached_file_field,
     _ensure_driver_file_privacy_field,
-    _ensure_fleet_file_privacy_field,
     _is_remote_file,
     _redact_driver_attachment_comments,
     _remove_private_driver_file_shares,
     _secure_duplicate_driver_file_rows,
     _validate_driver_private_file_paths,
     is_driver_private_attachment,
-    migrate_fleet_attachments_private,
-    prevent_fleet_attachment_content_reuse,
-    secure_duplicate_fleet_file_rows,
 )
-from sotrama.tp.scheduler.common import _user_for_role
 
 
 def migrate_driver_private_attachments():
