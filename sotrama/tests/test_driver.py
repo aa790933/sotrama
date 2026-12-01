@@ -1220,7 +1220,7 @@ class TestDriverIntegration(unittest.TestCase):
         with (
             patch("frappe.get_all", return_value=[frappe._dict(name=file_doc.name)]),
             patch("frappe.get_doc", return_value=file_doc),
-            patch("sotrama.permissions._ensure_driver_file_privacy_field"),
+            patch("sotrama.migrations.security._ensure_driver_file_privacy_field"),
             patch("sotrama.permissions._remove_private_driver_file_shares"),
         ):
             migrate_driver_private_attachments()
@@ -1241,7 +1241,7 @@ class TestDriverIntegration(unittest.TestCase):
             save=Mock(),
         )
         with (
-            patch("sotrama.permissions._ensure_driver_file_privacy_field"),
+            patch("sotrama.migrations.security._ensure_driver_file_privacy_field"),
             patch(
                 "frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
@@ -1292,7 +1292,7 @@ class TestDriverIntegration(unittest.TestCase):
             patch("frappe.get_doc", return_value=remote_file),
             patch("frappe.log_error") as log_error,
             patch("frappe.db.set_value") as set_value,
-            patch("sotrama.permissions._ensure_driver_file_privacy_field"),
+            patch("sotrama.migrations.security._ensure_driver_file_privacy_field"),
             patch(
                 "frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
