@@ -1287,6 +1287,7 @@ class TestDriverIntegration(unittest.TestCase):
                             content='<a href="https%3A%2F%2Fexample.invalid%2Fdriver-certificate.pdf">certificate</a>',
                         ),
                     ],
+                    [],  # For DocShare query in _remove_private_driver_file_shares
                 ],
             ),
             patch("frappe.get_doc", return_value=remote_file),
@@ -1297,7 +1298,7 @@ class TestDriverIntegration(unittest.TestCase):
                 "frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
             ),
-            patch("sotrama.permissions._remove_private_driver_file_shares"),
+            patch("sotrama.migrations.security._remove_private_driver_file_shares"),
         ):
             migrate_driver_private_attachments()
         self.assertIsNone(remote_file.attached_to_doctype)
