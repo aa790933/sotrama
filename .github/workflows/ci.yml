@@ -1173,6 +1173,11 @@ jobs:
           bench --site test_site execute "frappe.get_doc({'doctype': 'Warehouse Type', 'name': 'Transit'}).insert(ignore_permissions=True) if not frappe.db.exists('Warehouse Type', 'Transit') else None"
           bench --site test_site execute "frappe.get_attr('erpnext.setup.setup_wizard.operations.company_setup.create_fiscal_year_and_company')({'company_name': 'Sotrama CI', 'company_abbr': 'SCI', 'currency': 'DZD', 'country': 'Algeria'})"
 
+      - name: Disable hiredis for Python 3.14 compatibility
+        working-directory: /home/runner/frappe-bench
+        run: |
+          ./env/bin/python -c "import redis.connection; redis.connection.HIREDIS_AVAILABLE = False; print('hiredis disabled')"
+
       - name: Run Sotrama server-side integration tests
         working-directory: /home/runner/frappe-bench
         run: bench --site test_site run-tests --app sotrama
