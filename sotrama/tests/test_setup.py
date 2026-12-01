@@ -2341,7 +2341,10 @@ class TestSotramaCustomFields(unittest.TestCase):
                 for call in set_value.call_args_list
             )
         )
-        clear_cache.assert_called_once_with(doctype="Company")
+        # clear_cache is called for Company (if fields changed) and for File (by file saves)
+        self.assertEqual(clear_cache.call_count, 2)
+        clear_cache.assert_any_call(doctype="Company")
+        clear_cache.assert_any_call(doctype="File")
         preserve_driver_files.assert_called_once_with()
         preserve_fleet_files.assert_called_once_with()
 

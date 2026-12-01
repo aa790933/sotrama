@@ -275,7 +275,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
             save=Mock(),
         )
         with (
-            patch("sotrama.permissions._ensure_driver_file_privacy_field"),
+            patch("sotrama.migrations.security._ensure_driver_file_privacy_field"),
             patch(
                 "frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
