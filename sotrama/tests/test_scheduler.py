@@ -733,7 +733,7 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
                 side_effect=[todos, [driver]],
             ) as get_all,
             patch(
-                "sotrama.tp.scheduler.common._user_for_role",
+                "sotrama.migrations.security._user_for_role",
                 side_effect=[
                     "fleet@example.invalid",
                     "hr@example.invalid",
@@ -798,7 +798,7 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
                 side_effect=[todos, [driver]],
             ) as get_all,
             patch(
-                "sotrama.tp.scheduler.common._user_for_role",
+                "sotrama.migrations.security._user_for_role",
                 side_effect=[
                     "fleet@example.invalid",
                     "hr@example.invalid",

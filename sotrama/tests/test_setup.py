@@ -170,7 +170,7 @@ class TestSotramaSetup(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.permissions.frappe.db.get_value",
+                "frappe.db.get_value",
                 return_value=foreign_field,
             ),
             patch("sotrama.permissions.create_custom_fields") as create_fields,
@@ -221,7 +221,7 @@ class TestSotramaSetup(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.permissions.frappe.db.get_value",
+                "frappe.db.get_value",
                 return_value=foreign_field,
             ),
             patch("sotrama.permissions.create_custom_fields") as create_fields,
@@ -786,15 +786,15 @@ class TestSotramaSetup(unittest.TestCase):
         self.assertEqual(
             calls,
             [
+                "unsafe_shares",
+                "driver_files",
+                "fleet_files",
+                "fleet_todos",
                 "masters",
                 "documents",
                 "reference_masters",
                 "navigation",
                 "master_names",
-                "unsafe_shares",
-                "driver_files",
-                "fleet_files",
-                "fleet_todos",
                 "document_status",
                 "company_nif",
                 "company_nif_hidden",
@@ -1007,7 +1007,7 @@ class TestSotramaSetup(unittest.TestCase):
             patch(
                 "sotrama.permissions._remove_private_driver_file_shares"
             ) as remove_shares,
-            patch("sotrama.permissions.frappe.log_error") as log_error,
+            patch("frappe.log_error") as log_error,
         ):
             migrate_fleet_attachments_private()
             migrate_fleet_attachments_private()
@@ -2299,7 +2299,7 @@ class TestSotramaCustomFields(unittest.TestCase):
             patch.object(
                 permissions, "preserve_fleet_file_privacy_on_uninstall"
             ) as preserve_fleet_files,
-            patch.object(permissions.frappe, "get_all", return_value=[]),
+            patch("frappe.get_all", return_value=[]),
         ):
             hooks.preserve_company_fields_on_uninstall()
 
@@ -2363,10 +2363,10 @@ class TestSotramaCustomFields(unittest.TestCase):
                 "sotrama.permissions.migrate_fleet_attachments_private"
             ) as migrate,
             patch(
-                "sotrama.permissions.frappe.get_all",
+                "frappe.get_all",
                 return_value=[frappe._dict(name=file_doc.name)],
             ) as get_all,
-            patch("sotrama.permissions.frappe.get_doc", return_value=file_doc),
+            patch("frappe.get_doc", return_value=file_doc),
             patch("sotrama.permissions._redact_driver_attachment_comments") as redact,
             patch("sotrama.permissions._clear_attached_file_field") as clear_field,
             patch(

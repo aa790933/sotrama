@@ -2980,7 +2980,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         )
         response = frappe._dict(docinfo=docinfo)
         with (
-            patch("sotrama.permissions.frappe.response", response),
+            patch("frappe.response", response),
             patch(
                 "sotrama.permissions._get_unrelated_fleet_attachment_names",
                 return_value={"FILE-DUPLICATE"},

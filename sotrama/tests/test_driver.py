@@ -280,6 +280,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
                 "frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
             ),
+            patch("frappe.db.has_column", return_value=False),
             patch("frappe.get_all", return_value=[frappe._dict(name=file_doc.name)]),
             patch("frappe.get_doc", return_value=file_doc),
             patch("sotrama.permissions._validate_driver_private_file_paths"),
@@ -393,8 +394,8 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
 
         self.assertTrue(file_has_permission(None, user="workshop@example.invalid"))
         with (
-            patch("sotrama.permissions.frappe.get_roles", return_value=["Workshop"]),
-            patch("sotrama.permissions.frappe.get_meta") as get_meta,
+            patch("frappe.get_roles", return_value=["Workshop"]),
+            patch("frappe.get_meta") as get_meta,
         ):
             get_meta.return_value.has_field.return_value = True
             condition = file_query_conditions("workshop@example.invalid")
@@ -402,7 +403,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
         self.assertIn("sotrama_private_driver_attachment", condition)
         self.assertIn("Driver Compliance Record", condition)
 
-        with patch("sotrama.permissions.frappe.get_roles", return_value=["HR Manager"]):
+        with patch("frappe.get_roles", return_value=["HR Manager"]):
             hr_condition = file_query_conditions("hr@example.invalid")
         self.assertIn("Driver", hr_condition)
         self.assertIn("NOT IN", hr_condition)
@@ -1217,11 +1218,8 @@ class TestDriverIntegration(unittest.TestCase):
             save=Mock(),
         )
         with (
-            patch(
-                "sotrama.permissions.frappe.get_all",
-                return_value=[frappe._dict(name=file_doc.name)],
-            ),
-            patch("sotrama.permissions.frappe.get_doc", return_value=file_doc),
+            patch("frappe.get_all", return_value=[frappe._dict(name=file_doc.name)]),
+            patch("frappe.get_doc", return_value=file_doc),
             patch("sotrama.permissions._ensure_driver_file_privacy_field"),
             patch("sotrama.permissions._remove_private_driver_file_shares"),
         ):
@@ -1245,15 +1243,15 @@ class TestDriverIntegration(unittest.TestCase):
         with (
             patch("sotrama.permissions._ensure_driver_file_privacy_field"),
             patch(
-                "sotrama.permissions.frappe.get_meta",
+                "frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
             ),
-            patch("sotrama.permissions.frappe.db.has_column", return_value=False),
+            patch("frappe.db.has_column", return_value=False),
             patch(
-                "sotrama.permissions.frappe.get_all",
+                "frappe.get_all",
                 return_value=[frappe._dict(name=file_doc.name)],
             ) as get_all,
-            patch("sotrama.permissions.frappe.get_doc", return_value=file_doc),
+            patch("frappe.get_doc", return_value=file_doc),
             patch("sotrama.permissions._validate_driver_private_file_paths"),
             patch("sotrama.permissions._remove_private_driver_file_shares"),
         ):
@@ -1276,7 +1274,7 @@ class TestDriverIntegration(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.permissions.frappe.get_all",
+                "frappe.get_all",
                 side_effect=[
                     [frappe._dict(name=remote_file.name)],
                     [
@@ -1291,12 +1289,12 @@ class TestDriverIntegration(unittest.TestCase):
                     ],
                 ],
             ),
-            patch("sotrama.permissions.frappe.get_doc", return_value=remote_file),
-            patch("sotrama.permissions.frappe.log_error") as log_error,
-            patch("sotrama.permissions.frappe.db.set_value") as set_value,
+            patch("frappe.get_doc", return_value=remote_file),
+            patch("frappe.log_error") as log_error,
+            patch("frappe.db.set_value") as set_value,
             patch("sotrama.permissions._ensure_driver_file_privacy_field"),
             patch(
-                "sotrama.permissions.frappe.get_meta",
+                "frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
             ),
             patch("sotrama.permissions._remove_private_driver_file_shares"),
@@ -1331,13 +1329,13 @@ class TestDriverIntegration(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.permissions.frappe.get_all",
+                "frappe.get_all",
                 side_effect=[
                     [frappe._dict(name=remote_file.name)],
                     [frappe._dict(name=remote_file.name)],
                 ],
             ),
-            patch("sotrama.permissions.frappe.get_doc", return_value=remote_file),
+            patch("frappe.get_doc", return_value=remote_file),
             patch("sotrama.permissions._ensure_driver_file_privacy_field"),
             patch("sotrama.permissions._redact_driver_attachment_comments") as redact,
             patch("sotrama.permissions._clear_attached_file_field") as clear_field,
@@ -1394,7 +1392,7 @@ class TestDriverIntegration(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.permissions.frappe.get_all",
+                "frappe.get_all",
                 side_effect=[
                     [
                         frappe._dict(
@@ -1413,7 +1411,7 @@ class TestDriverIntegration(unittest.TestCase):
                 ],
             ),
             patch(
-                "sotrama.permissions.frappe.get_doc",
+                "frappe.get_doc",
                 side_effect=lambda doctype, name: {
                     source_file.name: source_file,
                     duplicate_file.name: duplicate_file,
@@ -1529,12 +1527,14 @@ class TestDriverEmployeeCompanyPermission(unittest.TestCase):
             )
             mock_get_doc.return_value = mock_employee
 
-            def get_value_side_effect(doctype, filters, fields, as_dict=True):
+            def get_value_side_effect(doctype, filters, fields=None, as_dict=True, **kwargs):
                 if doctype == "Employee" and filters.get("name") == "HR-EMP-002":
                     return frappe._dict(
                         company=self.company,
                         status="Active",
                     )
+                if doctype == "Driver":
+                    return None
                 return None
 
             mock_get_value.side_effect = get_value_side_effect
