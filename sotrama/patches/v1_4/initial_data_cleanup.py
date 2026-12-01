@@ -20,10 +20,12 @@ def execute():
     )
     from sotrama.migrations.security import (
         migrate_driver_private_attachments,
-        migrate_fleet_attachments_private,
         remediate_fleet_alert_todo_assignments,
     )
-    from sotrama.permissions import remove_unsafe_fleet_docshares
+    from sotrama.permissions import (
+        migrate_fleet_attachments_private,
+        remove_unsafe_fleet_docshares,
+    )
     from sotrama.setup.masters import ensure_default_masters
     from sotrama.tp.doctype.vehicle_document.vehicle_document import (
         refresh_vehicle_document_statuses,

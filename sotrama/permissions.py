@@ -1450,8 +1450,6 @@ def preserve_driver_file_privacy_on_uninstall():
 
 def preserve_fleet_file_privacy_on_uninstall():
     """Detach Fleet-derived files before their parent DocTypes are removed."""
-    from sotrama.migrations.security import migrate_fleet_attachments_private
-
     migrate_fleet_attachments_private()
     files = frappe.get_all(
         "File",

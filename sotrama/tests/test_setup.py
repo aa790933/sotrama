@@ -802,10 +802,10 @@ class TestSotramaSetup(unittest.TestCase):
         )
 
     def test_fleet_attachment_migration_makes_existing_files_private(self):
-        from sotrama.permissions import migrate_fleet_attachments_private
         from sotrama.permissions import (
             COMPANY_SCOPED_FLEET_DOCTYPES,
             SOTRAMA_CHILD_TABLE_DOCTYPES,
+            migrate_fleet_attachments_private,
         )
 
         attached_doctypes = sorted(
@@ -2299,7 +2299,7 @@ class TestSotramaCustomFields(unittest.TestCase):
             patch.object(
                 permissions, "preserve_fleet_file_privacy_on_uninstall"
             ) as preserve_fleet_files,
-            patch.object(permissions.frappe, "get_all", return_value=[]) as perm_get_all,
+            patch.object(permissions.frappe, "get_all", return_value=[]),
         ):
             hooks.preserve_company_fields_on_uninstall()
 
