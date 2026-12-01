@@ -2286,11 +2286,15 @@ class TestSotramaCustomFields(unittest.TestCase):
                 }
             ),
         ]
+        # preserve_company_fields_on_uninstall calls frappe.get_all twice:
+        # 1. For Custom Field query (returns fields)
+        # 2. Inside migrate_fleet_attachments_private (returns empty list)
+        get_all_side_effect = [fields, []]
         with (
             patch.object(
                 hooks.frappe.db, "table_exists", return_value=True
             ) as table_exists,
-            patch.object(hooks.frappe, "get_all", return_value=fields) as get_all,
+            patch("frappe.get_all", side_effect=get_all_side_effect) as get_all,
             patch.object(hooks.frappe.db, "set_value") as set_value,
             patch.object(hooks.frappe, "clear_cache") as clear_cache,
             patch.object(
@@ -2299,12 +2303,11 @@ class TestSotramaCustomFields(unittest.TestCase):
             patch.object(
                 permissions, "preserve_fleet_file_privacy_on_uninstall"
             ) as preserve_fleet_files,
-            patch("frappe.get_all", return_value=[]),
         ):
             hooks.preserve_company_fields_on_uninstall()
 
         self.assertEqual(
-            get_all.call_args.kwargs["filters"],
+            get_all.call_args_list[0].kwargs["filters"],
             {
                 "dt": "Company",
                 "fieldname": [
