@@ -1,9 +1,5 @@
 [
 	{
-		"doctype": "DocType",
-		"name": "Risk Opportunity"
-	},
-	{
 		"doctype": "Workflow",
 		"name": "Risk Opportunity Workflow"
 	},
