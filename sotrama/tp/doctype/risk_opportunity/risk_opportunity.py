@@ -92,8 +92,6 @@ class RiskOpportunity(Document):
 
     def on_submit(self):
         """Hook for future notifications or integrations."""
-        pass
 
     def on_cancel(self):
         """Hook for future cleanup on cancellation."""
-        pass

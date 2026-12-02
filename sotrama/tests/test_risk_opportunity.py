@@ -1,13 +1,11 @@
-import uuid
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import frappe
 
 from sotrama.tests.helpers import (
     _delete_test_record,
     _get_test_company,
-    _sotrama_package_path,
 )
 
 
@@ -571,10 +569,6 @@ class TestRiskOpportunityPrintFormat(unittest.TestCase):
 			"company": self.company,
 		})
 		risk.insert(ignore_permissions=True)
-
-		# Get print format HTML
-		from frappe.utils.print_format import get_print_format
-		print_format = get_print_format("Risk Register Entry", "Risk Opportunity")
 
 		# Render
 		html = frappe.get_print("Risk Opportunity", risk.name, "Risk Register Entry")
