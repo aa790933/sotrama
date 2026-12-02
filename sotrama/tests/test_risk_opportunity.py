@@ -23,6 +23,9 @@ class TestRiskOpportunity(unittest.TestCase):
 			"last_name": "Employee",
 			"company": cls.company,
 			"status": "Active",
+			"gender": "Male",
+			"date_of_birth": "1990-01-01",
+			"date_of_joining": "2024-01-01",
 		}).insert(ignore_permissions=True)
 
 	@classmethod
@@ -569,6 +572,9 @@ class TestRiskOpportunityPrintFormat(unittest.TestCase):
 			"company": self.company,
 		})
 		risk.insert(ignore_permissions=True)
+
+		# Ensure bundled_assets is initialized for print format rendering in test env
+		frappe.local.bundled_assets = {}
 
 		# Render
 		html = frappe.get_print("Risk Opportunity", risk.name, "Risk Register Entry")
