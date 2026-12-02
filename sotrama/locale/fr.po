@@ -3217,3 +3217,156 @@ msgstr "Configuration initialisée"
 
 msgid "Internal marker used to recover an interrupted first-time Sotrama setup."
 msgstr "Marqueur interne utilisé pour récupérer une installation Sotrama interrompue pour la première fois."
+
+msgid "A new Risk Opportunity must start in Draft status."
+msgstr "Une nouvelle Risque Opportunité doit commencer au statut Brouillon."
+
+msgid "Action Plan"
+msgstr "Plan d'Action"
+
+msgid "Approved"
+msgstr "Approuvé"
+
+msgid "Chef de Parc"
+msgstr "Chef de Parc"
+
+msgid "Deadline"
+msgstr "Date limite"
+
+msgid "Deadline is in the past. Please review urgency."
+msgstr "La date limite est passée. Veuillez réévaluer l'urgence."
+
+msgid "Description du Risque / Opportunité"
+msgstr "Description du Risque / Opportunité"
+
+msgid "Description of the risk or opportunity identified"
+msgstr "Description du risque ou de l'opportunité identifié"
+
+msgid "Directeur Général"
+msgstr "Directeur Général"
+
+msgid "Document Reference"
+msgstr "Référence du document"
+
+msgid "Délai"
+msgstr "Délai"
+
+msgid "E.MNG.11"
+msgstr "E.MNG.11"
+
+msgid "Enregistrement (Preuves)"
+msgstr "Enregistrement (Preuves)"
+
+msgid "Evaluation"
+msgstr "Évaluation"
+
+msgid "Evaluation & Action"
+msgstr "Évaluation & Action"
+
+msgid "Evidence Record"
+msgstr "Enregistrement des preuves"
+
+msgid "ISO 9001:2015 Risk & Opportunity Register per E.MNG.11"
+msgstr "Registre des risques et opportunités ISO 9001:2015 selon E.MNG.11"
+
+msgid "Important"
+msgstr "Important"
+
+msgid "Invalid responsible role: {0}"
+msgstr "Rôle responsable invalide : {0}"
+
+msgid "Managed by workflow. Do not edit manually."
+msgstr "Géré par le workflow. Ne pas modifier manuellement."
+
+msgid "Moderate"
+msgstr "Modéré"
+
+msgid "Pilote du processus"
+msgstr "Pilote du processus"
+
+msgid "Plan d'Action"
+msgstr "Plan d'Action"
+
+msgid "Planned actions to address the risk or leverage the opportunity"
+msgstr "Actions prévues pour traiter le risque ou saisir l'opportunité"
+
+msgid "Préparé par"
+msgstr "Préparé par"
+
+msgid "REGISTRE DES RISQUES ET OPPORTUNITÉS"
+msgstr "REGISTRE DES RISQUES ET OPPORTUNITÉS"
+
+msgid "RH"
+msgstr "RH"
+
+msgid "Resp. Achats"
+msgstr "Resp. Achats"
+
+msgid "Resp. Maintenance"
+msgstr "Resp. Maintenance"
+
+msgid "Resp. Maintenance & Chef de Parc"
+msgstr "Resp. Maintenance & Chef de Parc"
+
+msgid "Responsable"
+msgstr "Responsable"
+
+msgid "Responsibility & Evidence"
+msgstr "Responsabilité et preuves"
+
+msgid "Responsible"
+msgstr "Responsable"
+
+msgid "Risk Description"
+msgstr "Description du risque"
+
+msgid "Risk Details"
+msgstr "Détails du risque"
+
+msgid "Risk Information"
+msgstr "Informations sur le risque"
+
+msgid "Risk Opportunity"
+msgstr "Risque Opportunité"
+
+msgid "Risk Opportunity Workflow"
+msgstr "Workflow Risque Opportunité"
+
+msgid "Role responsible for action per E.MNG.11"
+msgstr "Rôle responsable de l'action selon E.MNG.11"
+
+msgid "Révision: V00"
+msgstr "Révision: V00"
+
+msgid "SOTRAMA"
+msgstr "SOTRAMA"
+
+msgid "Severity evaluation per E.MNG.11"
+msgstr "Évaluation de la gravité selon E.MNG.11"
+
+msgid "Status is managed by the workflow."
+msgstr "Le statut est géré par le workflow."
+
+msgid "Statut"
+msgstr "Statut"
+
+msgid "Supporting documents or records (inventories, programs, lists, etc.)"
+msgstr "Documents ou pièces justificatives (inventaires, programmes, listes, etc.)"
+
+msgid "Target date for action completion"
+msgstr "Date cible pour l'achèvement de l'action"
+
+msgid "Tous les Responsables"
+msgstr "Tous les Responsables"
+
+msgid "Under Review"
+msgstr "En cours d'examen"
+
+msgid "Workflow Status"
+msgstr "Statut du workflow"
+
+msgid "{0} is managed by the workflow."
+msgstr "{0} est géré par le workflow."
+
+msgid "Évaluation"
+msgstr "Évaluation"
