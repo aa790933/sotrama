@@ -1,14 +1,14 @@
 [
 	{
 		"doctype": "DocType",
-		"filters": [["name", "=", "Risk Opportunity"]]
+		"name": "Risk Opportunity"
 	},
 	{
 		"doctype": "Workflow",
-		"filters": [["name", "=", "Risk Opportunity Workflow"]]
+		"name": "Risk Opportunity Workflow"
 	},
 	{
 		"doctype": "Print Format",
-		"filters": [["name", "=", "Risk Register Entry"]]
+		"name": "Risk Register Entry"
 	}
 ]
