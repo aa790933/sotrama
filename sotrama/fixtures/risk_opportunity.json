@@ -1,0 +1,10 @@
+[
+	{
+		"doctype": "Workflow",
+		"name": "Risk Opportunity Workflow"
+	},
+	{
+		"doctype": "Print Format",
+		"name": "Risk Register Entry"
+	}
+]

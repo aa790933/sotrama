@@ -14,6 +14,7 @@ COMPANY_SCOPED_FLEET_DOCTYPES = {
     "Maintenance Schedule",
     "Maintenance Job Card",
     "Company Classification",
+    "Risk Opportunity",
 }
 COMPANY_SCOPED_FLEET_CHILD_TABLES = {
     "Vehicle Document": ("Vehicle", "vehicle_documents"),
@@ -1704,6 +1705,25 @@ def driver_compliance_record_query_conditions(user=None):
     if user == "Administrator" or "System Manager" in frappe.get_roles(user):
         return None
     return "1=0"
+
+
+from frappe.permissions import get_user_permissions
+
+
+def risk_opportunity_query_conditions(user=None):
+    """Restrict Risk Opportunity list queries to user's Company scope."""
+    user = user or frappe.session.user
+    if user == "Administrator" or "System Manager" in frappe.get_roles(user):
+        return None
+
+    user_perms = get_user_permissions(user)
+    companies = user_perms.get("Company", [])
+    if not companies:
+        return "1=0"
+    company_list = ", ".join(
+        frappe.db.escape(c.get("doc") or c) for c in companies
+    )
+    return f"`tabRisk Opportunity`.`company` IN ({company_list})"
 
 
 def enforce_fleet_company_user_permissions(doc, user=None, ptype=None, debug=False):

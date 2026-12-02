@@ -78,6 +78,7 @@ global_search_doctypes = {
         "Vehicle Document",
         "Vehicle Make",
         "Vehicle Model",
+        "Risk Opportunity",
     ]
 }
 
@@ -183,6 +184,12 @@ doc_events = {
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
     },
+    "Risk Opportunity": {
+        "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
+        "on_update_after_submit": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
+        "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
+        "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
+    },
 }
 
 has_permission = {
@@ -195,6 +202,7 @@ has_permission = {
     "Maintenance Schedule": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Maintenance Job Card": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Company Classification": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Risk Opportunity": "sotrama.permissions.enforce_fleet_company_user_permissions",
 }
 
 # Frappe 16 form docinfo and the attachment gallery use get_all(), bypassing
@@ -204,6 +212,7 @@ permission_query_conditions = {
     "TP Company Defaults": "sotrama.permissions.tp_company_defaults_query_conditions",
     "TP Settings": "sotrama.permissions.tp_settings_query_conditions",
     "Driver Compliance Record": "sotrama.permissions.driver_compliance_record_query_conditions",
+    "Risk Opportunity": "sotrama.permissions.risk_opportunity_query_conditions",
     "Breakdown Photo": "sotrama.permissions.sotrama_child_table_query_conditions",
     "Inspection Item": "sotrama.permissions.sotrama_child_table_query_conditions",
     "Job Card Labour": "sotrama.permissions.sotrama_child_table_query_conditions",

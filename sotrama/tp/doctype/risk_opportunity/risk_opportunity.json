@@ -1,0 +1,204 @@
+{
+	"doctype": "DocType",
+	"name": "Risk Opportunity",
+	"module": "TP",
+	"fields": [
+		{
+			"fieldtype": "Tab Break",
+			"fieldname": "tab_risk_details",
+			"label": "Risk Details"
+		},
+		{
+			"fieldtype": "Section Break",
+			"fieldname": "section_risk",
+			"label": "Risk Information"
+		},
+		{
+			"label": "Risk Description",
+			"fieldname": "risk_description",
+			"fieldtype": "Text Editor",
+			"reqd": 1,
+			"description": "Description of the risk or opportunity identified"
+		},
+		{
+			"fieldtype": "Column Break",
+			"fieldname": "column_evaluation"
+		},
+		{
+			"label": "Evaluation",
+			"fieldname": "evaluation",
+			"fieldtype": "Select",
+			"options": "\nCritical\nImportant\nModerate",
+			"reqd": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"description": "Severity evaluation per E.MNG.11"
+		},
+		{
+			"fieldtype": "Section Break",
+			"fieldname": "section_action",
+			"label": "Action Plan"
+		},
+		{
+			"label": "Action Plan",
+			"fieldname": "action_plan",
+			"fieldtype": "Text Editor",
+			"description": "Planned actions to address the risk or leverage the opportunity"
+		},
+		{
+			"fieldtype": "Column Break",
+			"fieldname": "column_deadline"
+		},
+		{
+			"label": "Deadline",
+			"fieldname": "deadline",
+			"fieldtype": "Date",
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"description": "Target date for action completion"
+		},
+		{
+			"fieldtype": "Section Break",
+			"fieldname": "section_responsible",
+			"label": "Responsibility & Evidence"
+		},
+		{
+			"label": "Responsible",
+			"fieldname": "responsible",
+			"fieldtype": "Select",
+			"options": "\nResp. Maintenance\nChef de Parc\nResp. Achats\nRH\nResp. Maintenance & Chef de Parc\nTous les Responsables",
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"description": "Role responsible for action per E.MNG.11"
+		},
+		{
+			"fieldtype": "Column Break",
+			"fieldname": "column_evidence"
+		},
+		{
+			"label": "Evidence Record",
+			"fieldname": "evidence_record",
+			"fieldtype": "Text Editor",
+			"description": "Supporting documents or records (inventories, programs, lists, etc.)"
+		},
+		{
+			"fieldtype": "Section Break",
+			"fieldname": "section_status",
+			"label": "Workflow Status"
+		},
+		{
+			"label": "Status",
+			"fieldname": "status",
+			"fieldtype": "Select",
+			"options": "\nDraft\nUnder Review\nApproved\nIn Progress\nClosed",
+			"default": "Draft",
+			"read_only": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"description": "Managed by workflow. Do not edit manually."
+		},
+		{
+			"fieldtype": "Column Break",
+			"fieldname": "column_company"
+		},
+		{
+			"label": "Company",
+			"fieldname": "company",
+			"fieldtype": "Link",
+			"options": "Company",
+			"reqd": 1,
+			"read_only": 1,
+			"in_standard_filter": 1
+		}
+	],
+	"links": [],
+	"istable": 0,
+	"issingle": 0,
+	"is_submittable": 1,
+	"track_changes": 1,
+	"naming_rule": "Expression",
+	"autoname": "RISK-.YYYY.-.####",
+	"permissions": [
+		{
+			"role": "System Manager",
+			"permlevel": 0,
+			"read": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1,
+			"submit": 1,
+			"cancel": 1,
+			"amend": 1,
+			"print": 1,
+			"email": 1,
+			"export": 1,
+			"report": 1,
+			"share": 1
+		},
+		{
+			"role": "Fleet Manager",
+			"permlevel": 0,
+			"read": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1,
+			"submit": 1,
+			"cancel": 1,
+			"amend": 1,
+			"print": 1,
+			"email": 1,
+			"export": 1,
+			"report": 1
+		},
+		{
+			"role": "Workshop",
+			"permlevel": 0,
+			"read": 1,
+			"write": 1,
+			"create": 0,
+			"delete": 0,
+			"submit": 1,
+			"cancel": 0,
+			"amend": 0,
+			"print": 1,
+			"email": 0,
+			"export": 0,
+			"report": 0,
+			"share": 0
+		},
+		{
+			"role": "HR Manager",
+			"permlevel": 0,
+			"read": 1,
+			"write": 0,
+			"create": 0,
+			"delete": 0,
+			"submit": 0,
+			"cancel": 0,
+			"amend": 0,
+			"print": 1,
+			"email": 0,
+			"export": 0,
+			"report": 1,
+			"share": 0
+		},
+		{
+			"role": "Accounts Manager",
+			"permlevel": 0,
+			"read": 1,
+			"write": 0,
+			"create": 0,
+			"delete": 0,
+			"submit": 0,
+			"cancel": 0,
+			"amend": 0,
+			"print": 1,
+			"email": 0,
+			"export": 0,
+			"report": 1,
+			"share": 0
+		}
+	],
+	"icon": "alert-triangle",
+	"description": "ISO 9001:2015 Risk & Opportunity Register per E.MNG.11"
+}
