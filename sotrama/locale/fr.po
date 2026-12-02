@@ -3242,8 +3242,8 @@ msgstr "Description du Risque / Opportunité"
 msgid "Description of the risk or opportunity identified"
 msgstr "Description du risque ou de l'opportunité identifié"
 
-msgid "Directeur Général"
-msgstr "Directeur général"
+msgid "Directeur Général\n\n\nSignature:_________________"
+msgstr "Directeur général\n\n\nSignature:_________________"
 
 msgid "Document Reference"
 msgstr "Référence du document"
@@ -3281,8 +3281,8 @@ msgstr "Géré par le workflow. Ne pas modifier manuellement."
 msgid "Moderate"
 msgstr "Modéré"
 
-msgid "Pilote du processus"
-msgstr "Pilote de processus"
+msgid "Pilote du processus\n\n\nSignature:_________________"
+msgstr "Pilote de processus\n\n\nSignature:_________________"
 
 msgid "Plan d'Action"
 msgstr "Plan d'Action"
@@ -3308,8 +3308,8 @@ msgstr "Resp. Maintenance"
 msgid "Resp. Maintenance & Chef de Parc"
 msgstr "Resp. Maintenance & Chef de Parc"
 
-msgid "Responsable"
-msgstr "Le responsable"
+msgid "Responsable\n\n\nSignature:_________________"
+msgstr "Le responsable\n\n\nSignature:_________________"
 
 msgid "Responsibility & Evidence"
 msgstr "Responsabilité et preuves"
