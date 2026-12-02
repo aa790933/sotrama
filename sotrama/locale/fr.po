@@ -3308,6 +3308,9 @@ msgstr "Resp. Maintenance"
 msgid "Resp. Maintenance & Chef de Parc"
 msgstr "Resp. Maintenance & Chef de Parc"
 
+msgid "Responsable"
+msgstr "Le responsable"
+
 msgid "Responsable\n\n\nSignature:_________________"
 msgstr "Le responsable\n\n\nSignature:_________________"
 
