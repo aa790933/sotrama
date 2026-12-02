@@ -2,6 +2,7 @@
 	"doctype": "Print Format",
 	"name": "Risk Register Entry",
 	"doc_type": "Risk Opportunity",
+	"print_format_for": "DocType",
 	"module": "TP",
 	"standard": "Yes",
 	"custom_format": 0,

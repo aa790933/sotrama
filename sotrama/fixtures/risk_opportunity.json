@@ -10,17 +10,5 @@
 	{
 		"doctype": "Print Format",
 		"filters": [["name", "=", "Risk Register Entry"]]
-	},
-	{
-		"doctype": "Role Profile",
-		"filters": [["name", "=", "Fleet Manager"]]
-	},
-	{
-		"doctype": "Role Profile",
-		"filters": [["name", "=", "Workshop"]]
-	},
-	{
-		"doctype": "Role Profile",
-		"filters": [["name", "=", "Driver"]]
 	}
 ]
