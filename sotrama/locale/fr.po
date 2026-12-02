@@ -3243,7 +3243,7 @@ msgid "Description of the risk or opportunity identified"
 msgstr "Description du risque ou de l'opportunité identifié"
 
 msgid "Directeur Général"
-msgstr "Directeur Général"
+msgstr "Directeur général"
 
 msgid "Document Reference"
 msgstr "Référence du document"
@@ -3282,7 +3282,7 @@ msgid "Moderate"
 msgstr "Modéré"
 
 msgid "Pilote du processus"
-msgstr "Pilote du processus"
+msgstr "Pilote de processus"
 
 msgid "Plan d'Action"
 msgstr "Plan d'Action"
@@ -3309,7 +3309,7 @@ msgid "Resp. Maintenance & Chef de Parc"
 msgstr "Resp. Maintenance & Chef de Parc"
 
 msgid "Responsable"
-msgstr "Responsable"
+msgstr "Le responsable"
 
 msgid "Responsibility & Evidence"
 msgstr "Responsabilité et preuves"
