@@ -1,0 +1,20 @@
+{
+	"doctype": "Print Format",
+	"name": "Risk Register Entry",
+	"doc_type": "Risk Opportunity",
+	"module": "TP",
+	"standard": "Yes",
+	"custom_format": 0,
+	"print_format_builder": 0,
+	"print_format_builder_beta": 1,
+	"paper_size": "A4",
+	"font": "Inter",
+	"font_size": 10,
+	"margin_top": 15,
+	"margin_bottom": 15,
+	"margin_left": 15,
+	"margin_right": 15,
+	"page_number": "Bottom Center",
+	"show_label_colon": 1,
+	"format_data": "{\"header\":{\"columns\":[{\"width\":50,\"fields\":[{\"fieldname\":\"company\",\"fieldtype\":\"Link\",\"label\":\"Company\",\"font_size\":14,\"bold\":true,\"options\":\"Company\"}]},{\"width\":50,\"fields\":[{\"fieldname\":\"header_title\",\"fieldtype\":\"Static Text\",\"custom\":1,\"text\":\"SOTRAMA\",\"align\":\"right\",\"font_size\":14,\"bold\":true}]}]},\"sections\":[{\"label\":\"Document Reference\",\"field_orientation\":\"left-right\",\"field_borders\":1,\"cell_padding\":6,\"columns\":[{\"width\":50,\"fields\":[{\"fieldname\":\"doc_code\",\"fieldtype\":\"Static Text\",\"custom\":1,\"text\":\"E.MNG.11\",\"font_size\":11,\"bold\":true},{\"fieldname\":\"doc_title\",\"fieldtype\":\"Static Text\",\"custom\":1,\"text\":\"REGISTRE DES RISQUES ET OPPORTUNITÉS\",\"font_size\":11,\"bold\":true},{\"fieldname\":\"revision\",\"fieldtype\":\"Static Text\",\"custom\":1,\"text\":\"Révision: V00\",\"font_size\":9}]},{\"width\":50,\"fields\":[{\"fieldname\":\"creation\",\"fieldtype\":\"Datetime\",\"label\":\"Date\"},{\"fieldname\":\"owner\",\"fieldtype\":\"Data\",\"label\":\"Préparé par\"}]}]},{\"label\":\"Risk Details\",\"field_orientation\":\"left-right\",\"field_borders\":1,\"cell_padding\":6,\"columns\":[{\"width\":100,\"fields\":[{\"fieldname\":\"risk_description\",\"fieldtype\":\"Text Editor\",\"label\":\"Description du Risque / Opportunité\",\"allow_page_break\":true}]}]},{\"label\":\"Evaluation & Action\",\"field_orientation\":\"left-right\",\"field_borders\":1,\"cell_padding\":6,\"columns\":[{\"width\":33,\"fields\":[{\"fieldname\":\"evaluation\",\"fieldtype\":\"Select\",\"label\":\"Évaluation\",\"options\":\"\\nCritical\\nImportant\\nModerate\"}]},{\"width\":34,\"fields\":[{\"fieldname\":\"action_plan\",\"fieldtype\":\"Text Editor\",\"label\":\"Plan d'Action\",\"allow_page_break\":true}]},{\"width\":33,\"fields\":[{\"fieldname\":\"deadline\",\"fieldtype\":\"Date\",\"label\":\"Délai\"}]}]},{\"label\":\"Responsibility & Evidence\",\"field_orientation\":\"left-right\",\"field_borders\":1,\"cell_padding\":6,\"columns\":[{\"width\":50,\"fields\":[{\"fieldname\":\"responsible\",\"fieldtype\":\"Select\",\"label\":\"Responsable\",\"options\":\"\\nResp. Maintenance\\nChef de Parc\\nResp. Achats\\nRH\\nResp. Maintenance & Chef de Parc\\nTous les Responsables\"}]},{\"width\":50,\"fields\":[{\"fieldname\":\"evidence_record\",\"fieldtype\":\"Text Editor\",\"label\":\"Enregistrement (Preuves)\",\"allow_page_break\":true}]}]},{\"label\":\"Status\",\"field_orientation\":\"left-right\",\"field_borders\":1,\"cell_padding\":6,\"columns\":[{\"width\":50,\"fields\":[{\"fieldname\":\"status\",\"fieldtype\":\"Select\",\"label\":\"Statut\",\"options\":\"\\nDraft\\nUnder Review\\nApproved\\nIn Progress\\nClosed\"}]},{\"width\":50,\"fields\":[]}]}],\"footer\":{\"columns\":[{\"width\":33,\"fields\":[{\"fieldname\":\"pilote_sign\",\"fieldtype\":\"Static Text\",\"custom\":1,\"text\":\"Pilote du processus\\n\\n\\nSignature:_________________\",\"font_size\":9,\"align\":\"center\"}]},{\"width\":34,\"fields\":[{\"fieldname\":\"responsable_sign\",\"fieldtype\":\"Static Text\",\"custom\":1,\"text\":\"Responsable\\n\\n\\nSignature:_________________\",\"font_size\":9,\"align\":\"center\"}]},{\"width\":33,\"fields\":[{\"fieldname\":\"dg_sign\",\"fieldtype\":\"Static Text\",\"custom\":1,\"text\":\"Directeur Général\\n\\n\\nSignature:_________________\",\"font_size\":9,\"align\":\"center\"}]}]},\"page\":{\"size\":\"A4\",\"orientation\":\"Portrait\"}}"
+}

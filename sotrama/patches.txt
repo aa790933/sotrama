@@ -6,3 +6,4 @@
 
 [post_model_sync]
 sotrama.patches.v1_4.initial_data_cleanup
+sotrama.patches.v1_5.rename_risk_opportunity

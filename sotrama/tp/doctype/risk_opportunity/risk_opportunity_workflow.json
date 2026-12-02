@@ -1,0 +1,105 @@
+{
+	"doctype": "Workflow",
+	"name": "Risk Opportunity Workflow",
+	"document_type": "Risk Opportunity",
+	"workflow_name": "Risk Opportunity Workflow",
+	"is_active": 1,
+	"states": [
+		{
+			"state": "Draft",
+			"doc_status": "0",
+			"allow_edit": "1",
+			"allow_delete": "1",
+			"allow_cancel": "1",
+			"is_optional_state": 0,
+			"action": "Create"
+		},
+		{
+			"state": "Under Review",
+			"doc_status": "0",
+			"allow_edit": "1",
+			"allow_delete": "0",
+			"allow_cancel": "0",
+			"is_optional_state": 0,
+			"action": "Submit for Review"
+		},
+		{
+			"state": "Approved",
+			"doc_status": "0",
+			"allow_edit": "1",
+			"allow_delete": "0",
+			"allow_cancel": "0",
+			"is_optional_state": 0,
+			"action": "Approve"
+		},
+		{
+			"state": "In Progress",
+			"doc_status": "0",
+			"allow_edit": "1",
+			"allow_delete": "0",
+			"allow_cancel": "0",
+			"is_optional_state": 0,
+			"action": "Start Action"
+		},
+		{
+			"state": "Closed",
+			"doc_status": "1",
+			"allow_edit": "0",
+			"allow_delete": "0",
+			"allow_cancel": "0",
+			"is_optional_state": 0,
+			"action": "Close"
+		}
+	],
+	"transitions": [
+		{
+			"transition": "Submit for Review",
+			"next_state": "Under Review",
+			"allowed": "Fleet Manager",
+			"allow_self_approval": 0,
+			"condition": "",
+			"is_active": 1
+		},
+		{
+			"transition": "Approve",
+			"next_state": "Approved",
+			"allowed": "Fleet Manager",
+			"allow_self_approval": 0,
+			"condition": "",
+			"is_active": 1
+		},
+		{
+			"transition": "Approve",
+			"next_state": "Approved",
+			"allowed": "HR Manager",
+			"allow_self_approval": 0,
+			"condition": "",
+			"is_active": 1
+		},
+		{
+			"transition": "Start Action",
+			"next_state": "In Progress",
+			"allowed": "Workshop",
+			"allow_self_approval": 0,
+			"condition": "",
+			"is_active": 1
+		},
+		{
+			"transition": "Start Action",
+			"next_state": "In Progress",
+			"allowed": "Fleet Manager",
+			"allow_self_approval": 0,
+			"condition": "",
+			"is_active": 1
+		},
+		{
+			"transition": "Close",
+			"next_state": "Closed",
+			"allowed": "Fleet Manager",
+			"allow_self_approval": 0,
+			"condition": "",
+			"is_active": 1
+		}
+	],
+	"workflow_state_field": "status"
+}
