@@ -3740,3 +3740,6 @@ msgstr "Exécution des travaux et essai de fonctionnement"
 
 msgid "Engine Hours After cannot be less than Engine Hours Before"
 msgstr "Les heures moteur après intervention ne peuvent pas être inférieures aux heures moteur avant intervention."
+
+msgid "Defaults to the current time for manual readings and to the original timestamp for corrections; both can be adjusted before submission."
+msgstr "Par défaut, la date et l'heure actuelles sont utilisées pour les relevés manuels et l'horodatage du relevé d'origine pour les corrections ; ces deux valeurs peuvent être modifiées avant validation."
