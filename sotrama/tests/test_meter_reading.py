@@ -205,6 +205,21 @@ class TestVehicleMeterReading(unittest.TestCase):
             .allow_on_submit
         )
 
+    def test_manual_source_type_cannot_be_selected_without_entry_mode(self):
+        reading = frappe.new_doc("Vehicle Meter Reading")
+        reading.vehicle = self.vehicle_name
+        reading.meter_type = "Odometer"
+        reading.reading = 150
+        reading.reading_datetime = now_datetime()
+        reading.source_type = "Manual Reading"
+        reading.entry_mode = None
+        reading.entry_reason = "Test server-side entry mode enforcement."
+
+        with self.assertRaisesRegex(
+            frappe.ValidationError, "Select a valid meter reading entry type"
+        ):
+            reading.insert(ignore_permissions=True)
+
     def test_reading_cannot_decrease_below_the_previous_reading(self):
         invalid = frappe.new_doc("Vehicle Meter Reading")
         invalid.vehicle = self.vehicle_name
