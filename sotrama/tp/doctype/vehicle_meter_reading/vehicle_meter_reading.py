@@ -162,6 +162,14 @@ class VehicleMeterReading(Document):
     def _set_source_and_company(self):
         internal_creation = frappe.flags.get("in_vehicle_meter_reading_creation")
 
+        if not internal_creation and self.entry_mode in {
+            "Manual Reading",
+            "Manual Correction",
+        }:
+            # Select fields default to their first option on new documents. The
+            # explicit manual entry mode must take precedence over that default.
+            self.source_type = self.entry_mode
+
         if self.source_type in SOURCE_TYPE_DOCTYPES:
             previous = self.get_doc_before_save()
             if not internal_creation and not (previous and previous.docstatus == 1):
@@ -175,11 +183,6 @@ class VehicleMeterReading(Document):
             if self.source_doctype != expected_doctype or not self.source_document:
                 frappe.throw(_("The meter reading source document is incomplete."))
             self.event_order = self.name
-        elif not internal_creation and self.entry_mode in {
-            "Manual Reading",
-            "Manual Correction",
-        }:
-            self.source_type = self.entry_mode
         else:
             frappe.throw(_("Select a valid meter reading entry type."))
 

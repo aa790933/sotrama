@@ -336,6 +336,19 @@ class TestVehicleMeterReading(unittest.TestCase):
             record_vehicle_meter_reading,
         )
 
+        # The opening snapshot predates this operation; avoid same-second ordering
+        # ambiguity between the Vehicle submission and the task's end timestamp.
+        frappe.db.set_value(
+            "Vehicle Meter Reading",
+            {
+                "vehicle": self.vehicle_name,
+                "source_type": "Opening Reading",
+            },
+            "reading_datetime",
+            add_to_date(now_datetime(), days=-1),
+            update_modified=False,
+        )
+
         task = frappe.new_doc("Operational Task")
         task.task_date = today()
         task.vehicle = self.vehicle_name
@@ -467,7 +480,7 @@ class TestVehicleMeterReading(unittest.TestCase):
                 "meter_type": "Odometer",
                 "docstatus": 1,
             },
-            ["name", "reading", "source_type"],
+            ["name", "reading", "reading_datetime", "source_type"],
             as_dict=True,
         )
         inspection.reload()

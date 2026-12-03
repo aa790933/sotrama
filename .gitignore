@@ -25,5 +25,5 @@ graphify-out/
 memory-bank/
 skills-lock.json
 
-# Local-only ISO reference material; never include source documents in the app repository.
-/iso/maintenance/
+# Local-only ISO reference material; never include ISO files in the app repository.
+/iso/
