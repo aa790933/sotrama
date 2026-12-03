@@ -1265,6 +1265,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
         for doctype in (
             "Vehicle",
             "Driver",
+            "Vehicle Meter Reading",
             "Operational Task",
             "Maintenance Schedule",
             "Maintenance Job Type",
@@ -1895,6 +1896,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
             "Vehicle Inspection",
             "Breakdown Incident",
             "Maintenance Schedule",
+            "Vehicle Meter Reading",
             "Company Classification",
         ):
             with self.subTest(doctype=doctype):
@@ -1905,6 +1907,70 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
 
 
 class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
+    def test_meter_reading_document_permission_requires_vehicle_read_access(self):
+        from sotrama.permissions import vehicle_meter_reading_has_permission
+
+        doc = frappe._dict(vehicle="VEH-001", company="COMPANY-001")
+        with (
+            patch(
+                "sotrama.permissions.enforce_fleet_company_user_permissions",
+                return_value=True,
+            ),
+            patch("frappe.has_permission", return_value=False) as has_permission,
+        ):
+            self.assertFalse(
+                vehicle_meter_reading_has_permission(
+                    doc, user="fleet@example.invalid", ptype="read"
+                )
+            )
+        has_permission.assert_called_once_with(
+            "Vehicle",
+            "read",
+            doc="VEH-001",
+            user="fleet@example.invalid",
+            ignore_share_permissions=True,
+        )
+
+    def test_meter_reading_lists_follow_vehicle_visibility(self):
+        from sotrama import hooks as app_hooks
+        from sotrama.permissions import vehicle_meter_reading_query_conditions
+
+        self.assertEqual(
+            app_hooks.permission_query_conditions["Vehicle Meter Reading"],
+            "sotrama.permissions.vehicle_meter_reading_query_conditions",
+        )
+        with (
+            patch("frappe.get_roles", return_value=["Fleet Manager"]),
+            patch("frappe.has_permission", return_value=True),
+            patch(
+                "frappe.get_list",
+                return_value=[
+                    frappe._dict(name="VEH-001"),
+                    frappe._dict(name="VEH-002"),
+                ],
+            ),
+            patch("frappe.db.escape", side_effect=lambda value: f"'{value}'"),
+        ):
+            self.assertEqual(
+                vehicle_meter_reading_query_conditions("fleet@example.invalid"),
+                "`tabVehicle Meter Reading`.`vehicle` IN ('VEH-001', 'VEH-002')",
+            )
+
+        with (
+            patch("frappe.get_roles", return_value=["Fleet Manager"]),
+            patch("frappe.has_permission", return_value=True),
+            patch("frappe.get_list", return_value=[]),
+        ):
+            self.assertEqual(
+                vehicle_meter_reading_query_conditions("fleet@example.invalid"),
+                "1=0",
+            )
+
+        with patch("frappe.get_roles", return_value=["System Manager"]):
+            self.assertIsNone(
+                vehicle_meter_reading_query_conditions("system@example.invalid")
+            )
+
     def test_child_tables_are_only_queryable_through_parent_forms(self):
         from sotrama import hooks as app_hooks
         from sotrama.permissions import (

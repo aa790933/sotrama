@@ -23,7 +23,7 @@
    "label": "Category",
    "fieldname": "category",
    "fieldtype": "Select",
-   "options": "\nToll\nFuel\nRental\nTowing\nPermit\nOther",
+   "options": "\nSubcontracting\nToll\nFuel\nRental\nTowing\nPermit\nOther",
    "in_list_view": 1
   },
   {

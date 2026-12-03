@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import get_datetime, getdate, today
 
 STANDARD_INSPECTION_CHECKS = (
     {
@@ -137,11 +138,36 @@ class VehicleInspection(Document):
             )
 
     def on_submit(self):
+        self._record_vehicle_meter_reading()
         self._create_defect_issues()
         self._clear_followed_up_inspection()
         self._update_vehicle_status()
         if self.follow_up_of and not self.has_critical_defect:
             self._restore_vehicle_status()
+
+    def _record_vehicle_meter_reading(self):
+        if self.odometer in (None, ""):
+            return
+
+        reading_datetime = (
+            get_datetime(self.modified)
+            if getdate(self.inspection_date) == getdate(today())
+            else get_datetime(f"{self.inspection_date} 23:59:59")
+        )
+        from sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading import (
+            record_vehicle_meter_reading,
+        )
+
+        record_vehicle_meter_reading(
+            vehicle=self.vehicle,
+            company=self.company,
+            meter_type="Odometer",
+            reading=self.odometer,
+            reading_datetime=reading_datetime,
+            source_type="Vehicle Inspection",
+            source_doctype=self.doctype,
+            source_document=self.name,
+        )
 
     def before_submit(self):
         self._validate_items(require_completed=True)

@@ -20,6 +20,7 @@ COMPANY_SCOPED_FLEET_DOCTYPES = {
     "Operational Task",
     "Maintenance Schedule",
     "Maintenance Job Card",
+    "Vehicle Meter Reading",
     "Company Classification",
 }
 COMPANY_SCOPED_FLEET_CHILD_TABLES = {
@@ -1660,6 +1661,55 @@ def enforce_fleet_company_user_permissions(doc, user=None, ptype=None, debug=Fal
             frappe.PermissionError,
         )
     return True
+
+
+def vehicle_meter_reading_has_permission(doc, user=None, ptype=None, debug=False):
+    """A meter history row is readable only with access to its Vehicle parent."""
+    if not doc:
+        return True
+    if not enforce_fleet_company_user_permissions(
+        doc, user=user, ptype=ptype, debug=debug
+    ):
+        return False
+    if not doc.get("vehicle"):
+        return bool(doc.get("__islocal"))
+    return frappe.has_permission(
+        "Vehicle",
+        "read",
+        doc=doc.vehicle,
+        user=user,
+        ignore_share_permissions=True,
+    )
+
+
+def vehicle_meter_reading_query_conditions(user=None):
+    """Apply the Vehicle's effective list visibility to meter-history lists and reports."""
+    user = user or frappe.session.user
+    if user == "Administrator" or "System Manager" in frappe.get_roles(user):
+        return None
+    if not frappe.has_permission("Vehicle", "read", user=user):
+        return "1=0"
+    try:
+        visible_vehicles = frappe.get_list(
+            "Vehicle", fields=["name"], limit_page_length=0, user=user
+        )
+    except frappe.PermissionError:
+        return "1=0"
+    vehicle_names = [
+        row.name
+        for row in visible_vehicles
+        if frappe.has_permission(
+            "Vehicle",
+            "read",
+            doc=row.name,
+            user=user,
+            ignore_share_permissions=True,
+        )
+    ]
+    if not vehicle_names:
+        return "1=0"
+    escaped_names = ", ".join(frappe.db.escape(name) for name in vehicle_names)
+    return f"`tabVehicle Meter Reading`.`vehicle` IN ({escaped_names})"
 
 
 def prevent_unsafe_fleet_docsharing(doc, method=None):

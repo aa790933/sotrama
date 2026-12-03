@@ -6,3 +6,6 @@
 
 [post_model_sync]
 sotrama.patches.v1_4.initial_data_cleanup
+# Existing submitted Vehicles receive an opening meter snapshot on upgrade;
+# newly submitted Vehicles create their opening readings from Vehicle.on_submit.
+sotrama.patches.v1_5.initial_meter_readings

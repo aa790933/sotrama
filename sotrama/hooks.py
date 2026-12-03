@@ -48,7 +48,10 @@ after_migrate = "sotrama.setup.install.recover_incomplete_install"
 before_uninstall = "sotrama.setup.uninstall.preserve_company_fields_on_uninstall"
 
 # The consolidated upgrade migration includes security-sensitive backfills and must not be skipped.
-never_skip_patches = ["sotrama.patches.v1_4.initial_data_cleanup"]
+never_skip_patches = [
+    "sotrama.patches.v1_4.initial_data_cleanup",
+    "sotrama.patches.v1_5.initial_meter_readings",
+]
 
 
 # ---------------------------------------------------------------------------
@@ -118,6 +121,7 @@ doc_events = {
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_user",
     },
     "Vehicle": {
+        "before_cancel": "sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading.preserve_meter_history_on_source_cancel",
         "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_update_after_submit": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
@@ -130,12 +134,14 @@ doc_events = {
         "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
     },
     "Maintenance Job Card": {
+        "before_cancel": "sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading.preserve_meter_history_on_source_cancel",
         "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_update_after_submit": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
     },
     "Vehicle Inspection": {
+        "before_cancel": "sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading.preserve_meter_history_on_source_cancel",
         "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_update_after_submit": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
@@ -148,12 +154,19 @@ doc_events = {
         "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
     },
     "Operational Task": {
+        "before_cancel": "sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading.preserve_meter_history_on_source_cancel",
         "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_update_after_submit": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
     },
     "Maintenance Schedule": {
+        "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
+        "on_update_after_submit": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
+        "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
+        "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
+    },
+    "Vehicle Meter Reading": {
         "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_update_after_submit": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
@@ -176,6 +189,7 @@ has_permission = {
     "Operational Task": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Maintenance Schedule": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Maintenance Job Card": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Vehicle Meter Reading": "sotrama.permissions.vehicle_meter_reading_has_permission",
     "Company Classification": "sotrama.permissions.enforce_fleet_company_user_permissions",
 }
 
@@ -193,6 +207,7 @@ permission_query_conditions = {
     "Job Card Part": "sotrama.permissions.sotrama_child_table_query_conditions",
     "Job Card Photo": "sotrama.permissions.sotrama_child_table_query_conditions",
     "Vehicle Document": "sotrama.permissions.sotrama_child_table_query_conditions",
+    "Vehicle Meter Reading": "sotrama.permissions.vehicle_meter_reading_query_conditions",
 }
 
 override_whitelisted_methods = {

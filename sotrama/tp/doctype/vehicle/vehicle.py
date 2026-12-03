@@ -22,6 +22,7 @@ class Vehicle(Document):
         validate_company_access(self.company, "Vehicle")
         self._validate_chassis()
         self._validate_asset_values()
+        self._validate_meter_cache()
         self._validate_make_model()
         self._validate_company_links()
         self._validate_asset_link()
@@ -51,6 +52,33 @@ class Vehicle(Document):
 
     def on_cancel(self):
         self._cancel_related_records()
+
+    def on_submit(self):
+        """Capture any opening meter values as the first immutable readings."""
+        from sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading import (
+            record_vehicle_meter_reading,
+        )
+
+        for meter_type, fieldname in (
+            ("Odometer", "current_odometer"),
+            ("Engine Hours", "current_engine_hours"),
+        ):
+            value = self.get(fieldname)
+            if value in (None, ""):
+                continue
+            record_vehicle_meter_reading(
+                vehicle=self.name,
+                company=self.company,
+                meter_type=meter_type,
+                reading=value,
+                reading_datetime=self.modified,
+                source_type="Opening Reading",
+                source_doctype="Vehicle",
+                source_document=self.name,
+                entry_reason=(
+                    _("Opening meter reading captured when the Vehicle was submitted.")
+                ),
+            )
 
     # ------------------------------------------------------------------
     # Validation helpers
@@ -105,6 +133,34 @@ class Vehicle(Document):
             frappe.throw(_("Salvage Value cannot exceed Acquisition Value."))
         if not 0 <= depreciation_rate <= 100:
             frappe.throw(_("Depreciation Rate must be between 0 and 100 percent."))
+
+    def _validate_meter_cache(self):
+        for fieldname, label in (
+            ("current_odometer", _("Current Odometer")),
+            ("current_engine_hours", _("Current Engine Hours")),
+        ):
+            value = self.get(fieldname)
+            if value not in (None, "") and flt(value) < 0:
+                frappe.throw(_("{0} cannot be negative.").format(label))
+        previous = self.get_doc_before_save()
+        if not previous or previous.docstatus != 1:
+            return
+        for fieldname, label in (
+            ("current_odometer", _("Current Odometer")),
+            ("current_engine_hours", _("Current Engine Hours")),
+        ):
+            previous_value = previous.get(fieldname)
+            current_value = self.get(fieldname)
+            previous_empty = previous_value in (None, "")
+            current_empty = current_value in (None, "")
+            if previous_empty != current_empty or (
+                not previous_empty and flt(previous_value) != flt(current_value)
+            ):
+                frappe.throw(
+                    _(
+                        "{0} is updated only by the Vehicle Meter Reading workflow."
+                    ).format(label)
+                )
 
     def _validate_make_model(self):
         from sotrama.tp.validation import validate_linked_document_read_permission

@@ -131,6 +131,41 @@
    "description": "Odometer reading when vehicle left"
   },
   {
+   "label": "Engine Hours Before",
+   "fieldname": "engine_hours_before",
+   "fieldtype": "Float",
+   "description": "Hour-meter reading when the equipment arrived."
+  },
+  {
+   "label": "Engine Hours After",
+   "fieldname": "engine_hours_after",
+   "fieldtype": "Float",
+   "description": "Hour-meter reading when the equipment left."
+  },
+  {
+   "label": "Work Start Time",
+   "fieldname": "work_start_time",
+   "fieldtype": "Time"
+  },
+  {
+   "label": "Work End Time",
+   "fieldname": "work_end_time",
+   "fieldtype": "Time"
+  },
+  {
+   "label": "Functional Test Result",
+   "fieldname": "functional_test_result",
+   "fieldtype": "Select",
+   "options": "\nNot Performed\nSatisfactory\nUnsatisfactory\nNot Applicable",
+   "default": "Not Performed",
+   "description": "Record the operating test result after the maintenance intervention."
+  },
+  {
+   "label": "Functional Test Notes",
+   "fieldname": "functional_test_notes",
+   "fieldtype": "Small Text"
+  },
+  {
    "fieldtype": "Column Break",
    "fieldname": "column_execution"
   },
@@ -277,8 +312,32 @@
    "no_copy": 1
   },
   {
+   "label": "Previous Schedule Last Service Engine Hours",
+   "fieldname": "previous_schedule_last_service_engine_hours",
+   "fieldtype": "Float",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "label": "Previous Schedule Next Due Engine Hours",
+   "fieldname": "previous_schedule_next_due_engine_hours",
+   "fieldtype": "Float",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
    "label": "Applied Schedule Service Odometer",
    "fieldname": "applied_schedule_last_service_odometer",
+   "fieldtype": "Float",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "label": "Applied Schedule Service Engine Hours",
+   "fieldname": "applied_schedule_last_service_engine_hours",
    "fieldtype": "Float",
    "hidden": 1,
    "read_only": 1,
@@ -307,7 +366,7 @@
    "fieldname": "labour_lines",
    "fieldtype": "Table",
    "options": "Job Card Labour",
-   "description": "Add mechanics from Frappe HR Employee. Enter hours and hourly rate; each line contributes to the labour cost."
+   "description": "Add mechanics from Frappe HR Employee and record time spent. Hourly rate is optional; leave it blank for salaried employees when hours are recorded for the maintenance report only."
   },
   {
    "label": "Other Costs",

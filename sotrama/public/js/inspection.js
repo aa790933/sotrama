@@ -5,6 +5,7 @@ const criticalTerms = [
     'technical inspection', 'frein', 'direction', 'pneumatique',
     'moteur', 'hydraulique', 'structure',
 ];
+const isBlankMeterReading = (value) => value === null || value === undefined || value === '';
 
 const updateInspectionSummary = (frm) => {
     const items = frm.doc.inspection_items || [];
@@ -163,7 +164,9 @@ frappe.ui.form.on('Vehicle Inspection', {
             if (!message || frm.doc.vehicle !== vehicle) return;
             if (message.company) frm.set_value('company', message.company);
             if (!frm.doc.driver && message.primary_driver) frm.set_value('driver', message.primary_driver);
-            if (!frm.doc.odometer && message.current_odometer) frm.set_value('odometer', message.current_odometer);
+            if (isBlankMeterReading(frm.doc.odometer) && !isBlankMeterReading(message.current_odometer)) {
+                frm.set_value('odometer', message.current_odometer);
+            }
         });
     },
 

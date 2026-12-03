@@ -40,7 +40,7 @@
    "fieldname": "rate",
    "fieldtype": "Currency",
    "in_list_view": 1,
-   "reqd": 1
+   "description": "Optional costing rate. Leave blank for salaried employees when labour hours are recorded for the maintenance report only."
   },
   {
    "label": "Amount (DZD)",

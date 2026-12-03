@@ -534,6 +534,45 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
         self.assertIn("1000", created_todo.description)
         created_todo.insert.assert_called_once_with(ignore_permissions=True)
 
+    def test_maintenance_due_scheduler_detects_operating_hour_thresholds(self):
+        from sotrama.tp.scheduler import check_maintenance_due
+
+        schedule = frappe._dict(
+            name="SCH-ENGINE-HOURS",
+            vehicle="VEH-ENGINE-HOURS",
+            next_due_date=None,
+            next_due_odometer=None,
+            next_due_engine_hours=2500,
+            job_type="Loader Service",
+        )
+        vehicle = frappe._dict(
+            name="VEH-ENGINE-HOURS",
+            current_odometer=0,
+            current_engine_hours=2600,
+            docstatus=1,
+            vehicle_status="Active",
+        )
+        created_todo = Mock()
+        created_todo.name = "TODO-ENGINE-HOURS"
+        with (
+            patch("sotrama.tp.scheduler.maintenance.get_tp_setting", return_value=14),
+            patch("frappe.get_all", side_effect=[[schedule], [vehicle], []]),
+            patch(
+                "sotrama.tp.scheduler.maintenance._user_for_role",
+                return_value="fleet@example.invalid",
+            ),
+            patch("frappe.db.set_value") as set_value,
+            patch("frappe.new_doc", return_value=created_todo) as new_doc,
+        ):
+            check_maintenance_due()
+
+        new_doc.assert_called_once_with("ToDo")
+        created_todo.insert.assert_called_once_with(ignore_permissions=True)
+        self.assertIn("2600", created_todo.description)
+        self.assertIn("2500", created_todo.description)
+        self.assertIn("engine-hours:", created_todo.description)
+        set_value.assert_not_called()
+
     def test_maintenance_due_scheduler_closes_obsolete_and_cancelled_vehicle_alerts(
         self,
     ):

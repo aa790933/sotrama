@@ -452,8 +452,8 @@ msgstr "Sortie de stock générée pour les pièces consommées lors de l'interv
 msgid "Add inventory items from ERPNext Item. On submission, the quantities are issued from the vehicle's configured parts warehouse and included in the parts cost."
 msgstr "Ajouter les articles depuis le référentiel de stock ERPNext. À la soumission, les quantités sont sorties du magasin de pièces configuré pour le véhicule et intégrées au coût des pièces."
 
-msgid "Add mechanics from Frappe HR Employee. Enter hours and hourly rate; each line contributes to the labour cost."
-msgstr "Ajouter les mécaniciens depuis le référentiel des salariés de Frappe HR. Saisir le nombre d'heures et le taux horaire ; chaque ligne contribue au coût de la main-d'œuvre."
+msgid "Add mechanics from Frappe HR Employee and record time spent. Hourly rate is optional; leave it blank for salaried employees when hours are recorded for the maintenance report only."
+msgstr "Ajouter les mécaniciens depuis le référentiel des salariés de Frappe HR et enregistrer le temps passé. Le taux horaire est facultatif ; laissez-le vide pour les salariés mensualisés lorsque les heures servent uniquement au rapport de maintenance."
 
 msgid "Record additional maintenance expenses such as towing, fuel, rental, tolls or permits."
 msgstr "Enregistrer les autres frais de maintenance, tels que le remorquage, le carburant, la location, les péages ou les autorisations."
@@ -655,6 +655,12 @@ msgstr "Capacité du réservoir (L)"
 
 msgid "Current Odometer (km)"
 msgstr "Kilométrage actuel (km)"
+
+msgid "Current Engine Hours"
+msgstr "Heures moteur actuelles"
+
+msgid "Latest recorded engine operating hours for equipment maintained by hour meter."
+msgstr "Dernier relevé des heures de fonctionnement du moteur pour les équipements suivis au compteur horaire."
 
 msgid "Acquisition & Valuation"
 msgstr "Acquisition et valorisation"
@@ -1364,6 +1370,12 @@ msgstr "Périodicité (mois)"
 msgid "Interval KM"
 msgstr "Périodicité (km)"
 
+msgid "Interval Engine Hours"
+msgstr "Périodicité (heures moteur)"
+
+msgid "Operating-hour interval from the equipment hour meter."
+msgstr "Intervalle d'entretien basé sur le compteur horaire de l'équipement."
+
 msgid "Schedule Type"
 msgstr "Type de périodicité"
 
@@ -1373,17 +1385,29 @@ msgstr "Calendrier"
 msgid "Mileage"
 msgstr "Kilométrage"
 
+msgid "Operating Hours"
+msgstr "Heures de fonctionnement"
+
+msgid "Subcontracting"
+msgstr "Sous-traitance"
+
 msgid "Last Service Date"
 msgstr "Date du dernier entretien"
 
 msgid "Last Service Odometer"
 msgstr "Kilométrage au dernier entretien"
 
+msgid "Last Service Engine Hours"
+msgstr "Heures moteur au dernier entretien"
+
 msgid "Next Due Date"
 msgstr "Prochaine échéance"
 
 msgid "Next Due Odometer"
 msgstr "Prochain kilométrage d'entretien"
+
+msgid "Next Due Engine Hours"
+msgstr "Prochain seuil d'entretien en heures moteur"
 
 msgid "Company Registration Details"
 msgstr "Informations d'immatriculation de l'entreprise"
@@ -1459,6 +1483,9 @@ msgstr "Montant (DZD)"
 
 msgid "Applied Schedule Service Odometer"
 msgstr "Kilométrage du dernier entretien planifié"
+
+msgid "Applied Schedule Service Engine Hours"
+msgstr "Heures moteur du dernier entretien planifié"
 
 msgid "Apprentice (RA) Score"
 msgstr "Score des apprentis (RA)"
@@ -1748,6 +1775,45 @@ msgstr "Kilométrage après intervention (km)"
 msgid "Odometer Before (km)"
 msgstr "Kilométrage avant intervention (km)"
 
+msgid "Engine Hours After"
+msgstr "Heures moteur après intervention"
+
+msgid "Engine Hours Before"
+msgstr "Heures moteur avant intervention"
+
+msgid "Start Engine Hours"
+msgstr "Heures moteur au début de l'opération"
+
+msgid "End Engine Hours"
+msgstr "Heures moteur à la fin de l'opération"
+
+msgid "Hour-meter reading at the start of the operation, when applicable."
+msgstr "Relevé du compteur horaire au début de l'opération, le cas échéant."
+
+msgid "Hour-meter reading at the end of the operation, when applicable."
+msgstr "Relevé du compteur horaire à la fin de l'opération, le cas échéant."
+
+msgid "Hour-meter reading when the equipment arrived."
+msgstr "Relevé du compteur horaire à l'arrivée de l'équipement."
+
+msgid "Hour-meter reading when the equipment left."
+msgstr "Relevé du compteur horaire au départ de l'équipement."
+
+msgid "Work Start Time"
+msgstr "Heure de début de l'intervention"
+
+msgid "Work End Time"
+msgstr "Heure de fin de l'intervention"
+
+msgid "Functional Test Result"
+msgstr "Résultat de l'essai de fonctionnement"
+
+msgid "Functional Test Notes"
+msgstr "Observations de l'essai de fonctionnement"
+
+msgid "Record the operating test result after the maintenance intervention."
+msgstr "Enregistrer le résultat de l'essai de fonctionnement après l'intervention de maintenance."
+
 msgid "Operational Defaults"
 msgstr "Paramètres opérationnels par défaut"
 
@@ -1790,11 +1856,17 @@ msgstr "Fiche d'intervention du plan précédent"
 msgid "Previous Schedule Last Service Odometer"
 msgstr "Kilométrage du dernier entretien du plan précédent"
 
+msgid "Previous Schedule Last Service Engine Hours"
+msgstr "Heures moteur du dernier entretien du plan précédent"
+
 msgid "Previous Schedule Next Due Date"
 msgstr "Prochaine échéance du plan précédent"
 
 msgid "Previous Schedule Next Due Odometer"
 msgstr "Prochain kilométrage du plan précédent"
+
+msgid "Previous Schedule Next Due Engine Hours"
+msgstr "Prochain seuil en heures moteur du plan précédent"
 
 msgid "Previous Vehicle Status"
 msgstr "Statut précédent du véhicule"
@@ -2000,8 +2072,8 @@ msgstr "Ajouter une ligne"
 msgid "Add Mechanic (Employee)"
 msgstr "Ajouter un mécanicien (salarié)"
 
-msgid "Select an active Employee, then enter hours and hourly rate."
-msgstr "Sélectionnez un salarié actif, puis indiquez le nombre d'heures et le taux horaire."
+msgid "Select an active Employee and enter time spent. Hourly rate is optional."
+msgstr "Sélectionnez un salarié actif et indiquez le temps passé. Le taux horaire est facultatif."
 
 msgid "Add Other Cost"
 msgstr "Ajouter un autre frais"
@@ -2405,6 +2477,18 @@ msgstr "Le conducteur du contrôle doit appartenir à la société du véhicule.
 msgid "Interval KM must be greater than zero for a Mileage schedule."
 msgstr "La périodicité en kilomètres doit être supérieure à zéro pour un plan basé sur le kilométrage."
 
+msgid "Interval Engine Hours must be greater than zero for an Operating Hours schedule."
+msgstr "La périodicité en heures moteur doit être supérieure à zéro pour un plan basé sur les heures de fonctionnement."
+
+msgid "Enter the current engine-hour reading when creating an Operating Hours schedule."
+msgstr "Saisissez le relevé actuel du compteur horaire lors de la création d'un plan basé sur les heures de fonctionnement."
+
+msgid "Next Due Engine Hours must equal Last Service Engine Hours plus Interval Engine Hours."
+msgstr "Le prochain seuil en heures moteur doit être égal au relevé du dernier entretien augmenté de la périodicité en heures moteur."
+
+msgid "Record the last service engine hours before completing an operating-hours schedule."
+msgstr "Renseignez les heures moteur du dernier entretien avant de terminer un plan basé sur les heures de fonctionnement."
+
 msgid "Interval Months must be greater than zero for a Calendar schedule."
 msgstr "La périodicité en mois doit être supérieure à zéro pour un plan calendaire."
 
@@ -2684,6 +2768,18 @@ msgstr "certificat d'aptitude médicale"
 msgid "odometer {0} km (target {1} km)"
 msgstr "kilométrage {0} km (objectif {1} km)"
 
+msgid "engine hours {0} (target {1})"
+msgstr "heures moteur {0} (objectif {1})"
+
+msgid "End Engine Hours cannot be less than Start Engine Hours."
+msgstr "Les heures moteur à la fin ne peuvent pas être inférieures aux heures moteur au début."
+
+msgid "End Engine Hours are required when a completed task records Start Engine Hours."
+msgstr "Les heures moteur de fin sont obligatoires lorsqu'une tâche terminée comporte un relevé d'heures moteur au début."
+
+msgid "End Engine Hours ({0}) cannot be lower than the vehicle's current reading ({1})."
+msgstr "Les heures moteur finales ({0}) ne peuvent pas être inférieures au relevé actuel du véhicule ({1})."
+
 msgid "safety training certificate"
 msgstr "attestation de formation à la sécurité"
 
@@ -2839,6 +2935,24 @@ msgstr "Le kilométrage après intervention ({0}) ne peut pas être inférieur a
 
 msgid "Odometer After ({0}) cannot be lower than the vehicle's current reading ({1})."
 msgstr "Le kilométrage après intervention ({0}) ne peut pas être inférieur au relevé actuel du véhicule ({1})."
+
+msgid "Engine Hours After ({0}) cannot be less than Engine Hours Before ({1})."
+msgstr "Les heures moteur après intervention ({0}) ne peuvent pas être inférieures aux heures moteur avant intervention ({1})."
+
+msgid "Optional costing rate. Leave blank for salaried employees when labour hours are recorded for the maintenance report only."
+msgstr "Taux de coût facultatif. Laisser vide pour les salariés mensualisés lorsque les heures de main-d'œuvre sont enregistrées uniquement pour le rapport de maintenance."
+
+msgid "Engine Hours After is required for an Operating Hours maintenance schedule."
+msgstr "Les heures moteur après intervention sont obligatoires pour un plan de maintenance basé sur les heures de fonctionnement."
+
+msgid "Engine Hours After ({0}) cannot be lower than the vehicle's current reading ({1})."
+msgstr "Les heures moteur après intervention ({0}) ne peuvent pas être inférieures au relevé actuel du véhicule ({1})."
+
+msgid "Current Engine Hours cannot be negative."
+msgstr "Les heures moteur actuelles ne peuvent pas être négatives."
+
+msgid "{0} cannot be negative."
+msgstr "{0} ne peut pas être négatif."
 
 msgid "Employee {0} on labour row {1} does not exist in the Job Card Company."
 msgstr "Le salarié {0} de la ligne de main-d'œuvre {1} n'appartient pas à la société de la fiche d'intervention."
@@ -3217,3 +3331,210 @@ msgstr "Configuration initialisée"
 
 msgid "Internal marker used to recover an interrupted first-time Sotrama setup."
 msgstr "Marqueur interne utilisé pour récupérer une installation Sotrama interrompue pour la première fois."
+
+msgid "Vehicle Meter Readings"
+msgstr "Relevés des compteurs des véhicules"
+
+msgid "Vehicle Meter Reading"
+msgstr "Relevé de compteur du véhicule"
+
+msgid "Entry Type"
+msgstr "Type de saisie"
+
+msgid "Meter Reading"
+msgstr "Relevé de compteur"
+
+msgid "Meter Type"
+msgstr "Type de compteur"
+
+msgid "Odometer readings are in kilometres; Engine Hours are operating hours."
+msgstr "Les relevés kilométriques sont en kilomètres ; les heures moteur sont des heures de fonctionnement."
+
+msgid "Reading"
+msgstr "Valeur relevée"
+
+msgid "Enter the value shown on the selected physical meter."
+msgstr "Saisissez la valeur affichée sur le compteur physique sélectionné."
+
+msgid "Reading Date and Time"
+msgstr "Date et heure du relevé"
+
+msgid "For corrections, the original timestamp is filled from Correction Of and can be adjusted before submission."
+msgstr "Pour une correction, l'horodatage d'origine est repris du relevé corrigé et peut être ajusté avant validation."
+
+msgid "Source Type"
+msgstr "Type de source"
+
+msgid "Source DocType"
+msgstr "Type de document source"
+
+msgid "Source Document"
+msgstr "Document source"
+
+msgid "Correction Of"
+msgstr "Relevé corrigé"
+
+msgid "Reason and Evidence"
+msgstr "Motif et justificatif"
+
+msgid "Entry Reason"
+msgstr "Motif de saisie"
+
+msgid "Correction Reason"
+msgstr "Motif de correction"
+
+msgid "Approval and Audit"
+msgstr "Validation et traçabilité"
+
+msgid "Recorded By"
+msgstr "Saisi par"
+
+msgid "Approved By"
+msgstr "Validé par"
+
+msgid "Approved On"
+msgstr "Validé le"
+
+msgid "Superseded By"
+msgstr "Remplacé par"
+
+msgid "Source Key"
+msgstr "Clé de source"
+
+msgid "Odometer"
+msgstr "Compteur kilométrique"
+
+msgid "Engine Hours"
+msgstr "Heures moteur"
+
+msgid "Opening Reading"
+msgstr "Relevé initial"
+
+msgid "Manual Reading"
+msgstr "Relevé manuel"
+
+msgid "Manual Correction"
+msgstr "Correction manuelle"
+
+msgid "Current Odometer"
+msgstr "Compteur kilométrique actuel"
+
+msgid "Latest approved odometer reading. Enter an opening value before submitting the Vehicle; later values come from Vehicle Meter Reading."
+msgstr "Dernier relevé kilométrique validé. Saisissez une valeur initiale avant de valider le véhicule ; les valeurs suivantes proviennent des relevés de compteur."
+
+msgid "Latest approved engine-hour reading. Enter an opening value before submitting the Vehicle; later values come from Vehicle Meter Reading."
+msgstr "Dernier relevé d'heures moteur validé. Saisissez une valeur initiale avant de valider le véhicule ; les valeurs suivantes proviennent des relevés de compteur."
+
+msgid "Opening meter reading captured when the Vehicle was submitted."
+msgstr "Relevé initial du compteur enregistré lors de la validation du véhicule."
+
+msgid "This source already has a different {0} reading. Submit a controlled correction instead."
+msgstr "Cette source possède déjà un relevé {0} différent. Soumettez plutôt une correction contrôlée."
+
+msgid "This meter reading source is created by its submitted Fleet document."
+msgstr "Cette source de relevé est créée par le document du parc validé correspondant."
+
+msgid "Select the approved meter reading being corrected."
+msgstr "Sélectionnez le relevé validé à corriger."
+
+msgid "A manual reading cannot reference another source document."
+msgstr "Un relevé manuel ne peut pas référencer un autre document source."
+
+msgid "Select a Vehicle for this meter reading."
+msgstr "Sélectionnez un véhicule pour ce relevé de compteur."
+
+msgid "Meter readings can only be recorded for a submitted Vehicle."
+msgstr "Les relevés de compteur ne peuvent être enregistrés que pour un véhicule validé."
+
+msgid "Meter reading Company must match its Vehicle Company."
+msgstr "La société du relevé doit correspondre à celle du véhicule."
+
+msgid "A meter reading source must be submitted."
+msgstr "Le document source du relevé doit être validé."
+
+msgid "Meter reading source must belong to the selected Vehicle Company."
+msgstr "La source du relevé doit appartenir à la société du véhicule sélectionné."
+
+msgid "Only Fleet Managers and System Managers can enter or correct meter readings."
+msgstr "Seuls les responsables du parc et les administrateurs système peuvent saisir ou corriger les relevés de compteur."
+
+msgid "Enter the reason for this manual meter reading."
+msgstr "Saisissez le motif de ce relevé manuel."
+
+msgid "Enter the reason for correcting this meter reading."
+msgstr "Saisissez le motif de correction de ce relevé de compteur."
+
+msgid "The correction must contain a different meter reading."
+msgstr "La correction doit contenir une valeur de compteur différente."
+
+msgid "The meter reading source document does not exist."
+msgstr "Le document source du relevé de compteur n'existe pas."
+
+msgid "The correction source must match the reading being corrected."
+msgstr "La source de correction doit correspondre au relevé corrigé."
+
+msgid "Meter reading cannot be negative or empty."
+msgstr "La valeur du compteur ne peut être ni négative ni vide."
+
+msgid "Reading Date and Time is required."
+msgstr "La date et l'heure du relevé sont obligatoires."
+
+msgid "A meter reading cannot be dated in the future."
+msgstr "Un relevé de compteur ne peut pas être daté dans le futur."
+
+msgid "Approved meter readings cannot be cancelled. Submit a replacement correction with a reason instead."
+msgstr "Les relevés de compteur validés ne peuvent pas être annulés. Soumettez plutôt une correction de remplacement motivée."
+
+msgid "Submitted meter readings are permanent audit records."
+msgstr "Les relevés de compteur validés constituent des enregistrements d'audit permanents."
+
+msgid "Submitted meter readings are immutable. Submit a correction instead."
+msgstr "Les relevés de compteur validés sont immuables. Soumettez plutôt une correction."
+
+msgid "Only an active reading for the same Vehicle and meter can be corrected."
+msgstr "Seul un relevé actif du même véhicule et du même compteur peut être corrigé."
+
+msgid "Reading {0} cannot be lower than the previous reading {1}."
+msgstr "Le relevé {0} ne peut pas être inférieur au relevé précédent {1}."
+
+msgid "Reading {0} cannot be higher than the next reading {1}."
+msgstr "Le relevé {0} ne peut pas être supérieur au relevé suivant {1}."
+
+msgid "{0} is updated only by the Vehicle Meter Reading workflow."
+msgstr "{0} est mis à jour uniquement par le processus des relevés de compteur."
+
+msgid "Select a valid meter type."
+msgstr "Sélectionnez un type de compteur valide."
+
+msgid "The meter reading source type is invalid."
+msgstr "Le type de source du relevé de compteur est invalide."
+
+msgid "The meter reading source document is incomplete."
+msgstr "Le document source du relevé de compteur est incomplet."
+
+msgid "Select a valid meter reading source type."
+msgstr "Sélectionnez un type de source de relevé valide."
+
+msgid "Select a valid meter reading entry type."
+msgstr "Sélectionnez un type de saisie de relevé valide."
+
+msgid "Vehicle is required for a meter reading."
+msgstr "Le véhicule est obligatoire pour un relevé de compteur."
+
+msgid "The submitted Vehicle and Company no longer match this reading."
+msgstr "Le véhicule validé et la société ne correspondent plus à ce relevé."
+
+msgid "Approval and replacement fields are managed by the meter workflow."
+msgstr "Les champs de validation et de remplacement sont gérés par le processus des compteurs."
+
+msgid "Recorded By is set automatically and cannot be changed."
+msgstr "Le champ Saisi par est renseigné automatiquement et ne peut pas être modifié."
+
+msgid "Historical service reading used for schedule due calculations. The Vehicle's current meter is maintained from Vehicle Meter Reading."
+msgstr "Relevé historique utilisé pour calculer les échéances du plan. Le compteur actuel du véhicule est géré à partir des relevés de compteur."
+
+msgid "Historical service reading used for schedule due calculations. It does not overwrite the Vehicle's current engine hours."
+msgstr "Relevé historique utilisé pour calculer les échéances du plan. Il ne remplace pas les heures moteur actuelles du véhicule."
+
+msgid "Opening meter snapshot created during upgrade; the original reading date was unavailable."
+msgstr "Relevé initial du compteur créé lors de la mise à niveau ; la date du relevé d'origine n'était pas disponible."

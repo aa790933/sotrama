@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, getdate
+from frappe.utils import flt, get_datetime, getdate, now_datetime, today
 
 
 class MaintenanceJobCard(Document):
@@ -19,6 +19,7 @@ class MaintenanceJobCard(Document):
         validate_company_access(self.company, "Maintenance Job Card")
         self._validate_breakdown_links()
         self._validate_odometer()
+        self._validate_engine_hours()
         self._validate_driver_at_time()
         self._validate_labour_lines()
         self._validate_other_costs()
@@ -65,7 +66,7 @@ class MaintenanceJobCard(Document):
 
     def on_submit(self):
         self._post_stock_entries()
-        self._update_vehicle_odometer()
+        self._record_vehicle_meter_readings()
         self._generate_next_schedule()
 
     def on_cancel(self):
@@ -89,6 +90,9 @@ class MaintenanceJobCard(Document):
             "previous_schedule_next_due_date",
             "previous_schedule_next_due_odometer",
             "applied_schedule_last_service_odometer",
+            "previous_schedule_last_service_engine_hours",
+            "previous_schedule_next_due_engine_hours",
+            "applied_schedule_last_service_engine_hours",
             "linked_breakdown",
             "linked_breakdown_incident",
         )
@@ -120,6 +124,9 @@ class MaintenanceJobCard(Document):
                 "previous_schedule_last_service_odometer",
                 "previous_schedule_next_due_odometer",
                 "applied_schedule_last_service_odometer",
+                "previous_schedule_last_service_engine_hours",
+                "previous_schedule_next_due_engine_hours",
+                "applied_schedule_last_service_engine_hours",
             }:
                 # Frappe's Float fields can materialize an unset database NULL
                 # as 0 on a fresh document. Treat only that empty-value pair as
@@ -254,7 +261,14 @@ class MaintenanceJobCard(Document):
             schedule = frappe.db.get_value(
                 "Maintenance Schedule",
                 self.maintenance_schedule,
-                ["vehicle", "job_type", "status", "docstatus", "company"],
+                [
+                    "vehicle",
+                    "job_type",
+                    "schedule_type",
+                    "status",
+                    "docstatus",
+                    "company",
+                ],
                 as_dict=True,
             )
             if not schedule:
@@ -279,6 +293,15 @@ class MaintenanceJobCard(Document):
                 frappe.throw(
                     _(
                         "Select an active Maintenance Schedule matching this Vehicle and Job Type."
+                    )
+                )
+            if (
+                schedule.schedule_type == "Operating Hours"
+                and self.engine_hours_after is None
+            ):
+                frappe.throw(
+                    _(
+                        "Engine Hours After is required for an Operating Hours maintenance schedule."
                     )
                 )
             return
@@ -314,26 +337,44 @@ class MaintenanceJobCard(Document):
             self.maintenance_schedule = schedule.name
 
     def _validate_odometer(self):
+        for fieldname in ("odometer_before", "odometer_after"):
+            value = self.get(fieldname)
+            if value not in (None, "") and flt(value) < 0:
+                frappe.throw(
+                    _("{0} cannot be negative.").format(
+                        frappe.get_meta(self.doctype).get_label(fieldname)
+                    )
+                )
         if (
-            self.odometer_before is not None
-            and self.odometer_after is not None
-            and self.odometer_after < self.odometer_before
+            self.odometer_before not in (None, "")
+            and self.odometer_after not in (None, "")
+            and flt(self.odometer_after) < flt(self.odometer_before)
         ):
             frappe.throw(
                 _(
                     "Odometer After ({0}) cannot be less than Odometer Before ({1})"
                 ).format(self.odometer_after, self.odometer_before)
             )
-        if self.vehicle and self.odometer_after is not None:
-            current_odometer = (
-                frappe.db.get_value("Vehicle", self.vehicle, "current_odometer") or 0
-            )
-            if self.odometer_after < current_odometer:
+
+    def _validate_engine_hours(self):
+        for fieldname in ("engine_hours_before", "engine_hours_after"):
+            value = self.get(fieldname)
+            if value not in (None, "") and flt(value) < 0:
                 frappe.throw(
-                    _(
-                        "Odometer After ({0}) cannot be lower than the vehicle's current reading ({1})."
-                    ).format(self.odometer_after, current_odometer)
+                    _("{0} cannot be negative.").format(
+                        frappe.get_meta(self.doctype).get_label(fieldname)
+                    )
                 )
+        if (
+            self.engine_hours_before not in (None, "")
+            and self.engine_hours_after not in (None, "")
+            and flt(self.engine_hours_after) < flt(self.engine_hours_before)
+        ):
+            frappe.throw(
+                _(
+                    "Engine Hours After ({0}) cannot be less than Engine Hours Before ({1})."
+                ).format(self.engine_hours_after, self.engine_hours_before)
+            )
 
     def _validate_labour_lines(self):
         """Keep workshop labour linked to Employees in the work order's Company."""
@@ -555,16 +596,38 @@ class MaintenanceJobCard(Document):
         if stock_entry.docstatus == 1:
             stock_entry.cancel()
 
-    def _update_vehicle_odometer(self):
-        """Update the linked Vehicle's current odometer."""
-        if self.vehicle and self.odometer_after is not None:
-            current_odometer = (
-                frappe.db.get_value("Vehicle", self.vehicle, "current_odometer") or 0
+    def _record_vehicle_meter_readings(self):
+        """Append final workshop readings to the immutable vehicle meter history."""
+        if not self.vehicle:
+            return
+        from sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading import (
+            record_vehicle_meter_reading,
+        )
+
+        reading_date = self.completion_date or self.job_date
+        if self.work_end_time:
+            reading_datetime = get_datetime(f"{reading_date} {self.work_end_time}")
+        elif getdate(reading_date) == getdate(today()):
+            reading_datetime = now_datetime()
+        else:
+            reading_datetime = get_datetime(f"{reading_date} 23:59:59")
+        for meter_type, fieldname in (
+            ("Odometer", "odometer_after"),
+            ("Engine Hours", "engine_hours_after"),
+        ):
+            value = self.get(fieldname)
+            if value is None:
+                continue
+            record_vehicle_meter_reading(
+                vehicle=self.vehicle,
+                company=self.company,
+                meter_type=meter_type,
+                reading=value,
+                reading_datetime=reading_datetime,
+                source_type="Maintenance Job Card",
+                source_doctype=self.doctype,
+                source_document=self.name,
             )
-            if self.odometer_after > current_odometer:
-                frappe.db.set_value(
-                    "Vehicle", self.vehicle, "current_odometer", self.odometer_after
-                )
 
     def _generate_next_schedule(self):
         """
@@ -583,9 +646,15 @@ class MaintenanceJobCard(Document):
             self.linked_maintenance_schedule = sched.name
             self.previous_schedule_last_service_date = sched.last_service_date
             self.previous_schedule_last_service_odometer = sched.last_service_odometer
+            self.previous_schedule_last_service_engine_hours = (
+                sched.last_service_engine_hours
+            )
             self.previous_schedule_last_service_job_card = sched.last_service_job_card
             self.previous_schedule_next_due_date = sched.next_due_date
             self.previous_schedule_next_due_odometer = sched.next_due_odometer
+            self.previous_schedule_next_due_engine_hours = (
+                sched.next_due_engine_hours
+            )
             service_odometer = self.odometer_after
             if service_odometer is None:
                 service_odometer = frappe.db.get_value(
@@ -594,6 +663,14 @@ class MaintenanceJobCard(Document):
             if service_odometer is None:
                 service_odometer = sched.last_service_odometer
             self.applied_schedule_last_service_odometer = service_odometer
+            service_engine_hours = self.engine_hours_after
+            if service_engine_hours is None:
+                service_engine_hours = frappe.db.get_value(
+                    "Vehicle", self.vehicle, "current_engine_hours"
+                )
+            if service_engine_hours is None:
+                service_engine_hours = sched.last_service_engine_hours
+            self.applied_schedule_last_service_engine_hours = service_engine_hours
             self.db_set(
                 {
                     "linked_maintenance_schedule": self.linked_maintenance_schedule,
@@ -603,10 +680,14 @@ class MaintenanceJobCard(Document):
                     "previous_schedule_next_due_date": self.previous_schedule_next_due_date,
                     "previous_schedule_next_due_odometer": self.previous_schedule_next_due_odometer,
                     "applied_schedule_last_service_odometer": self.applied_schedule_last_service_odometer,
+                    "previous_schedule_last_service_engine_hours": self.previous_schedule_last_service_engine_hours,
+                    "previous_schedule_next_due_engine_hours": self.previous_schedule_next_due_engine_hours,
+                    "applied_schedule_last_service_engine_hours": self.applied_schedule_last_service_engine_hours,
                 }
             )
             sched.last_service_date = self.job_date
             sched.last_service_odometer = service_odometer
+            sched.last_service_engine_hours = service_engine_hours
             sched.last_service_job_card = self.name
 
             # Calculate next due based on mileage interval
@@ -622,6 +703,14 @@ class MaintenanceJobCard(Document):
                 sched.next_due_date = add_months(
                     self.job_date or frappe.utils.today(), sched.interval_months
                 )
+            elif (
+                sched.schedule_type == "Operating Hours"
+                and sched.interval_hours
+                and service_engine_hours is not None
+            ):
+                sched.next_due_engine_hours = (
+                    service_engine_hours + sched.interval_hours
+                )
 
             frappe.db.set_value(
                 "Maintenance Schedule",
@@ -631,6 +720,8 @@ class MaintenanceJobCard(Document):
                     "last_service_odometer": service_odometer,
                     "last_service_job_card": self.name,
                     "next_due_odometer": sched.next_due_odometer,
+                    "last_service_engine_hours": service_engine_hours,
+                    "next_due_engine_hours": sched.next_due_engine_hours,
                     "next_due_date": sched.next_due_date,
                 },
             )
@@ -653,6 +744,8 @@ class MaintenanceJobCard(Document):
                     "last_service_job_card": self.previous_schedule_last_service_job_card,
                     "next_due_date": self.previous_schedule_next_due_date,
                     "next_due_odometer": self.previous_schedule_next_due_odometer,
+                    "last_service_engine_hours": self.previous_schedule_last_service_engine_hours,
+                    "next_due_engine_hours": self.previous_schedule_next_due_engine_hours,
                 }
             )
 

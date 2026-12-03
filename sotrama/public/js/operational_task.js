@@ -1,4 +1,5 @@
 // Operational Task — company-scoped vehicle, driver and supervisor assignment.
+const isBlankMeterReading = (value) => value == null || value === '';
 frappe.ui.form.on('Operational Task', {
     setup(frm) {
         frm.set_query('vehicle', () => ({
@@ -24,8 +25,15 @@ frappe.ui.form.on('Operational Task', {
     refresh(frm) {
         if (!frm.doc.vehicle) return;
         const vehicle = frm.doc.vehicle;
-        frappe.db.get_value('Vehicle', vehicle, 'vehicle_status')
+        frappe.db.get_value('Vehicle', vehicle, [
+            'vehicle_status', 'current_engine_hours',
+        ])
             .then(({ message }) => {
+                if (message && frm.is_new() && frm.doc.vehicle === vehicle
+                    && !isBlankMeterReading(message.current_engine_hours)
+                    && isBlankMeterReading(frm.doc.start_engine_hours)) {
+                    frm.set_value('start_engine_hours', message.current_engine_hours);
+                }
                 if (message && frm.doc.vehicle === vehicle && ['Out of Service', 'Under Repair', 'Retired', 'Scrapped'].includes(message.vehicle_status)) {
                     frappe.msgprint({
                         title: __('Warning'),
@@ -42,7 +50,7 @@ frappe.ui.form.on('Operational Task', {
         }
         const vehicle = frm.doc.vehicle;
         return frappe.db.get_value('Vehicle', vehicle, [
-            'primary_driver', 'vehicle_status', 'company',
+            'primary_driver', 'vehicle_status', 'company', 'current_engine_hours',
         ])
             .then(({ message }) => {
                 if (!message || frm.doc.vehicle !== vehicle) return;
@@ -50,6 +58,10 @@ frappe.ui.form.on('Operational Task', {
                     frm.set_value('driver', message.primary_driver);
                 }
                 if (message.company) frm.set_value('company', message.company);
+                if (!isBlankMeterReading(message.current_engine_hours)
+                    && isBlankMeterReading(frm.doc.start_engine_hours)) {
+                    frm.set_value('start_engine_hours', message.current_engine_hours);
+                }
                 if (['Out of Service', 'Under Repair', 'Retired', 'Scrapped'].includes(message.vehicle_status)) {
                     frappe.msgprint(__('Vehicle is {0}.', [message.vehicle_status]));
                 }
@@ -65,6 +77,22 @@ frappe.ui.form.on('Operational Task', {
     end_odometer(frm) {
         if (frm.doc.start_odometer != null && frm.doc.end_odometer != null) {
             frm.set_value('distance_covered', frm.doc.end_odometer - frm.doc.start_odometer);
+        }
+    },
+
+    start_engine_hours(frm) {
+        if (frm.doc.start_engine_hours != null && frm.doc.end_engine_hours != null
+            && frm.doc.end_engine_hours < frm.doc.start_engine_hours) {
+            frappe.msgprint(__('End Engine Hours cannot be less than Start Engine Hours.'));
+            frm.set_value('end_engine_hours', '');
+        }
+    },
+
+    end_engine_hours(frm) {
+        if (frm.doc.start_engine_hours != null && frm.doc.end_engine_hours != null
+            && frm.doc.end_engine_hours < frm.doc.start_engine_hours) {
+            frappe.msgprint(__('End Engine Hours cannot be less than Start Engine Hours.'));
+            frm.set_value('end_engine_hours', '');
         }
     },
 });

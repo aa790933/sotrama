@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_datetime, getdate, today
+from frappe.utils import flt, get_datetime, getdate, now_datetime, today
 
 
 class OperationalTask(Document):
@@ -15,6 +15,7 @@ class OperationalTask(Document):
     def validate(self):
         self._validate_dates()
         self._validate_vehicle()
+        self._validate_engine_hours()
         from sotrama.tp.settings import validate_company_access
 
         validate_company_access(self.company, "Operational Task")
@@ -22,7 +23,7 @@ class OperationalTask(Document):
         self._calculate_actuals()
 
     def on_submit(self):
-        self._update_vehicle_odometer()
+        self._record_vehicle_meter_readings()
 
     def before_submit(self):
         self._validate_transport_regulatory_applicability()
@@ -129,13 +130,56 @@ class OperationalTask(Document):
             frappe.throw(_("End Date cannot be before Start Date"))
 
     def _calculate_actuals(self):
+        for fieldname in ("start_odometer", "end_odometer"):
+            value = self.get(fieldname)
+            if value not in (None, "") and flt(value) < 0:
+                frappe.throw(
+                    _("{0} cannot be negative.").format(
+                        frappe.get_meta(self.doctype).get_label(fieldname)
+                    )
+                )
         if self.start_date and self.end_date:
             seconds = frappe.utils.time_diff_in_seconds(self.end_date, self.start_date)
             self.actual_hours = round(max(seconds, 0) / 3600, 2)
-        if self.start_odometer is not None and self.end_odometer is not None:
-            if self.end_odometer < self.start_odometer:
+        if self.start_odometer not in (None, "") and self.end_odometer not in (
+            None,
+            "",
+        ):
+            if flt(self.end_odometer) < flt(self.start_odometer):
                 frappe.throw(_("End Odometer cannot be less than Start Odometer"))
-            self.distance_covered = round(self.end_odometer - self.start_odometer, 2)
+            self.distance_covered = round(
+                flt(self.end_odometer) - flt(self.start_odometer), 2
+            )
+
+    def _validate_engine_hours(self):
+        for fieldname in ("start_engine_hours", "end_engine_hours"):
+            value = self.get(fieldname)
+            if value not in (None, "") and flt(value) < 0:
+                frappe.throw(
+                    _("{0} cannot be negative.").format(
+                        frappe.get_meta(self.doctype).get_label(fieldname)
+                    )
+                )
+        if (
+            self.start_engine_hours not in (None, "")
+            and self.end_engine_hours not in (None, "")
+            and flt(self.end_engine_hours) < flt(self.start_engine_hours)
+        ):
+            frappe.throw(
+                _(
+                    "End Engine Hours cannot be less than Start Engine Hours."
+                )
+            )
+        if (
+            self.status == "Completed"
+            and self.start_engine_hours not in (None, "")
+            and self.end_engine_hours in (None, "")
+        ):
+            frappe.throw(
+                _(
+                    "End Engine Hours are required when a completed task records Start Engine Hours."
+                )
+            )
 
     def _validate_supervisor(self):
         """A task supervisor must be active and belong to the task's Vehicle Company."""
@@ -254,12 +298,34 @@ class OperationalTask(Document):
 
             validate_active_driver(self.driver, self.company)
 
-    def _update_vehicle_odometer(self):
-        """Keep the physical odometer monotonic; cancellation never rewinds it."""
-        if not self.vehicle or self.end_odometer is None:
+    def _record_vehicle_meter_readings(self):
+        """Append actual end readings to the immutable vehicle meter history."""
+        if not self.vehicle:
             return
-        current = frappe.db.get_value("Vehicle", self.vehicle, "current_odometer") or 0
-        if self.end_odometer > current:
-            frappe.db.set_value(
-                "Vehicle", self.vehicle, "current_odometer", self.end_odometer
+        from sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading import (
+            record_vehicle_meter_reading,
+        )
+
+        if self.end_date:
+            reading_datetime = get_datetime(self.end_date)
+        elif getdate(self.task_date) == getdate(today()):
+            reading_datetime = now_datetime()
+        else:
+            reading_datetime = get_datetime(f"{self.task_date} 23:59:59")
+        for meter_type, fieldname in (
+            ("Odometer", "end_odometer"),
+            ("Engine Hours", "end_engine_hours"),
+        ):
+            value = self.get(fieldname)
+            if value is None:
+                continue
+            record_vehicle_meter_reading(
+                vehicle=self.vehicle,
+                company=self.company,
+                meter_type=meter_type,
+                reading=value,
+                reading_datetime=reading_datetime,
+                source_type="Operational Task",
+                source_doctype=self.doctype,
+                source_document=self.name,
             )

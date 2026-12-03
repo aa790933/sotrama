@@ -168,6 +168,18 @@
    "fieldtype": "Float"
   },
   {
+   "label": "Start Engine Hours",
+   "fieldname": "start_engine_hours",
+   "fieldtype": "Float",
+   "description": "Hour-meter reading at the start of the operation, when applicable."
+  },
+  {
+   "label": "End Engine Hours",
+   "fieldname": "end_engine_hours",
+   "fieldtype": "Float",
+   "description": "Hour-meter reading at the end of the operation, when applicable."
+  },
+  {
    "label": "Distance Covered (km)",
    "fieldname": "distance_covered",
    "fieldtype": "Float",

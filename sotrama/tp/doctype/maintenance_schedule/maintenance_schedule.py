@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_months, today
+from frappe.utils import add_months, flt, today
 
 MAINTENANCE_SCHEDULE_STATUS_TRANSITIONS = {
     "Active": {"Paused", "Completed"},
@@ -13,8 +13,8 @@ MAINTENANCE_SCHEDULE_STATUS_TRANSITIONS = {
 class MaintenanceSchedule(Document):
     """
     Maintenance Schedule — defines recurring preventive maintenance
-    for a vehicle. Supports both calendar-interval and mileage-interval
-    rules. Auto-generates the next occurrence on completion.
+    for a vehicle. Supports calendar, mileage, and operating-hour intervals.
+    Auto-generates the next occurrence on completion.
     """
 
     def validate(self):
@@ -73,13 +73,29 @@ class MaintenanceSchedule(Document):
                     "Record the last service odometer before completing a mileage-based schedule."
                 )
             )
+        if (
+            self.status == "Completed"
+            and self.schedule_type == "Operating Hours"
+            and self.last_service_engine_hours is None
+        ):
+            frappe.throw(
+                _(
+                    "Record the last service engine hours before completing an operating-hours schedule."
+                )
+            )
 
     def _validate_system_managed_fields(self):
         previous = self.get_doc_before_save()
-        fields = ("next_schedule", "last_service_job_card")
+        fields = (
+            "next_schedule",
+            "last_service_job_card",
+            "last_service_engine_hours",
+            "next_due_engine_hours",
+        )
         if not previous:
             if any(
-                self.get(fieldname) for fieldname in fields
+                self.get(fieldname)
+                for fieldname in ("next_schedule", "last_service_job_card")
             ) and not frappe.flags.get("in_maintenance_schedule_generation"):
                 frappe.throw(
                     _(
@@ -88,7 +104,13 @@ class MaintenanceSchedule(Document):
                 )
             return
         for fieldname in fields:
-            if self.get(fieldname) != previous.get(fieldname):
+            current_value = self.get(fieldname)
+            previous_value = previous.get(fieldname)
+            if fieldname in {"last_service_engine_hours", "next_due_engine_hours"}:
+                changed = flt(current_value) != flt(previous_value)
+            else:
+                changed = current_value != previous_value
+            if changed:
                 frappe.throw(
                     _("{0} is managed by the maintenance workflow.").format(
                         frappe.get_meta(self.doctype).get_label(fieldname)
@@ -202,6 +224,38 @@ class MaintenanceSchedule(Document):
             frappe.throw(
                 _("Interval KM must be greater than zero for a Mileage schedule.")
             )
+        if self.schedule_type == "Operating Hours" and (
+            self.interval_hours is None or self.interval_hours <= 0
+        ):
+            frappe.throw(
+                _(
+                    "Interval Engine Hours must be greater than zero for an Operating Hours schedule."
+                )
+            )
+        if self.schedule_type == "Operating Hours":
+            if self.last_service_engine_hours is None:
+                frappe.throw(
+                    _(
+                        "Enter the current engine-hour reading when creating an Operating Hours schedule."
+                    )
+                )
+            if self.last_service_engine_hours < 0:
+                frappe.throw(
+                    _("{0} cannot be negative.").format(
+                        frappe.get_meta(self.doctype).get_label(
+                            "last_service_engine_hours"
+                        )
+                    )
+                )
+            expected_due = self.last_service_engine_hours + self.interval_hours
+            if not self.next_due_engine_hours:
+                self.next_due_engine_hours = expected_due
+            elif self.next_due_engine_hours != expected_due:
+                frappe.throw(
+                    _(
+                        "Next Due Engine Hours must equal Last Service Engine Hours plus Interval Engine Hours."
+                    )
+                )
 
     def _create_next_occurrence(self):
         """Generate the next Maintenance Schedule based on interval."""
@@ -224,8 +278,10 @@ class MaintenanceSchedule(Document):
         next_sched.job_type = self.job_type
         next_sched.interval_months = self.interval_months
         next_sched.interval_km = self.interval_km
+        next_sched.interval_hours = self.interval_hours
         next_sched.last_service_date = self.last_service_date
         next_sched.last_service_odometer = self.last_service_odometer
+        next_sched.last_service_engine_hours = self.last_service_engine_hours
         next_sched.last_service_job_card = self.last_service_job_card
 
         if self.schedule_type == "Calendar" and self.interval_months:
@@ -238,6 +294,14 @@ class MaintenanceSchedule(Document):
             and self.last_service_odometer is not None
         ):
             next_sched.next_due_odometer = self.last_service_odometer + self.interval_km
+        elif (
+            self.schedule_type == "Operating Hours"
+            and self.interval_hours
+            and self.last_service_engine_hours is not None
+        ):
+            next_sched.next_due_engine_hours = (
+                self.last_service_engine_hours + self.interval_hours
+            )
 
         next_sched.status = "Active"
         previous_generation_flag = frappe.flags.get(
@@ -281,6 +345,16 @@ def update_maintenance_schedule_status(name, status):
         frappe.throw(
             _(
                 "Record the last service odometer before completing a mileage-based schedule."
+            )
+        )
+    if (
+        status == "Completed"
+        and schedule.schedule_type == "Operating Hours"
+        and schedule.last_service_engine_hours is None
+    ):
+        frappe.throw(
+            _(
+                "Record the last service engine hours before completing an operating-hours schedule."
             )
         )
 

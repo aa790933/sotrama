@@ -1,5 +1,6 @@
 // Maintenance Job Card — clear child-row actions and live cost summaries.
 (() => {
+    const isBlank = (value) => value == null || value === '';
     const updateTotals = (frm) => {
         const amount = (value) => frappe.utils.flt(value);
         const totalParts = (frm.doc.parts_used || []).reduce(
@@ -57,19 +58,23 @@ frappe.ui.form.on('Maintenance Job Card', {
         const vehicle = frm.doc.vehicle;
         const costCenterBeforeLookup = frm.doc.cost_center;
         const odometerBeforeLookup = frm.doc.odometer_before;
+        const engineHoursBeforeLookup = frm.doc.engine_hours_before;
 
         frm.set_value('maintenance_schedule', '');
 
         return frappe.db.get_value('Vehicle', vehicle, [
-            'company', 'cost_center', 'current_odometer',
+            'company', 'cost_center', 'current_odometer', 'current_engine_hours',
         ]).then(({ message }) => {
             if (!message || frm.doc.vehicle !== vehicle) return;
             if (message.company) frm.set_value('company', message.company);
             if (message.cost_center && frm.doc.cost_center === costCenterBeforeLookup) {
                 frm.set_value('cost_center', message.cost_center);
             }
-            if (message.current_odometer && frm.doc.odometer_before === odometerBeforeLookup) {
+            if (!isBlank(message.current_odometer) && frm.doc.odometer_before === odometerBeforeLookup) {
                 frm.set_value('odometer_before', message.current_odometer);
+            }
+            if (!isBlank(message.current_engine_hours) && frm.doc.engine_hours_before === engineHoursBeforeLookup) {
+                frm.set_value('engine_hours_before', message.current_engine_hours);
             }
         });
     },
@@ -102,7 +107,7 @@ frappe.ui.form.on('Maintenance Job Card', {
             );
             frm.add_custom_button(
                 __('Add Mechanic (Employee)'),
-                () => addRow('labour_lines', __('Select an active Employee, then enter hours and hourly rate.')),
+                () => addRow('labour_lines', __('Select an active Employee and enter time spent. Hourly rate is optional.')),
                 __('Add Entry'),
             );
             frm.add_custom_button(
@@ -112,20 +117,19 @@ frappe.ui.form.on('Maintenance Job Card', {
             );
         }
 
-        // Auto-set odometer before from vehicle
-        if (frm.is_new() && frm.doc.vehicle && !frm.doc.odometer_before) {
+        // Auto-fill the arrival meter readings from the selected vehicle.
+        if (frm.is_new() && frm.doc.vehicle
+            && (isBlank(frm.doc.odometer_before) || isBlank(frm.doc.engine_hours_before))) {
             const vehicle = frm.doc.vehicle;
-            frappe.call({
-                method: 'frappe.client.get_value',
-                args: {
-                    doctype: 'Vehicle',
-                    name: frm.doc.vehicle,
-                    fieldname: 'current_odometer'
-                },
-                callback: function(r) {
-                    if (r.message && r.message.current_odometer && frm.doc.vehicle === vehicle && !frm.doc.odometer_before) {
-                        frm.set_value('odometer_before', r.message.current_odometer);
-                    }
+            frappe.db.get_value('Vehicle', vehicle, [
+                'current_odometer', 'current_engine_hours',
+            ]).then(({ message }) => {
+                if (!message || frm.doc.vehicle !== vehicle) return;
+                if (!isBlank(message.current_odometer) && isBlank(frm.doc.odometer_before)) {
+                    frm.set_value('odometer_before', message.current_odometer);
+                }
+                if (!isBlank(message.current_engine_hours) && isBlank(frm.doc.engine_hours_before)) {
+                    frm.set_value('engine_hours_before', message.current_engine_hours);
                 }
             });
         }
@@ -146,6 +150,22 @@ frappe.ui.form.on('Maintenance Job Card', {
                 frappe.msgprint(__('Odometer After cannot be less than Odometer Before'));
                 frm.set_value('odometer_after', '');
             }
+        }
+    },
+
+    engine_hours_before(frm) {
+        if (frm.doc.engine_hours_after != null && frm.doc.engine_hours_before != null
+            && frm.doc.engine_hours_after < frm.doc.engine_hours_before) {
+            frappe.msgprint(__('Engine Hours After cannot be less than Engine Hours Before'));
+            frm.set_value('engine_hours_after', '');
+        }
+    },
+
+    engine_hours_after(frm) {
+        if (frm.doc.engine_hours_after != null && frm.doc.engine_hours_before != null
+            && frm.doc.engine_hours_after < frm.doc.engine_hours_before) {
+            frappe.msgprint(__('Engine Hours After cannot be less than Engine Hours Before'));
+            frm.set_value('engine_hours_after', '');
         }
     },
 

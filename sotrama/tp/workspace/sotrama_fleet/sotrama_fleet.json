@@ -16,7 +16,7 @@
    "label": "Fleet Operations",
    "description": "Register vehicles and drivers, assign equipment and follow daily tasks and breakdowns.",
    "icon": "truck",
-   "link_count": 4,
+   "link_count": 5,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -40,6 +40,14 @@
    "hidden": 0,
    "label": "Operational Tasks",
    "link_to": "Operational Task",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "label": "Vehicle Meter Readings",
+   "link_to": "Vehicle Meter Reading",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
