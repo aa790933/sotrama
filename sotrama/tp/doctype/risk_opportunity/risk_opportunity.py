@@ -24,7 +24,6 @@ class RiskOpportunity(Document):
         self._validate_company_access()
         self._validate_responsible()
         self._validate_status_transition()
-        self._validate_system_managed_fields()
 
     def _validate_dates(self):
         """Validate date fields."""
@@ -58,37 +57,27 @@ class RiskOpportunity(Document):
             frappe.throw(_("Invalid responsible role: {0}").format(self.responsible))
 
     def _validate_status_transition(self):
-        """Enforce server-side status transitions per RISK_OPPORTUNITY_STATUS_TRANSITIONS."""
+        """Enforce the E.MNG.11 status model.
+
+        The Risk Opportunity Workflow applies the same transitions and additionally
+        checks the acting user's role, so this guard only rejects direct field edits
+        that skip the workflow.
+        """
         previous = self.get_doc_before_save()
-        if self.docstatus == 0 and self.status != "Draft":
-            frappe.throw(_("A new Risk Opportunity must start in Draft status."))
-        if not previous or previous.docstatus != 1 or previous.status == self.status:
+        if previous is None:
+            if self.status not in (None, "", "Draft"):
+                frappe.throw(_("A new Risk Opportunity must start in Draft status."))
             return
+
+        if previous.status == self.status:
+            return
+
         if self.status not in RISK_OPPORTUNITY_STATUS_TRANSITIONS.get(previous.status, set()):
             frappe.throw(
                 _("Status cannot change from {0} to {1}.").format(
                     previous.status, self.status
                 )
             )
-
-    def _validate_system_managed_fields(self):
-        """Protect fields managed by workflow."""
-        system_fields = ("status",)
-        previous = self.get_doc_before_save()
-        if not previous:
-            if any(self.get(fieldname) for fieldname in system_fields if self.get(fieldname) != "Draft"):
-                frappe.throw(_("Status is managed by the workflow."))
-            return
-
-        for fieldname in system_fields:
-            current_value = self.get(fieldname)
-            previous_value = previous.get(fieldname)
-            if current_value != previous_value:
-                frappe.throw(
-                    _("{0} is managed by the workflow.").format(
-                        frappe.get_meta(self.doctype).get_label(fieldname)
-                    )
-                )
 
     def on_submit(self):
         """Hook for future notifications or integrations."""

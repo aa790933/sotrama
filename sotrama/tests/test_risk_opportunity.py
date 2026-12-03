@@ -1,7 +1,9 @@
 import unittest
+from contextlib import contextmanager
 from unittest.mock import patch
 
 import frappe
+from frappe.model.workflow import apply_workflow
 
 from sotrama.tests.helpers import (
     _delete_test_record,
@@ -133,7 +135,7 @@ class TestRiskOpportunity(unittest.TestCase):
 		_delete_test_record("Risk Opportunity", risk.name)
 
 	def test_company_scoping_enforced(self):
-		"""Test that validate_company_access is called for company field."""
+		"""Test that the controller rejects a Company the user cannot access."""
 		from sotrama.tp.doctype.risk_opportunity.risk_opportunity import RiskOpportunity
 
 		# Create a minimal document instance for testing
@@ -143,15 +145,25 @@ class TestRiskOpportunity(unittest.TestCase):
 			"evaluation": "Critical",
 			"company": "NON_EXISTENT_COMPANY",
 		})
-		# Don't insert, just use as instance
 
-		with (
-			patch("sotrama.tp.settings.validate_company_access") as mock_validate,
-			self.assertRaises(frappe.ValidationError)
-		):
+		with self.assertRaises(frappe.PermissionError):
 			RiskOpportunity._validate_company_access(risk)
 
-		mock_validate.assert_called_once_with("NON_EXISTENT_COMPANY", "Risk Opportunity")
+	def test_company_access_check_delegates_to_tp_settings(self):
+		"""Test that the Company field is validated through TP Settings."""
+		from sotrama.tp.doctype.risk_opportunity.risk_opportunity import RiskOpportunity
+
+		risk = frappe.get_doc({
+			"doctype": "Risk Opportunity",
+			"risk_description": "Test risk",
+			"evaluation": "Critical",
+			"company": self.company,
+		})
+
+		with patch("sotrama.tp.settings.validate_company_access") as mock_validate:
+			RiskOpportunity._validate_company_access(risk)
+
+		mock_validate.assert_called_once_with(self.company, "Risk Opportunity")
 
 	def test_past_deadline_shows_warning(self):
 		"""Test that past deadline shows warning but doesn't block."""
@@ -165,19 +177,23 @@ class TestRiskOpportunity(unittest.TestCase):
 			})
 			# Should not raise, just show msgprint
 			risk.insert(ignore_permissions=True)
+			self.addCleanup(_delete_test_record, "Risk Opportunity", risk.name)
 			self.assertEqual(risk.status, "Draft")
 
 			# Verify warning message was shown
-			mock_msgprint.assert_called_once()
-			call_args = mock_msgprint.call_args
-			self.assertIn("Deadline is in the past", call_args[0][0])
-			self.assertEqual(call_args[1]["indicator"], "orange")
+			warnings = [
+				call
+				for call in mock_msgprint.call_args_list
+				if "Deadline is in the past" in str(call.args[0])
+			]
+			self.assertEqual(len(warnings), 1)
+			self.assertEqual(warnings[0].kwargs["indicator"], "orange")
 
 		_delete_test_record("Risk Opportunity", risk.name)
 
 
 class TestRiskOpportunityWorkflow(unittest.TestCase):
-	"""Test Risk Opportunity Workflow transitions."""
+	"""Test Risk Opportunity Workflow transitions through Frappe's workflow engine."""
 
 	@classmethod
 	def setUpClass(cls):
@@ -187,11 +203,11 @@ class TestRiskOpportunityWorkflow(unittest.TestCase):
 		cls.fleet_manager = cls._create_test_user("fleet_manager", "Fleet Manager")
 		cls.hr_manager = cls._create_test_user("hr_manager", "HR Manager")
 		cls.workshop_user = cls._create_test_user("workshop_user", "Workshop")
-		cls.system_manager = "Administrator"
 
 	@classmethod
 	def tearDownClass(cls):
 		"""Clean up test users."""
+		frappe.set_user("Administrator")
 		test_users = [
 			"fleet_manager@test.example.com",
 			"hr_manager@test.example.com",
@@ -199,7 +215,7 @@ class TestRiskOpportunityWorkflow(unittest.TestCase):
 		]
 		for email in test_users:
 			if frappe.db.exists("User", email):
-				frappe.delete_doc("User", email, ignore_permissions=True)
+				frappe.delete_doc("User", email, ignore_permissions=True, force=True)
 
 	@classmethod
 	def _create_test_user(cls, username, role):
@@ -225,13 +241,22 @@ class TestRiskOpportunityWorkflow(unittest.TestCase):
 		self.fleet_manager = self.__class__.fleet_manager
 		self.hr_manager = self.__class__.hr_manager
 		self.workshop_user = self.__class__.workshop_user
-		self.system_manager = self.__class__.system_manager
+		frappe.set_user("Administrator")
+		# Never leak an impersonated session user into later test modules.
+		self.addCleanup(frappe.set_user, "Administrator")
 
-	def _create_risk(self, user=None):
-		"""Helper to create a risk in Draft state."""
-		if user:
-			frappe.set_user(user)
+	@contextmanager
+	def _acting_as(self, user):
+		"""Apply a workflow action as `user` and always restore the session user."""
+		previous_user = frappe.session.user
+		frappe.set_user(user)
+		try:
+			yield
+		finally:
+			frappe.set_user(previous_user)
 
+	def _create_risk(self):
+		"""Create a risk in Draft state."""
 		risk = frappe.get_doc({
 			"doctype": "Risk Opportunity",
 			"risk_description": "Workflow test risk",
@@ -243,202 +268,131 @@ class TestRiskOpportunityWorkflow(unittest.TestCase):
 			"company": self.company,
 		})
 		risk.insert(ignore_permissions=True)
+		self.addCleanup(_delete_test_record, "Risk Opportunity", risk.name)
+		return risk
 
-		if user:
-			frappe.set_user("Administrator")
+	def _apply_workflow(self, risk, action):
+		"""Apply a workflow action the same way Desk does."""
+		return apply_workflow({"doctype": "Risk Opportunity", "name": risk.name}, action)
 
+	def _status(self, risk):
+		return frappe.db.get_value("Risk Opportunity", risk.name, "status")
+
+	def _docstatus(self, risk):
+		return frappe.db.get_value("Risk Opportunity", risk.name, "docstatus")
+
+	def _submitted_risk(self):
+		risk = self._create_risk()
+		self._apply_workflow(risk, "Submit for Review")
+		return risk
+
+	def _approved_risk(self):
+		risk = self._submitted_risk()
+		self._apply_workflow(risk, "Approve")
+		return risk
+
+	def _in_progress_risk(self):
+		risk = self._approved_risk()
+		self._apply_workflow(risk, "Start Action")
 		return risk
 
 	def test_workflow_submit_for_review_fleet_manager(self):
 		"""Test Fleet Manager can submit for review (Draft -> Under Review)."""
-		risk = self._create_risk(self.fleet_manager)
+		risk = self._create_risk()
 
-		# Submit for review as Fleet Manager
-		frappe.set_user(self.fleet_manager)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-		risk.submit()
-		risk.reload()
+		with self._acting_as(self.fleet_manager):
+			self._apply_workflow(risk, "Submit for Review")
 
-		self.assertEqual(risk.status, "Under Review")
-		frappe.set_user("Administrator")
-		_delete_test_record("Risk Opportunity", risk.name)
+		self.assertEqual(self._status(risk), "Under Review")
 
 	def test_workflow_submit_for_review_denied_for_workshop(self):
 		"""Test Workshop cannot submit for review."""
-		risk = self._create_risk(self.workshop_user)
+		risk = self._create_risk()
 
-		frappe.set_user(self.workshop_user)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
+		with self._acting_as(self.workshop_user), self.assertRaises(
+			frappe.ValidationError
+		):
+			self._apply_workflow(risk, "Submit for Review")
 
-		with self.assertRaises(frappe.PermissionError):
-			risk.submit()
-
-		risk.reload()
-		self.assertEqual(risk.status, "Draft")
-		frappe.set_user("Administrator")
-		_delete_test_record("Risk Opportunity", risk.name)
+		self.assertEqual(self._status(risk), "Draft")
 
 	def test_workflow_approve_fleet_manager(self):
 		"""Test Fleet Manager can approve (Under Review -> Approved)."""
-		risk = self._create_risk(self.fleet_manager)
+		risk = self._submitted_risk()
 
-		# Submit for review as Fleet Manager
-		frappe.set_user(self.fleet_manager)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-		risk.submit()
-		risk.reload()
+		with self._acting_as(self.fleet_manager):
+			self._apply_workflow(risk, "Approve")
 
-		# Approve as Fleet Manager
-		risk.run_method("approve")
-		risk.reload()
-
-		self.assertEqual(risk.status, "Approved")
-		frappe.set_user("Administrator")
-		_delete_test_record("Risk Opportunity", risk.name)
+		self.assertEqual(self._status(risk), "Approved")
 
 	def test_workflow_approve_hr_manager(self):
 		"""Test HR Manager can approve (Under Review -> Approved)."""
-		risk = self._create_risk(self.fleet_manager)
+		risk = self._submitted_risk()
 
-		# Submit for review as Fleet Manager
-		frappe.set_user(self.fleet_manager)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-		risk.submit()
-		risk.reload()
+		with self._acting_as(self.hr_manager):
+			self._apply_workflow(risk, "Approve")
 
-		# Approve as HR Manager
-		frappe.set_user(self.hr_manager)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-		risk.run_method("approve")
-		risk.reload()
-
-		self.assertEqual(risk.status, "Approved")
-		frappe.set_user("Administrator")
-		_delete_test_record("Risk Opportunity", risk.name)
+		self.assertEqual(self._status(risk), "Approved")
 
 	def test_workflow_approve_denied_for_workshop(self):
 		"""Test Workshop cannot approve."""
-		risk = self._create_risk(self.fleet_manager)
+		risk = self._submitted_risk()
 
-		# Submit for review as Fleet Manager
-		frappe.set_user(self.fleet_manager)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-		risk.submit()
-		risk.reload()
+		with self._acting_as(self.workshop_user), self.assertRaises(
+			frappe.ValidationError
+		):
+			self._apply_workflow(risk, "Approve")
 
-		frappe.set_user(self.workshop_user)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-
-		with self.assertRaises(frappe.PermissionError):
-			risk.run_method("approve")
-
-		risk.reload()
-		self.assertEqual(risk.status, "Under Review")
-		frappe.set_user("Administrator")
-		_delete_test_record("Risk Opportunity", risk.name)
+		self.assertEqual(self._status(risk), "Under Review")
 
 	def test_workflow_start_action_workshop(self):
 		"""Test Workshop can start action (Approved -> In Progress)."""
-		risk = self._create_risk(self.fleet_manager)
+		risk = self._approved_risk()
 
-		# Submit for review as Fleet Manager
-		frappe.set_user(self.fleet_manager)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-		risk.submit()
-		risk.reload()
+		with self._acting_as(self.workshop_user):
+			self._apply_workflow(risk, "Start Action")
 
-		# Approve as Fleet Manager
-		risk.run_method("approve")
-		risk.reload()
-
-		# Start action as Workshop
-		frappe.set_user(self.workshop_user)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-		risk.run_method("start_action")
-		risk.reload()
-
-		self.assertEqual(risk.status, "In Progress")
-		frappe.set_user("Administrator")
-		_delete_test_record("Risk Opportunity", risk.name)
+		self.assertEqual(self._status(risk), "In Progress")
 
 	def test_workflow_start_action_fleet_manager(self):
 		"""Test Fleet Manager can also start action."""
-		risk = self._create_risk(self.fleet_manager)
+		risk = self._approved_risk()
 
-		# Submit for review as Fleet Manager
-		frappe.set_user(self.fleet_manager)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-		risk.submit()
-		risk.reload()
+		with self._acting_as(self.fleet_manager):
+			self._apply_workflow(risk, "Start Action")
 
-		# Approve as Fleet Manager
-		risk.run_method("approve")
-		risk.reload()
-
-		# Start action as Fleet Manager
-		risk.run_method("start_action")
-		risk.reload()
-
-		self.assertEqual(risk.status, "In Progress")
-		frappe.set_user("Administrator")
-		_delete_test_record("Risk Opportunity", risk.name)
+		self.assertEqual(self._status(risk), "In Progress")
 
 	def test_workflow_close_fleet_manager(self):
 		"""Test Fleet Manager can close (In Progress -> Closed)."""
-		risk = self._create_risk(self.fleet_manager)
+		risk = self._in_progress_risk()
 
-		# Submit for review as Fleet Manager
-		frappe.set_user(self.fleet_manager)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-		risk.submit()
-		risk.reload()
+		with self._acting_as(self.fleet_manager):
+			self._apply_workflow(risk, "Close")
 
-		# Approve as Fleet Manager
-		risk.run_method("approve")
-		risk.reload()
-
-		# Start action as Fleet Manager
-		risk.run_method("start_action")
-		risk.reload()
-
-		# Close as Fleet Manager
-		risk.run_method("close")
-		risk.reload()
-
-		self.assertEqual(risk.status, "Closed")
-		self.assertEqual(risk.docstatus, 1)
-		frappe.set_user("Administrator")
-		_delete_test_record("Risk Opportunity", risk.name)
+		self.assertEqual(self._status(risk), "Closed")
+		self.assertEqual(self._docstatus(risk), 1)
 
 	def test_workflow_full_lifecycle(self):
 		"""Test complete workflow: Draft -> Under Review -> Approved -> In Progress -> Closed."""
-		risk = self._create_risk(self.fleet_manager)
+		risk = self._create_risk()
 
-		# Fleet Manager submits
-		frappe.set_user(self.fleet_manager)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-		risk.submit()
-		self.assertEqual(risk.status, "Under Review")
+		with self._acting_as(self.fleet_manager):
+			self._apply_workflow(risk, "Submit for Review")
+		self.assertEqual(self._status(risk), "Under Review")
 
-		# Fleet Manager approves
-		risk.run_method("approve")
-		self.assertEqual(risk.status, "Approved")
+		with self._acting_as(self.fleet_manager):
+			self._apply_workflow(risk, "Approve")
+		self.assertEqual(self._status(risk), "Approved")
 
-		# Workshop starts action
-		frappe.set_user(self.workshop_user)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-		risk.run_method("start_action")
-		self.assertEqual(risk.status, "In Progress")
+		with self._acting_as(self.workshop_user):
+			self._apply_workflow(risk, "Start Action")
+		self.assertEqual(self._status(risk), "In Progress")
 
-		# Fleet Manager closes
-		frappe.set_user(self.fleet_manager)
-		risk = frappe.get_doc("Risk Opportunity", risk.name)
-		risk.run_method("close")
-		self.assertEqual(risk.status, "Closed")
-		self.assertEqual(risk.docstatus, 1)
-
-		frappe.set_user("Administrator")
-		_delete_test_record("Risk Opportunity", risk.name)
+		with self._acting_as(self.fleet_manager):
+			self._apply_workflow(risk, "Close")
+		self.assertEqual(self._status(risk), "Closed")
+		self.assertEqual(self._docstatus(risk), 1)
 
 
 class TestRiskOpportunityPermissions(unittest.TestCase):
@@ -463,15 +417,16 @@ class TestRiskOpportunityPermissions(unittest.TestCase):
 			})
 
 			# Should not raise for Fleet Manager
-			enforce_fleet_company_user_permissions(doc, "create")
-			enforce_fleet_company_user_permissions(doc, "read")
-			enforce_fleet_company_user_permissions(doc, "write")
-			enforce_fleet_company_user_permissions(doc, "submit")
+			for ptype in ("create", "read", "write", "submit"):
+				enforce_fleet_company_user_permissions(
+					doc, user="fleet@test.example.com", ptype=ptype
+				)
 
 	def test_permission_workshop_read_only(self):
 		"""Test Workshop can read/write/submit but not create/delete per DocType permissions."""
 		with patch("frappe.get_roles", return_value=["Workshop"]), \
-		     patch("frappe.has_permission", return_value=True):
+		     patch("frappe.has_permission", return_value=True), \
+		     patch("frappe.permissions.has_user_permission", return_value=True):
 
 			from sotrama.permissions import enforce_fleet_company_user_permissions
 
@@ -481,12 +436,11 @@ class TestRiskOpportunityPermissions(unittest.TestCase):
 				"owner": "workshop@test.example.com",
 			})
 
-			# Read should work (company scoping)
-			enforce_fleet_company_user_permissions(doc, "read")
-
-			# Write and submit should work (company scoping allows, role permissions allow)
-			enforce_fleet_company_user_permissions(doc, "write")
-			enforce_fleet_company_user_permissions(doc, "submit")
+			# Read, write and submit pass company scoping for Workshop
+			for ptype in ("read", "write", "submit"):
+				enforce_fleet_company_user_permissions(
+					doc, user="workshop@test.example.com", ptype=ptype
+				)
 
 			# Note: enforce_fleet_company_user_permissions only checks company scoping
 			# The actual role-based create/delete permissions are enforced by Frappe's
@@ -495,7 +449,8 @@ class TestRiskOpportunityPermissions(unittest.TestCase):
 	def test_permission_hr_manager_read(self):
 		"""Test HR Manager can read."""
 		with patch("frappe.get_roles", return_value=["HR Manager"]), \
-		     patch("frappe.has_permission", return_value=True):
+		     patch("frappe.has_permission", return_value=True), \
+		     patch("frappe.permissions.has_user_permission", return_value=True):
 
 			from sotrama.permissions import enforce_fleet_company_user_permissions
 
@@ -505,7 +460,7 @@ class TestRiskOpportunityPermissions(unittest.TestCase):
 				"owner": "hr@test.example.com",
 			})
 
-			enforce_fleet_company_user_permissions(doc, "read")
+			enforce_fleet_company_user_permissions(doc, user="hr@test.example.com", ptype="read")
 
 
 class TestRiskOpportunityListView(unittest.TestCase):
@@ -526,6 +481,8 @@ class TestRiskOpportunityListView(unittest.TestCase):
 			"company": self.company,
 		})
 		overdue_risk.insert(ignore_permissions=True)
+		self.addCleanup(_delete_test_record, "Risk Opportunity", overdue_risk.name)
+
 
 		# Create current risk
 		current_risk = frappe.get_doc({
@@ -537,6 +494,7 @@ class TestRiskOpportunityListView(unittest.TestCase):
 			"company": self.company,
 		})
 		current_risk.insert(ignore_permissions=True)
+		self.addCleanup(_delete_test_record, "Risk Opportunity", current_risk.name)
 
 		# Query with standard filter for overdue
 		from frappe.utils import today
@@ -572,12 +530,11 @@ class TestRiskOpportunityPrintFormat(unittest.TestCase):
 			"company": self.company,
 		})
 		risk.insert(ignore_permissions=True)
+		self.addCleanup(_delete_test_record, "Risk Opportunity", risk.name)
 
-		# Ensure bundled_assets is initialized for print format rendering in test env
-		frappe.local.bundled_assets = {}
-
-		# Render
-		html = frappe.get_print("Risk Opportunity", risk.name, "Risk Register Entry")
+		# Bundled assets are a build artifact; rendering must not depend on `bench build`.
+		with patch("frappe.utils.get_assets_json", return_value={}):
+			html = frappe.get_print("Risk Opportunity", risk.name, "Risk Register Entry")
 
 		self.assertIn("SOTRAMA", html)
 		self.assertIn("E.MNG.11", html)
