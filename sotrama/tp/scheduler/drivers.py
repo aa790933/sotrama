@@ -45,7 +45,7 @@ def check_driver_license_expiry():
     }
 
     drivers = frappe.get_all(
-        "Driver",
+        "Fleet Driver",
         filters={"status": "Active", "docstatus": 1},
         fields=["name", "driver_name", "license_expiry", "safety_training_expiry"],
         limit_page_length=0,
@@ -60,7 +60,7 @@ def check_driver_license_expiry():
             "Driver Compliance Record",
             filters={
                 "parent": ["in", list(regulated_driver_names)],
-                "parenttype": "Driver",
+                "parenttype": "Fleet Driver",
                 "parentfield": "compliance_records",
             },
             fields=[
@@ -80,7 +80,7 @@ def check_driver_license_expiry():
 
     existing_todos = frappe.get_all(
         "ToDo",
-        filters={"reference_type": "Driver"},
+        filters={"reference_type": "Fleet Driver"},
         or_filters=[
             ["ToDo", "description", "like", "%license expires%"],
             ["ToDo", "description", "like", "%Le permis du conducteur%"],
@@ -129,7 +129,7 @@ def check_driver_license_expiry():
             )
             allocated_to = _user_for_role(
                 "Fleet Manager",
-                "Driver",
+                "Fleet Driver",
                 d.name,
                 role_users_cache=role_users_cache,
                 known_existing=True,
@@ -155,7 +155,7 @@ def check_driver_license_expiry():
                 else:
                     todo = frappe.new_doc("ToDo")
                     todo.description = f"{title}\n{description}"
-                    todo.reference_type = "Driver"
+                    todo.reference_type = "Fleet Driver"
                     todo.reference_name = d["name"]
                     todo.priority = "High"
                     todo.allocated_to = allocated_to
@@ -198,7 +198,7 @@ def check_driver_license_expiry():
             )
             allocated_to = _user_for_role(
                 "HR Manager",
-                "Driver",
+                "Fleet Driver",
                 d.name,
                 role_users_cache=role_users_cache,
                 known_existing=True,
@@ -231,7 +231,7 @@ def check_driver_license_expiry():
             elif not closed_existing and not existing:
                 todo = frappe.new_doc("ToDo")
                 todo.description = compliance_description
-                todo.reference_type = "Driver"
+                todo.reference_type = "Fleet Driver"
                 todo.reference_name = d.name
                 todo.priority = "High"
                 todo.allocated_to = allocated_to
@@ -256,7 +256,7 @@ def check_driver_license_expiry():
             )
             allocated_to = _user_for_role(
                 "HR Manager",
-                "Driver",
+                "Fleet Driver",
                 d.name,
                 role_users_cache=role_users_cache,
                 known_existing=True,
@@ -282,7 +282,7 @@ def check_driver_license_expiry():
                 else:
                     todo = frappe.new_doc("ToDo")
                     todo.description = f"{title}\n{description}"
-                    todo.reference_type = "Driver"
+                    todo.reference_type = "Fleet Driver"
                     todo.reference_name = d["name"]
                     todo.priority = "Medium"
                     todo.allocated_to = allocated_to

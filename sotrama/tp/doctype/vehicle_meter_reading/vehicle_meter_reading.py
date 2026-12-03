@@ -8,7 +8,7 @@ from frappe.model.document import Document
 from frappe.utils import flt, get_datetime, now_datetime
 
 SOURCE_TYPE_DOCTYPES = {
-    "Opening Reading": "Vehicle",
+    "Opening Reading": "Fleet Vehicle",
     "Operational Task": "Operational Task",
     "Maintenance Job Card": "Maintenance Job Card",
     "Vehicle Inspection": "Vehicle Inspection",
@@ -26,6 +26,36 @@ def _reading_event_sort_key(reading_datetime, event_order, name):
     return (
         get_datetime(reading_datetime).replace(microsecond=0),
         event_order or name,
+    )
+
+
+def get_meter_reading_at(vehicle, meter_type, reading_datetime):
+    """Return the latest active approved meter event at or before a timestamp."""
+    if meter_type not in METER_FIELDNAMES:
+        frappe.throw(_("Select a valid meter type."))
+
+    cutoff = get_datetime(reading_datetime).replace(microsecond=0)
+    rows = frappe.get_all(
+        "Vehicle Meter Reading",
+        filters={
+            "vehicle": vehicle,
+            "meter_type": meter_type,
+            "docstatus": 1,
+        },
+        fields=["name", "reading", "reading_datetime", "event_order", "superseded_by"],
+    )
+    eligible = [
+        row
+        for row in rows
+        if not row.superseded_by
+        and get_datetime(row.reading_datetime).replace(microsecond=0) <= cutoff
+    ]
+    return max(
+        eligible,
+        key=lambda row: _reading_event_sort_key(
+            row.reading_datetime, row.event_order, row.name
+        ),
+        default=None,
     )
 
 
@@ -63,7 +93,7 @@ def record_vehicle_meter_reading(
     if expected_doctype != source_doctype:
         frappe.throw(_("The meter reading source type is invalid."))
 
-    vehicle_doc = frappe.get_doc("Vehicle", vehicle, for_update=True)
+    vehicle_doc = frappe.get_doc("Fleet Vehicle", vehicle, for_update=True)
     if vehicle_doc.docstatus != 1:
         frappe.throw(_("Meter readings can only be recorded for a submitted Vehicle."))
     if company and company != vehicle_doc.company:
@@ -71,12 +101,12 @@ def record_vehicle_meter_reading(
 
     from sotrama.tp.settings import validate_company_access
 
-    validate_company_access(vehicle_doc.company, "Vehicle")
+    validate_company_access(vehicle_doc.company, "Fleet Vehicle")
 
     source_doc = frappe.get_doc(source_doctype, source_document)
     if source_doc.docstatus != 1:
         frappe.throw(_("A meter reading source must be submitted."))
-    if source_doctype == "Vehicle":
+    if source_doctype == "Fleet Vehicle":
         source_vehicle = source_doc.name
     else:
         source_vehicle = source_doc.get("vehicle")
@@ -225,13 +255,13 @@ class VehicleMeterReading(Document):
 
         if not self.vehicle:
             frappe.throw(_("Vehicle is required for a meter reading."))
-        vehicle = frappe.get_doc("Vehicle", self.vehicle)
+        vehicle = frappe.get_doc("Fleet Vehicle", self.vehicle)
         if vehicle.docstatus != 1:
             frappe.throw(
                 _("Meter readings can only be recorded for a submitted Vehicle.")
             )
         frappe.has_permission(
-            "Vehicle",
+            "Fleet Vehicle",
             "read",
             doc=vehicle.name,
             throw=True,
@@ -243,7 +273,7 @@ class VehicleMeterReading(Document):
 
         from sotrama.tp.settings import validate_company_access
 
-        validate_company_access(self.company, "Vehicle")
+        validate_company_access(self.company, "Fleet Vehicle")
 
     def _validate_immutable_history(self):
         previous = self.get_doc_before_save()
@@ -340,7 +370,7 @@ class VehicleMeterReading(Document):
             )
             source_vehicle = (
                 self.source_document
-                if self.source_doctype == "Vehicle"
+                if self.source_doctype == "Fleet Vehicle"
                 else frappe.db.get_value(
                     self.source_doctype, self.source_document, "vehicle"
                 )
@@ -419,7 +449,7 @@ class VehicleMeterReading(Document):
                 )
 
     def _apply_submitted_reading(self):
-        vehicle = frappe.get_doc("Vehicle", self.vehicle, for_update=True)
+        vehicle = frappe.get_doc("Fleet Vehicle", self.vehicle, for_update=True)
         if vehicle.docstatus != 1 or vehicle.company != self.company:
             frappe.throw(
                 _("The submitted Vehicle and Company no longer match this reading.")
@@ -475,7 +505,7 @@ class VehicleMeterReading(Document):
             ),
         )
         frappe.db.set_value(
-            "Vehicle",
+            "Fleet Vehicle",
             self.vehicle,
             METER_FIELDNAMES[self.meter_type],
             latest.reading,

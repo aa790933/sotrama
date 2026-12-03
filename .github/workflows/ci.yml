@@ -60,6 +60,7 @@ jobs:
             node --check "$script"
           done
           node tests/js/test_fleet_form_permissions.js
+          node tests/js/test_operational_task_logistics.js
           node tests/js/test_report_filter_dependencies.js
 
       - name: Validate JSON metadata
@@ -83,8 +84,12 @@ jobs:
           assert Path("sotrama/public/js/operational_task.js").is_file()
           assert project["project"]["requires-python"] == ">=3.14,<3.15"
           frappe_dependencies = project["tool"]["bench"]["frappe-dependencies"]
-          for app in ("frappe", "erpnext", "hrms"):
-              assert frappe_dependencies[app] == ">=16.60.0,<17.0.0"
+          expected_dependencies = {
+              "frappe": ">=16.62.2,<17.0.0",
+              "erpnext": ">=16.62.0,<17.0.0",
+              "hrms": ">=16.60.1,<17.0.0",
+          }
+          assert frappe_dependencies == expected_dependencies
 
           files = sorted(Path("sotrama").rglob("*.json"))
           for path in files:
@@ -136,7 +141,10 @@ jobs:
           for print_format_path in Path("sotrama/tp/print_format").glob("*/*.json"):
               print_format_record = json.loads(print_format_path.read_text(encoding="utf-8"))
               assert print_format_record["print_format_builder_beta"] == 1, print_format_path
-              json.loads(print_format_record["format_data"])
+              assert print_format_record.get("print_format_builder") == 0, print_format_path
+              assert print_format_record.get("custom_format") == 0, print_format_path
+              print_layout = json.loads(print_format_record["format_data"])
+              assert isinstance(print_layout, dict) and isinstance(print_layout.get("sections"), list), print_format_path
           removed_hrms_apis = ("Daily Work Summary", "Daily Work Summary Group", "Identification Document Type", "hierarchy_chart")
           for source_path in Path("sotrama").rglob("*"):
               if source_path.is_file() and source_path.suffix in {".py", ".js", ".json", ".md"}:
@@ -179,11 +187,11 @@ jobs:
               child_fields = {field["fieldname"]: field for field in child_data["fields"]}
               for fieldname in fieldnames:
                   assert child_fields[fieldname].get("in_list_view"), f"{child_name}.{fieldname} must be visible in its parent grid"
-          driver = json.loads(Path("sotrama/tp/doctype/driver/driver.json").read_text(encoding="utf-8"))
+          driver = json.loads(Path("sotrama/tp/doctype/fleet_driver/fleet_driver.json").read_text(encoding="utf-8"))
           employee_link = next(field for field in driver["fields"] if field["fieldname"] == "employee")
           assert "Only HR Manager and System Manager" in employee_link["description"]
           assert "set_df_property('employee', 'read_only'" in Path("sotrama/public/js/driver.js").read_text(encoding="utf-8")
-          driver_controller = Path("sotrama/tp/doctype/driver/driver.py").read_text(encoding="utf-8")
+          driver_controller = Path("sotrama/tp/doctype/fleet_driver/fleet_driver.py").read_text(encoding="utf-8")
           assert 'frappe.only_for(["System Manager", "HR Manager"])' in driver_controller
           inspection_js = Path("sotrama/public/js/inspection.js").read_text(encoding="utf-8")
           assert "frm.perm?.[0]?.create" in inspection_js
@@ -211,7 +219,7 @@ jobs:
           assert "_ensure_standard_checklist" in inspection_controller
           assert "STANDARD_INSPECTION_CHECKS" in inspection_controller
           assert "row.is_safety_critical = check.is_safety_critical ? 1 : 0" in inspection_js
-          vehicle_controller = Path("sotrama/tp/doctype/vehicle/vehicle.py").read_text(encoding="utf-8")
+          vehicle_controller = Path("sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.py").read_text(encoding="utf-8")
           vehicle_document_controller = Path("sotrama/tp/doctype/vehicle_document/vehicle_document.py").read_text(encoding="utf-8")
           scheduler = Path("sotrama/tp/scheduler/documents.py").read_text(encoding="utf-8")
           assert "_update_vehicle_document_statuses()" in vehicle_controller
@@ -223,7 +231,7 @@ jobs:
           assert "search_workshop_employees" in operational_task_js
           assert '"Operational Task": "public/js/operational_task.js"' in Path("sotrama/hooks.py").read_text(encoding="utf-8")
 
-          workshop_read_only = ("vehicle", "driver", "operational_task", "maintenance_schedule", "maintenance_job_type", "vehicle_make", "vehicle_model")
+          workshop_read_only = ("fleet_vehicle", "fleet_driver", "operational_task", "fleet_maintenance_plan", "fleet_logistics_plan", "maintenance_job_type", "vehicle_make", "vehicle_model")
           for doctype_name in workshop_read_only:
               doctype_path = Path("sotrama/tp/doctype") / doctype_name / f"{doctype_name}.json"
               doctype_data = json.loads(doctype_path.read_text(encoding="utf-8"))
@@ -236,8 +244,11 @@ jobs:
               workshop = next(row for row in doctype_data["permissions"] if row["role"] == "Workshop" and row.get("permlevel", 0) == 0)
               assert workshop.get("write") and workshop.get("create") and workshop.get("submit")
               assert not workshop.get("cancel", 0), doctype_name
-          vehicle = json.loads(Path("sotrama/tp/doctype/vehicle/vehicle.json").read_text(encoding="utf-8"))
+          vehicle = json.loads(Path("sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.json").read_text(encoding="utf-8"))
           vehicle_fields = {field["fieldname"]: field for field in vehicle["fields"]}
+          assert vehicle_fields["currency"]["fetch_from"] == "company.default_currency"
+          for fieldname in ("acquisition_value", "current_value", "salvage_value", "insurance_value"):
+              assert vehicle_fields[fieldname]["options"] == "currency"
           for fieldname in ("acquisition_date", "acquisition_value", "current_value", "depreciation_rate", "salvage_value", "insurance_value", "asset"):
               assert vehicle_fields[fieldname]["permlevel"] == 1
           driver_fields = {field["fieldname"]: field for field in driver["fields"]}
@@ -266,8 +277,31 @@ jobs:
           assert "_validate_system_managed_fields" in inspection_controller
           task_controller = Path("sotrama/tp/doctype/operational_task/operational_task.py").read_text(encoding="utf-8")
           assert "_validate_supervisor" in task_controller
+          assert "_validate_ready_for_submission" in task_controller
+          assert "_populate_start_meter_readings" in task_controller
+          assert "get_meter_reading_at" in task_controller
+          assert "_validate_completion_readings" in task_controller
           assert 'getattr(self, "_action", None) == "submit"' in task_controller
-          vehicle_controller = Path("sotrama/tp/doctype/vehicle/vehicle.py").read_text(encoding="utf-8")
+          job_card_controller = Path("sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.py").read_text(encoding="utf-8")
+          assert "_apply_stock_entry_valuation" in job_card_controller
+          assert "stock_entry.total_outgoing_value" in job_card_controller
+          assert "estimated_parts_cost" in job_card_controller
+          assert "validate_stock_entry_cancellation" in job_card_controller
+          assert "approve_return_to_service" in job_card_controller
+          assert "return_to_service_status" in job_card_controller
+          assert "approve_return_to_service" in Path("sotrama/public/js/job_card.js").read_text(encoding="utf-8")
+          assert '"Stock Entry"' in Path("sotrama/hooks.py").read_text(encoding="utf-8")
+          assert '"Fleet Logistics Plan": "public/js/fleet_logistics_plan.js"' in Path("sotrama/hooks.py").read_text(encoding="utf-8")
+          task_json = json.loads(Path("sotrama/tp/doctype/operational_task/operational_task.json").read_text(encoding="utf-8"))
+          task_fields = {field["fieldname"]: field for field in task_json["fields"] if field.get("fieldname")}
+          assert task_fields["logistics_plan_allocation"]["fieldtype"] == "Data"
+          assert task_fields["logistics_allocation_title"]["read_only"] == 1
+          job_card_json = json.loads(Path("sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.json").read_text(encoding="utf-8"))
+          job_card_fields = {field["fieldname"]: field for field in job_card_json["fields"] if field.get("fieldname")}
+          assert job_card_fields["currency"]["fetch_from"] == "company.default_currency"
+          for fieldname in ("estimated_parts_cost", "total_parts_cost", "total_labour_cost", "total_other_cost", "estimated_total_cost", "total_cost"):
+              assert job_card_fields[fieldname]["options"] == "currency"
+          vehicle_controller = Path("sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.py").read_text(encoding="utf-8")
           assert "_validate_safety_hold" in vehicle_controller
           assert "_validate_company_ownership" in vehicle_controller
           assert "get_open_vehicle_safety_holds" in vehicle_controller
@@ -278,7 +312,7 @@ jobs:
           assert "_validate_system_managed_fields" in breakdown_controller
           assert "Resolution Notes are required" in breakdown_controller
           assert "BREAKDOWN_STATUS_TRANSITIONS" in breakdown_controller
-          driver_controller = Path("sotrama/tp/doctype/driver/driver.py").read_text(encoding="utf-8")
+          driver_controller = Path("sotrama/tp/doctype/fleet_driver/fleet_driver.py").read_text(encoding="utf-8")
           assert '@frappe.whitelist(methods=["POST"])\ndef update_driver_status' in driver_controller
           assert "DRIVER_STATUS_TRANSITIONS" in driver_controller
           assert "_validate_company_ownership" in driver_controller
@@ -287,10 +321,10 @@ jobs:
           assert "cell_number" not in driver_js and "personal_email" not in driver_js
           assert "phone: message." not in driver_js
           assert "values.email = message.company_email" in driver_js
-          schedule_controller = Path("sotrama/tp/doctype/maintenance_schedule/maintenance_schedule.py").read_text(encoding="utf-8")
-          assert '@frappe.whitelist(methods=["POST"])\ndef update_maintenance_schedule_status' in schedule_controller
+          schedule_controller = Path("sotrama/tp/doctype/fleet_maintenance_plan/fleet_maintenance_plan.py").read_text(encoding="utf-8")
+          assert '@frappe.whitelist(methods=["POST"])\ndef update_fleet_maintenance_plan_status' in schedule_controller
           assert "def before_cancel(self)" in schedule_controller
-          assert "MAINTENANCE_SCHEDULE_STATUS_TRANSITIONS" in schedule_controller
+          assert "FLEET_MAINTENANCE_PLAN_STATUS_TRANSITIONS" in schedule_controller
           assert "Record the last service odometer before completing" in schedule_controller
           validation_controller = Path("sotrama/tp/validation.py").read_text(encoding="utf-8")
           assert "def get_open_vehicle_safety_holds" in validation_controller
@@ -342,19 +376,19 @@ jobs:
           tp_settings_source = Path("sotrama/tp/settings.py").read_text(encoding="utf-8")
           assert "_get_accessible_company_default" in tp_settings_source
           assert 'frappe.has_permission(doctype, "read", doc=value)' in tp_settings_source
-          assert 'frappe.has_permission("Vehicle", "create", throw=True)' in tp_settings_source
+          assert 'frappe.has_permission("Fleet Vehicle", "create", throw=True)' in tp_settings_source
           assert 'frappe.has_permission(applicable_for, "create", throw=True)' in tp_settings_source
           assert '"DocShare": {' in hooks_source
           assert '"before_insert": "sotrama.permissions.prevent_unsafe_fleet_docsharing"' in hooks_source
           assert '"before_save": "sotrama.permissions.prevent_unsafe_fleet_docsharing"' in hooks_source
           assert '"Company Classification": {' in hooks_source
           for path in (
-              "sotrama/tp/doctype/vehicle/vehicle.json",
-              "sotrama/tp/doctype/driver/driver.json",
+              "sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.json",
+              "sotrama/tp/doctype/fleet_driver/fleet_driver.json",
               "sotrama/tp/doctype/vehicle_inspection/vehicle_inspection.json",
               "sotrama/tp/doctype/breakdown_incident/breakdown_incident.json",
               "sotrama/tp/doctype/operational_task/operational_task.json",
-              "sotrama/tp/doctype/maintenance_schedule/maintenance_schedule.json",
+              "sotrama/tp/doctype/fleet_maintenance_plan/fleet_maintenance_plan.json",
               "sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.json",
               "sotrama/tp/doctype/company_classification/company_classification.json",
           ):
@@ -399,10 +433,10 @@ jobs:
               and isinstance(call.args[1], ast.Constant)
           }
           assert {
-              ("Fleet Manager", "Vehicle"),
-              ("Fleet Manager", "Maintenance Schedule"),
-              ("Fleet Manager", "Driver"),
-              ("HR Manager", "Driver"),
+              ("Fleet Manager", "Fleet Vehicle"),
+              ("Fleet Manager", "Fleet Maintenance Plan"),
+              ("Fleet Manager", "Fleet Driver"),
+              ("HR Manager", "Fleet Driver"),
           } <= scheduler_role_scopes
           assert 'fields=["name", "driver_name", "license_expiry", "safety_training_expiry"]' in scheduler_source
           assert "(License: {1})" not in scheduler_source
@@ -418,22 +452,22 @@ jobs:
           job_card_controller = Path("sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.py").read_text(encoding="utf-8")
           assert 'validate_linked_document_read_permission(' in job_card_controller
           assert '"Breakdown Incident", incident_name' in job_card_controller
-          assert 'validate_company_access(driver.company, "Driver")' in Path("sotrama/tp/validation.py").read_text(encoding="utf-8")
+          assert 'validate_company_access(driver.company, "Fleet Driver")' in Path("sotrama/tp/validation.py").read_text(encoding="utf-8")
           assert 'validate_company_access(driver.company, "Employee")' in Path("sotrama/tp/validation.py").read_text(encoding="utf-8")
-          assert 'validate_company_access(vehicle_company, "Vehicle")' in Path("sotrama/tp/doctype/vehicle_inspection/vehicle_inspection.py").read_text(encoding="utf-8")
+          assert 'validate_company_access(vehicle_company, "Fleet Vehicle")' in Path("sotrama/tp/doctype/vehicle_inspection/vehicle_inspection.py").read_text(encoding="utf-8")
           assert 'validate_company_access(project_company, "Project")' in Path("sotrama/tp/doctype/operational_task/operational_task.py").read_text(encoding="utf-8")
           for path in (
-              "sotrama/tp/doctype/vehicle/vehicle.py",
+              "sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.py",
               "sotrama/tp/doctype/vehicle_inspection/vehicle_inspection.py",
               "sotrama/tp/doctype/breakdown_incident/breakdown_incident.py",
               "sotrama/tp/doctype/operational_task/operational_task.py",
-              "sotrama/tp/doctype/maintenance_schedule/maintenance_schedule.py",
+              "sotrama/tp/doctype/fleet_maintenance_plan/fleet_maintenance_plan.py",
               "sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.py",
           ):
               assert "validate_linked_document_read_permission" in Path(path).read_text(encoding="utf-8"), path
           employee_lookup = Path("sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.py").read_text(encoding="utf-8")
           assert 'validate_company_access(company, "Employee")' in employee_lookup
-          assert 'validate_company_access(company, "Vehicle")' in employee_lookup
+          assert 'validate_company_access(company, "Fleet Vehicle")' in employee_lookup
           assert 'target_doctype = filters.get("target_doctype")' in employee_lookup
           assert '_validate_workshop_employee_lookup_access(' in employee_lookup
           assert 'self.company, "Maintenance Job Card"' in employee_lookup
@@ -473,9 +507,9 @@ jobs:
           assert 'frappe.flags.get("in_breakdown_job_card_creation")' in job_card_controller
           breakdown_controller = Path("sotrama/tp/doctype/breakdown_incident/breakdown_incident.py").read_text(encoding="utf-8")
           assert "frappe.flags.in_breakdown_job_card_creation = True" in breakdown_controller
-          schedule_controller = Path("sotrama/tp/doctype/maintenance_schedule/maintenance_schedule.py").read_text(encoding="utf-8")
-          assert 'frappe.flags.get("in_maintenance_schedule_generation")' in schedule_controller
-          assert "frappe.flags.in_maintenance_schedule_generation = True" in schedule_controller
+          schedule_controller = Path("sotrama/tp/doctype/fleet_maintenance_plan/fleet_maintenance_plan.py").read_text(encoding="utf-8")
+          assert 'frappe.flags.get("in_fleet_maintenance_plan_generation")' in schedule_controller
+          assert "frappe.flags.in_fleet_maintenance_plan_generation = True" in schedule_controller
           assert '"on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion"' in hooks_source
           assert '"File": "sotrama.permissions.file_has_permission"' in hooks_source
           assert '"File": "sotrama.permissions.file_query_conditions"' in hooks_source
@@ -555,12 +589,12 @@ jobs:
           assert "def remove_unsafe_fleet_docshares_for_document" in app_permissions
           assert "Driver compliance attachments cannot be shared directly." in app_permissions
           for doctype in (
-              "Vehicle",
-              "Driver",
+              "Fleet Vehicle",
+              "Fleet Driver",
               "Vehicle Inspection",
               "Breakdown Incident",
               "Operational Task",
-              "Maintenance Schedule",
+              "Fleet Maintenance Plan",
               "Maintenance Job Card",
               "Company Classification",
           ):
@@ -682,26 +716,28 @@ jobs:
           assert "test_initial_cleanup_patch_runs_security_migrations_before_optional_company_nif" in test_source
           assert "test_initial_cleanup_patch_fails_closed_before_optional_company_nif" in test_source
           company_controller_scopes = {
-              "sotrama/tp/doctype/vehicle/vehicle.py": "Vehicle",
-              "sotrama/tp/doctype/driver/driver.py": "Driver",
+              "sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.py": "Fleet Vehicle",
+              "sotrama/tp/doctype/fleet_driver/fleet_driver.py": "Fleet Driver",
               "sotrama/tp/doctype/operational_task/operational_task.py": "Operational Task",
               "sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.py": "Maintenance Job Card",
               "sotrama/tp/doctype/vehicle_inspection/vehicle_inspection.py": "Vehicle Inspection",
               "sotrama/tp/doctype/breakdown_incident/breakdown_incident.py": "Breakdown Incident",
-              "sotrama/tp/doctype/maintenance_schedule/maintenance_schedule.py": "Maintenance Schedule",
+              "sotrama/tp/doctype/fleet_maintenance_plan/fleet_maintenance_plan.py": "Fleet Maintenance Plan",
+              "sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py": "Fleet Logistics Plan",
               "sotrama/tp/doctype/company_classification/company_classification.py": "Company Classification",
           }
           for controller, applicable_for in company_controller_scopes.items():
               assert f'validate_company_access(self.company, "{applicable_for}")' in Path(controller).read_text(encoding="utf-8")
-          assert 'validate_company_access(company, "Vehicle")' in tp_settings_controller
+          assert 'validate_company_access(company, "Fleet Vehicle")' in tp_settings_controller
           company_scoped_doctypes = (
-              "vehicle",
-              "driver",
+              "fleet_vehicle",
+              "fleet_driver",
               "operational_task",
               "maintenance_job_card",
               "vehicle_inspection",
               "breakdown_incident",
-              "maintenance_schedule",
+              "fleet_maintenance_plan",
+              "fleet_logistics_plan",
               "company_classification",
           )
           for doctype_name in company_scoped_doctypes:
@@ -801,7 +837,7 @@ jobs:
               assert "sotrama/public/js/driver.js" in names
               assert "sotrama/public/js/vehicle.js" in names
               assert "sotrama/public/js/breakdown.js" in names
-              assert "sotrama/public/js/maintenance_schedule.js" in names
+              assert "sotrama/public/js/fleet_maintenance_plan.js" in names
               assert "sotrama/public/js/company_classification.js" in names
               assert "sotrama/public/js/vehicle_model.js" in names
               assert "sotrama/public/js/tp_settings.js" in names
@@ -818,6 +854,23 @@ jobs:
               assert "sotrama/tp/scheduler/documents.py" in names
               assert "sotrama/tp/scheduler/maintenance.py" in names
               assert "sotrama/tp/scheduler/drivers.py" in names
+              assert "sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.py" in names
+              assert "sotrama/tp/doctype/fleet_driver/fleet_driver.py" in names
+              assert "sotrama/tp/doctype/fleet_maintenance_plan/fleet_maintenance_plan.py" in names
+              assert "sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py" in names
+              assert "sotrama/tp/doctype/fleet_logistics_plan_allocation/fleet_logistics_plan_allocation.json" in names
+              assert "sotrama/public/js/fleet_logistics_plan.js" in names
+              assert "sotrama/tp/print_format/fleet_vehicle_profile/fleet_vehicle_profile.json" in names
+              assert "sotrama/tp/print_format/fleet_maintenance_plan/fleet_maintenance_plan.json" in names
+              assert "sotrama/tp/print_format/e_log_01_logistics_plan/e_log_01_logistics_plan.json" in names
+              assert "sotrama/tp/print_format/e_log_02_operational_task/e_log_02_operational_task_record.json" in names
+              assert "sotrama/tp/print_format/e_log_03_stock_transfer/e_log_03_stock_transfer_voucher.json" in names
+              assert "sotrama/tp/print_format/e_log_03_asset_movement/e_log_03_asset_movement_voucher.json" in names
+              assert "sotrama/tp/print_format/e_log_04_goods_receipt/e_log_04_goods_receipt_voucher.json" in names
+              assert "sotrama/tp/print_format/e_log_05_material_issue/e_log_05_material_issue_voucher.json" in names
+              assert not any(name.startswith("sotrama/tp/doctype/vehicle/") for name in names)
+              assert not any(name.startswith("sotrama/tp/doctype/driver/") for name in names)
+              assert not any(name.startswith("sotrama/tp/doctype/maintenance_schedule/") for name in names)
               assert "sotrama/tp/doctype/vehicle_document/vehicle_document.py" in names
               assert "sotrama/tp/doctype/vehicle_model/vehicle_model.py" in names
               assert "sotrama/tp/doctype/vehicle_model/vehicle_model.json" in names
@@ -836,7 +889,7 @@ jobs:
           PY
 
   frappe-integration:
-    name: Frappe 16.62.1 / ERPNext 16.62.0 / HRMS 16.60.1
+    name: Frappe 16.62.2 / ERPNext 16.62.0 / HRMS 16.60.1
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -899,9 +952,9 @@ jobs:
           python -m pip install --upgrade pip frappe-bench
           npm install --global yarn@1.22.22
 
-      - name: Initialize Bench with Frappe 16.62.1
+      - name: Initialize Bench with Frappe 16.62.2
         run: |
-          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.62.1 --python "$(which python)" ~/frappe-bench
+          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.62.2 --python "$(which python)" ~/frappe-bench
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 

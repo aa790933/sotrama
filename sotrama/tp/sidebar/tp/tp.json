@@ -22,14 +22,14 @@
    "type": "Link",
    "label": "Vehicles",
    "link_type": "DocType",
-   "link_to": "Vehicle",
+   "link_to": "Fleet Vehicle",
    "icon": "truck"
   },
   {
    "type": "Link",
    "label": "Drivers",
    "link_type": "DocType",
-   "link_to": "Driver",
+   "link_to": "Fleet Driver",
    "icon": "users"
   },
   {
@@ -38,6 +38,13 @@
    "link_type": "DocType",
    "link_to": "Operational Task",
    "icon": "clipboard-list"
+  },
+  {
+   "type": "Link",
+   "label": "Fleet Logistics Plans",
+   "link_type": "DocType",
+   "link_to": "Fleet Logistics Plan",
+   "icon": "calendar-days"
   },
   {
    "type": "Link",
@@ -62,9 +69,9 @@
   },
   {
    "type": "Link",
-   "label": "Maintenance Schedules",
+   "label": "Fleet Maintenance Plans",
    "link_type": "DocType",
-   "link_to": "Maintenance Schedule",
+   "link_to": "Fleet Maintenance Plan",
    "icon": "calendar-clock"
   },
   {

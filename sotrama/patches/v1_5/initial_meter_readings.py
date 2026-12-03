@@ -13,7 +13,7 @@ def execute():
         return
 
     vehicles = frappe.get_all(
-        "Vehicle",
+        "Fleet Vehicle",
         filters={"docstatus": 1},
         fields=[
             "name",
@@ -46,7 +46,7 @@ def execute():
                 reading=reading,
                 reading_datetime=vehicle.modified,
                 source_type="Opening Reading",
-                source_doctype="Vehicle",
+                source_doctype="Fleet Vehicle",
                 source_document=vehicle.name,
                 entry_reason=_(
                     "Opening meter snapshot created during upgrade; the original reading date was unavailable."

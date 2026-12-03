@@ -100,8 +100,8 @@ def get_tp_company_defaults(company: str):
     or require general Company read permission.
     """
     frappe.has_permission("TP Settings", "read", throw=True)
-    frappe.has_permission("Vehicle", "create", throw=True)
-    validate_company_access(company, "Vehicle")
+    frappe.has_permission("Fleet Vehicle", "create", throw=True)
+    validate_company_access(company, "Fleet Vehicle")
 
     linked_defaults = {
         "default_department": "Department",
@@ -115,14 +115,14 @@ def get_tp_company_defaults(company: str):
 
 
 @frappe.whitelist()
-def get_tp_default_company(applicable_for: str = "Vehicle"):
+def get_tp_default_company(applicable_for: str = "Fleet Vehicle"):
     """Return the primary Company only when the caller may use it for this DocType.
 
     This is a constrained projection of the System Manager-only setting, not a
     general TP Settings field read. Company access follows the requested
     DocType's User Permission scope, without requiring broad Company read access.
     """
-    if applicable_for not in {"Vehicle", "Driver", "Company Classification"}:
+    if applicable_for not in {"Fleet Vehicle", "Fleet Driver", "Company Classification"}:
         frappe.throw(
             frappe._("Unsupported Company default context."), frappe.PermissionError
         )
@@ -150,10 +150,10 @@ def search_fleet_report_companies(
             frappe._("This lookup is available only for Company filters."),
             frappe.PermissionError,
         )
-    frappe.has_permission("Vehicle", "read", throw=True)
+    frappe.has_permission("Fleet Vehicle", "read", throw=True)
 
     rows = frappe.get_list(
-        "Vehicle",
+        "Fleet Vehicle",
         fields=["company"],
         filters=[
             ["docstatus", "=", 1],
@@ -177,8 +177,8 @@ def search_vehicle_companies(doctype, txt, searchfield, start, page_len, filters
             frappe._("This lookup is available only for Company filters."),
             frappe.PermissionError,
         )
-    frappe.has_permission("Vehicle", "read", throw=True)
-    return _search_company_names(txt, start, page_len, applicable_for="Vehicle")
+    frappe.has_permission("Fleet Vehicle", "read", throw=True)
+    return _search_company_names(txt, start, page_len, applicable_for="Fleet Vehicle")
 
 
 @frappe.whitelist()
@@ -190,8 +190,8 @@ def search_driver_companies(doctype, txt, searchfield, start, page_len, filters=
             frappe._("This lookup is available only for Company filters."),
             frappe.PermissionError,
         )
-    frappe.has_permission("Driver", "read", throw=True)
-    return _search_company_names(txt, start, page_len, applicable_for="Driver")
+    frappe.has_permission("Fleet Driver", "read", throw=True)
+    return _search_company_names(txt, start, page_len, applicable_for="Fleet Driver")
 
 
 def _search_company_names(txt, start, page_len, *, applicable_for):
@@ -241,7 +241,7 @@ def search_company_classification_companies(
 
 def _get_accessible_company_default(company: str, fieldname: str, doctype: str):
     """Return a linked default only when its target is readable and same-Company."""
-    value = get_tp_company_setting(company, fieldname, "Vehicle", validate_access=False)
+    value = get_tp_company_setting(company, fieldname, "Fleet Vehicle", validate_access=False)
     if not value or not frappe.has_permission(doctype, "read", doc=value):
         return None
 

@@ -9,10 +9,10 @@
    "label": "Meter Reading"
   },
   {
-   "label": "Vehicle",
+   "label": "Fleet Vehicle",
    "fieldname": "vehicle",
    "fieldtype": "Link",
-   "options": "Vehicle",
+   "options": "Fleet Vehicle",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "fetch_from": "correction_of.vehicle",

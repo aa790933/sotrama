@@ -112,7 +112,7 @@ def migrate_driver_private_attachments():
         for row in frappe.get_all(
             "File",
             filters={
-                "attached_to_doctype": ["in", ["Driver", "Driver Compliance Record"]],
+                "attached_to_doctype": ["in", ["Fleet Driver", "Driver Compliance Record"]],
             },
             fields=fields,
         )
@@ -237,11 +237,11 @@ def remediate_fleet_alert_todo_assignments():
     driver_names = {
         todo.reference_name
         for todo in todos
-        if todo.reference_type == "Driver" and todo.reference_name
+        if todo.reference_type == "Fleet Driver" and todo.reference_name
     }
     drivers = (
         frappe.get_all(
-            "Driver",
+            "Fleet Driver",
             filters={"name": ["in", sorted(driver_names)]},
             fields=["name", "driver_name", "license_expiry", "safety_training_expiry"],
             limit_page_length=0,
@@ -266,10 +266,10 @@ def remediate_fleet_alert_todo_assignments():
             or "document '" in lowered_description
             or "du véhicule" in lowered_description
             and "expire le" in lowered_description
-        ) and reference_type == "Vehicle":
+        ) and reference_type == "Fleet Vehicle":
             allocated_to = _user_for_role(
                 "Fleet Manager",
-                "Vehicle",
+                "Fleet Vehicle",
                 reference_name,
                 role_users_cache=role_users_cache,
             )
@@ -282,10 +282,10 @@ def remediate_fleet_alert_todo_assignments():
                     "la maintenance planifiée du véhicule ",
                 )
             )
-        ) and reference_type == "Maintenance Schedule":
+        ) and reference_type == "Fleet Maintenance Plan":
             allocated_to = _user_for_role(
                 "Fleet Manager",
-                "Maintenance Schedule",
+                "Fleet Maintenance Plan",
                 reference_name,
                 role_users_cache=role_users_cache,
             )
@@ -295,10 +295,10 @@ def remediate_fleet_alert_todo_assignments():
             )
             or " license expires on " in lowered_description
             or "le permis du conducteur" in lowered_description
-        ) and reference_type == "Driver":
+        ) and reference_type == "Fleet Driver":
             allocated_to = _user_for_role(
                 "Fleet Manager",
-                "Driver",
+                "Fleet Driver",
                 reference_name,
                 role_users_cache=role_users_cache,
             )
@@ -316,10 +316,10 @@ def remediate_fleet_alert_todo_assignments():
             )
             or " safety training expires on " in lowered_description
             or "la formation sécurité du conducteur" in lowered_description
-        ) and reference_type == "Driver":
+        ) and reference_type == "Fleet Driver":
             allocated_to = _user_for_role(
                 "HR Manager",
-                "Driver",
+                "Fleet Driver",
                 reference_name,
                 role_users_cache=role_users_cache,
             )
@@ -342,10 +342,10 @@ def remediate_fleet_alert_todo_assignments():
             in lowered_description
             or "dossiers de conformité professionnelle à accès restreint"
             in lowered_description
-        ) and reference_type == "Driver":
+        ) and reference_type == "Fleet Driver":
             allocated_to = _user_for_role(
                 "HR Manager",
-                "Driver",
+                "Fleet Driver",
                 reference_name,
                 role_users_cache=role_users_cache,
             )

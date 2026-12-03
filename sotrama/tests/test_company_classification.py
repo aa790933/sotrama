@@ -80,11 +80,11 @@ class TestCompanyClassificationIntegration(unittest.TestCase):
             patch("sotrama.tp.settings.get_tp_setting") as get_setting,
         ):
             result = get_tp_company_setting(
-                "COMPANY-A", "default_company_classification", "Vehicle"
+                "COMPANY-A", "default_company_classification", "Fleet Vehicle"
             )
 
         self.assertEqual(result, "CLASS-A")
-        validate_company.assert_called_once_with("COMPANY-A", "Vehicle")
+        validate_company.assert_called_once_with("COMPANY-A", "Fleet Vehicle")
         self.assertEqual(get_value.call_args.args[2], "company_classification")
         get_setting.assert_not_called()
 
@@ -103,7 +103,7 @@ class TestCompanyClassificationIntegration(unittest.TestCase):
             ) as get_setting,
         ):
             result = get_tp_company_setting(
-                "COMPANY-A", "default_company_classification", "Vehicle"
+                "COMPANY-A", "default_company_classification", "Fleet Vehicle"
             )
 
         self.assertEqual(result, "PRIMARY-CLASS")
@@ -123,7 +123,7 @@ class TestCompanyClassificationIntegration(unittest.TestCase):
             ),
         ):
             self.assertEqual(
-                get_tp_company_setting("COMPANY-A", "default_cost_center", "Vehicle"),
+                get_tp_company_setting("COMPANY-A", "default_cost_center", "Fleet Vehicle"),
                 "PRIMARY-COST-CENTER",
             )
 
@@ -139,5 +139,5 @@ class TestCompanyClassificationIntegration(unittest.TestCase):
             ),
         ):
             self.assertIsNone(
-                get_tp_company_setting("COMPANY-B", "default_cost_center", "Vehicle")
+                get_tp_company_setting("COMPANY-B", "default_cost_center", "Fleet Vehicle")
             )

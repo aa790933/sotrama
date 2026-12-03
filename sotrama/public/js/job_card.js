@@ -3,7 +3,7 @@
     const isBlank = (value) => value == null || value === '';
     const updateTotals = (frm) => {
         const amount = (value) => frappe.utils.flt(value);
-        const totalParts = (frm.doc.parts_used || []).reduce(
+        const estimatedParts = (frm.doc.parts_used || []).reduce(
             (total, row) => total + amount(row.amount),
             0,
         );
@@ -17,10 +17,11 @@
         );
 
         return frm.set_value({
-            total_parts_cost: totalParts,
+            estimated_parts_cost: estimatedParts,
             total_labour_cost: totalLabour,
             total_other_cost: totalOther,
-            total_cost: totalParts + totalLabour + totalOther,
+            estimated_total_cost: estimatedParts + totalLabour + totalOther,
+            total_cost: amount(frm.doc.total_parts_cost) + totalLabour + totalOther,
         });
     };
 
@@ -62,7 +63,7 @@ frappe.ui.form.on('Maintenance Job Card', {
 
         frm.set_value('maintenance_schedule', '');
 
-        return frappe.db.get_value('Vehicle', vehicle, [
+        return frappe.db.get_value('Fleet Vehicle', vehicle, [
             'company', 'cost_center', 'current_odometer', 'current_engine_hours',
         ]).then(({ message }) => {
             if (!message || frm.doc.vehicle !== vehicle) return;
@@ -117,11 +118,33 @@ frappe.ui.form.on('Maintenance Job Card', {
             );
         }
 
+        const canApproveReturnToService = frappe.user?.has_role?.('Fleet Manager')
+            || frappe.user?.has_role?.('System Manager');
+        if (
+            frm.doc.docstatus === 0
+            && frm.doc.status === 'Completed'
+            && ['Satisfactory', 'Not Applicable'].includes(frm.doc.functional_test_result)
+            && frm.doc.return_to_service_status === 'Pending'
+            && canApproveReturnToService
+            && !!frm.perm?.[0]?.write
+        ) {
+            frm.add_custom_button(__('Approve Return to Service'), () => {
+                frappe.confirm(
+                    __('Approve this completed Job Card for Return to Service?'),
+                    () => frappe.call({
+                        method: 'sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.approve_return_to_service',
+                        args: { job_card_name: frm.doc.name },
+                        callback: () => frm.reload_doc(),
+                    }),
+                );
+            });
+        }
+
         // Auto-fill the arrival meter readings from the selected vehicle.
         if (frm.is_new() && frm.doc.vehicle
             && (isBlank(frm.doc.odometer_before) || isBlank(frm.doc.engine_hours_before))) {
             const vehicle = frm.doc.vehicle;
-            frappe.db.get_value('Vehicle', vehicle, [
+            frappe.db.get_value('Fleet Vehicle', vehicle, [
                 'current_odometer', 'current_engine_hours',
             ]).then(({ message }) => {
                 if (!message || frm.doc.vehicle !== vehicle) return;
@@ -170,18 +193,8 @@ frappe.ui.form.on('Maintenance Job Card', {
     },
 
     before_submit: function(frm) {
-        // Validate parts and labour totals
-        var total = 0;
-        (frm.doc.parts_used || []).forEach(function(p) {
-            total += (p.quantity || 0) * (p.rate || 0);
-        });
-        (frm.doc.labour_lines || []).forEach(function(l) {
-            total += (l.hours || 0) * (l.rate || 0);
-        });
-        (frm.doc.other_costs || []).forEach(function(c) {
-            total += c.amount || 0;
-        });
-        return frm.set_value('total_cost', total);
+        // Estimated parts values never replace the actual Stock Entry valuation.
+        return updateTotals(frm);
     }
 });
 

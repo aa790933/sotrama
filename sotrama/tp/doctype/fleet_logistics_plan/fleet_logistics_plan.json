@@ -1,0 +1,185 @@
+{
+ "doctype": "DocType",
+ "name": "Fleet Logistics Plan",
+ "module": "TP",
+ "fields": [
+  {
+   "label": "Planning Details",
+   "fieldname": "section_plan",
+   "fieldtype": "Section Break"
+  },
+  {
+   "label": "Plan Title",
+   "fieldname": "plan_title",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Company",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "label": "Period Start",
+   "fieldname": "period_start",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Period End",
+   "fieldname": "period_end",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Plan Type",
+   "fieldname": "plan_type",
+   "fieldtype": "Select",
+   "options": "\nDaily\nWeekly\nMonthly\nProject\nCustom",
+   "default": "Weekly",
+   "in_standard_filter": 1
+  },
+  {
+   "label": "Project",
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "options": "Project",
+   "mandatory_depends_on": "eval:doc.plan_type == 'Project'"
+  },
+  {
+   "label": "Mission Order Reference",
+   "fieldname": "mission_order_reference",
+   "fieldtype": "Data"
+  },
+  {
+   "label": "Prepared By",
+   "fieldname": "prepared_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "default": "__user",
+   "read_only": 1
+  },
+  {
+   "label": "Prepared On",
+   "fieldname": "prepared_on",
+   "fieldtype": "Datetime",
+   "default": "Now",
+   "read_only": 1
+  },
+  {
+   "label": "Approval",
+   "fieldname": "section_approval",
+   "fieldtype": "Section Break"
+  },
+  {
+   "label": "Status",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "options": "\nDraft\nApproved\nCompleted\nCancelled",
+   "default": "Draft",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "allow_on_submit": 1,
+   "read_only": 1
+  },
+  {
+   "label": "Approved By",
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "label": "Approved On",
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "label": "Allocations",
+   "fieldname": "section_allocations",
+   "fieldtype": "Section Break"
+  },
+  {
+   "label": "Allocations",
+   "fieldname": "allocations",
+   "fieldtype": "Table",
+   "options": "Fleet Logistics Plan Allocation",
+   "reqd": 1
+  },
+  {
+   "label": "Notes",
+   "fieldname": "notes",
+   "fieldtype": "Text Editor"
+  }
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "is_submittable": 1,
+ "track_changes": 1,
+ "allow_rename": 0,
+ "naming_rule": "Expression",
+ "autoname": "FLP-.YYYY.-.####",
+ "title_field": "plan_title",
+ "search_fields": "plan_title,company,project,status",
+ "sort_field": "period_start",
+ "sort_order": "ASC",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1
+  },
+  {
+   "role": "Fleet Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1,
+   "report": 1
+  },
+  {
+   "role": "Workshop",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0,
+   "print": 1,
+   "email": 0,
+   "export": 0,
+   "report": 0,
+   "share": 0
+  }
+ ],
+ "icon": "calendar-range",
+ "description": "Approved logistics plans for allocating fleet equipment, drivers and operators to construction and public-works activities."
+}

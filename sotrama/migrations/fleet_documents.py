@@ -64,7 +64,7 @@ def migrate_fleet_document_options():
                     update_modified=False,
                 )
 
-    if not frappe.db.table_exists("Vehicle"):
+    if not frappe.db.table_exists("Fleet Vehicle"):
         return
 
     vehicle_category_migrations = {
@@ -74,14 +74,14 @@ def migrate_fleet_document_options():
     }
     for old_value, new_value in vehicle_category_migrations.items():
         names = frappe.get_all(
-            "Vehicle",
+            "Fleet Vehicle",
             filters={"vehicle_category": old_value},
             pluck="name",
             limit_page_length=0,
         )
         for name in names:
             frappe.db.set_value(
-                "Vehicle",
+                "Fleet Vehicle",
                 name,
                 "vehicle_category",
                 new_value,
@@ -89,7 +89,7 @@ def migrate_fleet_document_options():
             )
 
     if not frappe.db.table_exists("Vehicle Document"):
-        frappe.clear_cache(doctype="Vehicle")
+        frappe.clear_cache(doctype="Fleet Vehicle")
         return
 
     document_type_migrations = {
@@ -128,7 +128,7 @@ def migrate_fleet_document_options():
         "technical_document": "Technical Inspection",
     }
     vehicles = frappe.get_all(
-        "Vehicle",
+        "Fleet Vehicle",
         fields=["name", *legacy_attachments],
         limit_page_length=0,
     )
@@ -137,7 +137,7 @@ def migrate_fleet_document_options():
             "Vehicle Document",
             filters={
                 "parent": vehicle.name,
-                "parenttype": "Vehicle",
+                "parenttype": "Fleet Vehicle",
                 "parentfield": "vehicle_documents",
             },
             fields=["name", "attachment", "document_type", "idx"],
@@ -160,7 +160,7 @@ def migrate_fleet_document_options():
                 {
                     "doctype": "Vehicle Document",
                     "parent": vehicle.name,
-                    "parenttype": "Vehicle",
+                    "parenttype": "Fleet Vehicle",
                     "parentfield": "vehicle_documents",
                     "idx": next_idx,
                     "document_type": document_type,
@@ -176,5 +176,5 @@ def migrate_fleet_document_options():
 
     frappe.clear_cache(doctype="Operational Task")
     frappe.clear_cache(doctype="Company Classification")
-    frappe.clear_cache(doctype="Vehicle")
+    frappe.clear_cache(doctype="Fleet Vehicle")
     frappe.clear_cache(doctype="Vehicle Document")

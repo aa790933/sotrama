@@ -17,6 +17,104 @@ from sotrama.tests.helpers import (
 class TestSotramaSetup(unittest.TestCase):
     """Protect against incompatible hook value shapes across installed apps."""
 
+    def test_fleet_doctypes_do_not_replace_erpnext_core_doctypes(self):
+        core_vehicle = frappe.get_meta("Vehicle", cached=False)
+        core_driver = frappe.get_meta("Driver", cached=False)
+        core_schedule = frappe.get_meta("Maintenance Schedule", cached=False)
+        delivery_trip = frappe.get_meta("Delivery Trip", cached=False)
+        maintenance_visit = frappe.get_meta("Maintenance Visit", cached=False)
+        vehicle_log = frappe.get_meta("Vehicle Log", cached=False)
+
+        self.assertTrue(core_vehicle.has_field("license_plate"))
+        self.assertTrue(core_vehicle.has_field("make"))
+        self.assertTrue(core_driver.has_field("full_name"))
+        self.assertTrue(core_driver.has_field("driving_license_category"))
+        self.assertTrue(core_schedule.has_field("customer"))
+        self.assertTrue(core_schedule.has_field("items"))
+        self.assertEqual(delivery_trip.get_field("vehicle").options, "Vehicle")
+        self.assertEqual(delivery_trip.get_field("driver").options, "Driver")
+        self.assertEqual(
+            maintenance_visit.get_field("maintenance_schedule").options,
+            "Maintenance Schedule",
+        )
+        self.assertEqual(vehicle_log.get_field("vehicle").options, "Vehicle")
+
+        self.assertEqual(frappe.get_meta("Fleet Vehicle").module, "TP")
+        self.assertEqual(frappe.get_meta("Fleet Driver").module, "TP")
+        self.assertEqual(frappe.get_meta("Fleet Maintenance Plan").module, "TP")
+        self.assertEqual(frappe.get_meta("Fleet Logistics Plan").module, "TP")
+
+    def test_logistics_plan_is_company_scoped_and_uses_a_child_allocation_table(self):
+        plan_meta = frappe.get_meta("Fleet Logistics Plan", cached=False)
+        allocation_meta = frappe.get_meta("Fleet Logistics Plan Allocation", cached=False)
+        self.assertTrue(plan_meta.is_submittable)
+        self.assertTrue(plan_meta.get_field("company").reqd)
+        self.assertEqual(
+            plan_meta.get_field("allocations").options,
+            "Fleet Logistics Plan Allocation",
+        )
+        self.assertTrue(allocation_meta.istable)
+        self.assertEqual(allocation_meta.title_field, "allocation_title")
+        self.assertTrue(allocation_meta.get_field("allocation_title").read_only)
+
+        task_meta = frappe.get_meta("Operational Task", cached=False)
+        self.assertEqual(task_meta.get_field("logistics_plan").options, "Fleet Logistics Plan")
+        self.assertEqual(task_meta.get_field("logistics_plan_allocation").fieldtype, "Data")
+        self.assertTrue(task_meta.get_field("logistics_allocation_title").read_only)
+        self.assertEqual(task_meta.get_field("equipment_operator").options, "Fleet Driver")
+        self.assertTrue(task_meta.get_field("service_performed").mandatory_depends_on)
+
+    def test_logistics_print_formats_are_installed_as_builder_beta(self):
+        for name in (
+            "E.LOG.01 Logistics Plan",
+            "E.LOG.02 Operational Task Record",
+            "E.LOG.03 Stock Transfer Voucher",
+            "E.LOG.03 Asset Movement Voucher",
+            "E.LOG.04 Goods Receipt Voucher",
+            "E.LOG.05 Material Issue Voucher",
+        ):
+            print_format = frappe.get_doc("Print Format", name)
+            self.assertEqual(print_format.print_format_builder_beta, 1, name)
+            self.assertEqual(print_format.print_format_builder, 0, name)
+            self.assertEqual(print_format.custom_format, 0, name)
+
+    def test_job_card_release_approval_fields_are_system_managed_and_privileged(self):
+        meta = frappe.get_meta("Maintenance Job Card", cached=False)
+        for fieldname in (
+            "technician_signoff_by",
+            "technician_signoff_at",
+            "return_to_service_status",
+            "return_to_service_approved_by",
+            "return_to_service_approved_at",
+        ):
+            self.assertTrue(meta.get_field(fieldname).read_only, fieldname)
+        self.assertEqual(meta.get_field("return_to_service_notes").permlevel, 1)
+
+        self.assertTrue(
+            any(p.role == "Fleet Manager" and p.permlevel == 1 and p.write for p in meta.permissions)
+        )
+        self.assertTrue(
+            any(p.role == "System Manager" and p.permlevel == 1 and p.write for p in meta.permissions)
+        )
+        self.assertFalse(
+            any(p.role == "Workshop" and p.permlevel == 1 and p.write for p in meta.permissions)
+        )
+
+    def test_sotrama_print_formats_use_only_the_builder_beta_format(self):
+        print_format_root = _sotrama_package_path() / "tp" / "print_format"
+        paths = sorted(print_format_root.glob("*/*.json"))
+        self.assertTrue(paths)
+
+        for path in paths:
+            with self.subTest(print_format=path.name):
+                record = json.loads(path.read_text(encoding="utf-8"))
+                self.assertEqual(record.get("print_format_builder_beta"), 1)
+                self.assertEqual(record.get("print_format_builder"), 0)
+                self.assertEqual(record.get("custom_format"), 0)
+                layout = json.loads(record["format_data"])
+                self.assertIsInstance(layout, dict)
+                self.assertIsInstance(layout.get("sections"), list)
+
     def test_frappe_16_todo_schema_uses_description_not_title(self):
         todo_meta = frappe.get_meta("ToDo")
         self.assertTrue(todo_meta.has_field("description"))
@@ -39,9 +137,9 @@ class TestSotramaSetup(unittest.TestCase):
 
     def test_fleet_workspace_number_cards_count_only_submitted_records(self):
         number_cards = {
-            "active_vehicles": "Vehicle",
-            "vehicles_out_of_service": "Vehicle",
-            "active_maintenance_plans": "Maintenance Schedule",
+            "active_vehicles": "Fleet Vehicle",
+            "vehicles_out_of_service": "Fleet Vehicle",
+            "active_maintenance_plans": "Fleet Maintenance Plan",
         }
         for card_name, doctype in number_cards.items():
             with self.subTest(card=card_name):
@@ -272,7 +370,7 @@ class TestSotramaSetup(unittest.TestCase):
         catalog = catalog_path.read_text(encoding="utf-8")
 
         for source, expected in (
-            ("Vehicle", "Véhicule"),
+            ("Fleet Vehicle", "Véhicule"),
             ("Technical Specifications", "Caractéristiques techniques"),
             ("Driver / Operator", "Conducteur / opérateur"),
             ("Fleet Cost Analysis", "Analyse des coûts du parc"),
@@ -324,7 +422,7 @@ class TestSotramaSetup(unittest.TestCase):
         if not any(path.is_file() for path in translation_paths):
             self.skipTest("French translations have not been compiled on this site.")
 
-        self.assertEqual(frappe._("Vehicle", lang="fr"), "Véhicule")
+        self.assertEqual(frappe._("Fleet Vehicle", lang="fr"), "Véhicule")
         self.assertEqual(
             frappe._("Registration Certificate", lang="fr"),
             "Certificat d'immatriculation (carte grise)",
@@ -500,7 +598,7 @@ class TestSotramaSetup(unittest.TestCase):
 
     def test_primary_fleet_forms_keep_core_sections_open_and_details_collapsed(self):
         sections = {
-            "Vehicle": {
+            "Fleet Vehicle": {
                 "open": ("section_vehicle_identity",),
                 "collapsed": (
                     "section_specs",
@@ -529,7 +627,7 @@ class TestSotramaSetup(unittest.TestCase):
                 "single_tab": False,
                 "tab_count": 3,
             },
-            "Maintenance Schedule": {
+            "Fleet Maintenance Plan": {
                 "open": ("section_plan",),
                 "collapsed": ("section_last_service", "section_notes"),
                 "single_tab": False,
@@ -547,7 +645,7 @@ class TestSotramaSetup(unittest.TestCase):
                 "single_tab": False,
                 "tab_count": 2,
             },
-            "Driver": {
+            "Fleet Driver": {
                 "open": (
                     "section_driver_identity",
                     "section_licence",
@@ -900,7 +998,7 @@ class TestSotramaSetup(unittest.TestCase):
             name="FILE-REMOTE",
             is_private=0,
             file_url="https://files.example.invalid/fleet.pdf",
-            attached_to_doctype="Vehicle",
+            attached_to_doctype="Fleet Vehicle",
             attached_to_name="VEH-001",
             attached_to_field="registration_document",
         )
@@ -923,7 +1021,7 @@ class TestSotramaSetup(unittest.TestCase):
         ):
             migrate_fleet_attachments_private()
 
-        redact.assert_called_once_with("Vehicle", "VEH-001", file_doc)
+        redact.assert_called_once_with("Fleet Vehicle", "VEH-001", file_doc)
         clear_field.assert_called_once_with(file_doc)
         self.assertIsNone(file_doc.attached_to_doctype)
         self.assertIsNone(file_doc.attached_to_name)
@@ -2342,7 +2440,7 @@ class TestSotramaCustomFields(unittest.TestCase):
 
         file_doc = frappe._dict(
             name="FILE-FLEET-UNINSTALL",
-            attached_to_doctype="Vehicle",
+            attached_to_doctype="Fleet Vehicle",
             attached_to_name="VEH-001",
             attached_to_field="documents",
             owner="fleet@example.invalid",

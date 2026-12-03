@@ -13,11 +13,11 @@ from .common import _user_for_role
 
 def check_maintenance_due():
     """
-    Scan all active Maintenance Schedules for upcoming due dates.
+    Scan all active Fleet Maintenance Plans for upcoming due dates.
     Creates a ToDo for the Fleet Manager.
     """
     schedules = frappe.get_all(
-        "Maintenance Schedule",
+        "Fleet Maintenance Plan",
         filters={"status": "Active", "docstatus": 1},
         fields=[
             "name",
@@ -34,7 +34,7 @@ def check_maintenance_due():
     )
     vehicle_rows = (
         frappe.get_all(
-            "Vehicle",
+            "Fleet Vehicle",
             filters={"name": ["in", vehicle_names]},
             fields=[
                 "name",
@@ -58,7 +58,7 @@ def check_maintenance_due():
 
     existing_todos = frappe.get_all(
         "ToDo",
-        filters={"reference_type": "Maintenance Schedule"},
+        filters={"reference_type": "Fleet Maintenance Plan"},
         or_filters=[
             ["ToDo", "description", "like", "Maintenance Due:%"],
             ["ToDo", "description", "like", "Maintenance à effectuer :%"],
@@ -113,7 +113,7 @@ def check_maintenance_due():
 
         allocated_to = _user_for_role(
             "Fleet Manager",
-            "Maintenance Schedule",
+            "Fleet Maintenance Plan",
             sched.name,
             role_users_cache=role_users_cache,
             known_existing=True,
@@ -169,7 +169,7 @@ def check_maintenance_due():
                 + "\n"
                 + alert_signature
             )
-            todo.reference_type = "Maintenance Schedule"
+            todo.reference_type = "Fleet Maintenance Plan"
             todo.reference_name = sched["name"]
             todo.priority = "Medium"
             todo.allocated_to = allocated_to

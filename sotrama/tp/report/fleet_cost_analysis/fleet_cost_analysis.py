@@ -1,6 +1,6 @@
 """Fleet cost analysis by vehicle, using submitted ERPNext fleet transactions.
 
-Maintenance costs come from submitted Maintenance Job Cards and distance comes
+Actual stock valuation and costed labour come from submitted Maintenance Job Cards and distance comes
 from submitted Operational Tasks. Depreciation is a transparent straight-line
 estimate for the selected period; it is not a replacement for ERPNext Asset
 depreciation or ledger balances.
@@ -29,10 +29,10 @@ def validate_filters(filters):
 def get_columns():
     return [
         {
-            "label": _("Vehicle"),
+            "label": _("Fleet Vehicle"),
             "fieldname": "vehicle",
             "fieldtype": "Link",
-            "options": "Vehicle",
+            "options": "Fleet Vehicle",
             "width": 115,
         },
         {
@@ -61,14 +61,14 @@ def get_columns():
             "width": 100,
         },
         {
-            "label": _("Parts & Labour"),
+            "label": _("Actual Parts Valuation & Costed Labour"),
             "fieldname": "maintenance_cost",
             "fieldtype": "Currency",
             "options": "currency",
             "width": 125,
         },
         {
-            "label": _("Other Costs"),
+            "label": _("Other Recorded Costs"),
             "fieldname": "other_costs",
             "fieldtype": "Currency",
             "options": "currency",
@@ -82,7 +82,7 @@ def get_columns():
             "width": 145,
         },
         {
-            "label": _("Total Cost"),
+            "label": _("Total Recorded Cost"),
             "fieldname": "total_cost",
             "fieldtype": "Currency",
             "options": "currency",
@@ -158,7 +158,7 @@ def get_data(filters):
         vehicle_filters.append(["name", "=", filters.vehicle])
 
     vehicles = frappe.get_list(
-        "Vehicle",
+        "Fleet Vehicle",
         fields=[
             "name",
             "license_plate",
@@ -176,10 +176,19 @@ def get_data(filters):
         return []
 
     vehicle_names = [vehicle.name for vehicle in vehicles]
-    # TP cost fields currently use Frappe's site default currency (they are not
-    # Company-currency fields). Label them with that same currency rather than
-    # incorrectly substituting each Company's default_currency.
-    report_currency = frappe.db.get_default("currency")
+    company_names = sorted({vehicle.company for vehicle in vehicles if vehicle.company})
+    company_currency_rows = (
+        frappe.get_all(
+            "Company",
+            filters={"name": ["in", company_names]},
+            fields=["name", "default_currency"],
+        )
+        if company_names
+        else []
+    )
+    currency_by_company = {
+        row.name: row.default_currency for row in company_currency_rows
+    }
 
     maintenance_filters = [["docstatus", "=", 1], ["vehicle", "in", vehicle_names]]
     maintenance_filters.extend(_date_filters(filters, "job_date"))
@@ -227,7 +236,8 @@ def get_data(filters):
                 "vehicle": vehicle.name,
                 "license_plate": vehicle.license_plate,
                 "company": vehicle.company,
-                "currency": report_currency,
+                "currency": currency_by_company.get(vehicle.company)
+                or frappe.db.get_default("currency"),
                 "distance_km": distance,
                 "maintenance_cost": parts_and_labour,
                 "other_costs": other_costs,

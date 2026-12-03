@@ -20,7 +20,7 @@ function applyTpVehicleDefaults(frm) {
     }).catch(() => {});
 }
 
-frappe.ui.form.on('Vehicle', {
+frappe.ui.form.on('Fleet Vehicle', {
     setup(frm) {
         frm.set_query('company', () => ({
             query: 'sotrama.tp.settings.search_vehicle_companies',
@@ -65,7 +65,7 @@ frappe.ui.form.on('Vehicle', {
         if (frm.is_new() && !frm.doc.company) {
             frappe.call({
                 method: 'sotrama.tp.settings.get_tp_default_company',
-                args: { applicable_for: 'Vehicle' },
+                args: { applicable_for: 'Fleet Vehicle' },
             }).then(({ message: company }) => {
                 if (company && !frm.doc.company) {
                     frm.set_value('company', company).then(() => applyTpVehicleDefaults(frm));

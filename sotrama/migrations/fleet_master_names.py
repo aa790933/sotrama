@@ -173,7 +173,7 @@ def normalize_fleet_master_names():
         "Vehicle Make",
         "Vehicle Model",
         "Maintenance Job Type",
-        "Vehicle",
+        "Fleet Vehicle",
     ):
         if frappe.db.table_exists(doctype):
             frappe.clear_cache(doctype=doctype)

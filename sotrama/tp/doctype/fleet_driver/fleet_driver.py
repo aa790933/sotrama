@@ -11,7 +11,7 @@ DRIVER_STATUS_TRANSITIONS = {
 }
 
 
-class Driver(Document):
+class FleetDriver(Document):
     """
     Driver — master record for every driver in the fleet.
     Tracks license, certifications, safety record, and assignments.
@@ -22,7 +22,7 @@ class Driver(Document):
         self._validate_employee_link()
         from sotrama.tp.settings import validate_company_access
 
-        validate_company_access(self.company, "Driver")
+        validate_company_access(self.company, "Fleet Driver")
         self._validate_name()
         self._validate_status_transition()
         self._validate_company_ownership()
@@ -175,7 +175,7 @@ class Driver(Document):
             self.hire_date = self.hire_date or employee.date_of_joining
 
         duplicate = frappe.db.exists(
-            "Driver",
+            "Fleet Driver",
             {"employee": self.employee, "name": ("!=", self.name or "")},
         )
         if duplicate:
@@ -189,7 +189,7 @@ class Driver(Document):
 @frappe.whitelist(methods=["POST"])
 def update_driver_status(name, status):
     """Apply an audited, permission-checked transition to a submitted Driver."""
-    driver = frappe.get_doc("Driver", name)
+    driver = frappe.get_doc("Fleet Driver", name)
     driver.check_permission("write")
     if driver.docstatus != 1:
         frappe.throw(_("Only submitted Driver records can change operational status."))

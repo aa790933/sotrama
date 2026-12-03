@@ -13,24 +13,26 @@ APP_ROLES = {
 
 HR_FILE_ROLES = {"System Manager", "HR Manager"}
 COMPANY_SCOPED_FLEET_DOCTYPES = {
-    "Vehicle",
-    "Driver",
+    "Fleet Vehicle",
+    "Fleet Driver",
     "Vehicle Inspection",
     "Breakdown Incident",
     "Operational Task",
-    "Maintenance Schedule",
+    "Fleet Maintenance Plan",
+    "Fleet Logistics Plan",
     "Maintenance Job Card",
     "Vehicle Meter Reading",
     "Company Classification",
 }
 COMPANY_SCOPED_FLEET_CHILD_TABLES = {
-    "Vehicle Document": ("Vehicle", "vehicle_documents"),
+    "Vehicle Document": ("Fleet Vehicle", "vehicle_documents"),
     "Inspection Item": ("Vehicle Inspection", "inspection_items"),
     "Job Card Labour": ("Maintenance Job Card", "labour"),
     "Job Card Other Cost": ("Maintenance Job Card", "other_costs"),
     "Job Card Part": ("Maintenance Job Card", "parts"),
     "Job Card Photo": ("Maintenance Job Card", "photos"),
     "Breakdown Photo": ("Breakdown Incident", "photos"),
+    "Fleet Logistics Plan Allocation": ("Fleet Logistics Plan", "allocations"),
 }
 SOTRAMA_CHILD_TABLE_DOCTYPES = set(COMPANY_SCOPED_FLEET_CHILD_TABLES) | {
     "Driver Compliance Record",
@@ -40,7 +42,7 @@ DRIVER_FILE_PRIVACY_FIELD = "sotrama_private_driver_attachment"
 DRIVER_FILE_PRIVACY_MARKER = "Managed by Sotrama — Driver Attachment Privacy."
 FLEET_FILE_PRIVACY_FIELD = "sotrama_private_fleet_attachment"
 FLEET_FILE_PRIVACY_MARKER = "Managed by Sotrama — Fleet Attachment Privacy."
-PRIVATE_DRIVER_ATTACHMENT_DOCTYPES = {"Driver", "Driver Compliance Record"}
+PRIVATE_DRIVER_ATTACHMENT_DOCTYPES = {"Fleet Driver", "Driver Compliance Record"}
 
 
 def _ensure_file_privacy_field(fieldname, label, marker, insert_after, purpose):
@@ -120,7 +122,7 @@ def is_driver_private_attachment(file_doc):
 
     attached_doctype = file_doc.get("attached_to_doctype")
 
-    if attached_doctype == "Driver":
+    if attached_doctype == "Fleet Driver":
         return True
 
     if attached_doctype == "Driver Compliance Record":
@@ -679,7 +681,7 @@ def _is_remote_file(file_doc):
 
 def _can_read_driver_attachment_parent(doctype, name, user=None):
     """Check the parent Driver's read permission, including Company User Permissions."""
-    if doctype == "Driver":
+    if doctype == "Fleet Driver":
         driver_name = name
     elif doctype == "Driver Compliance Record":
         driver_name = frappe.db.get_value("Driver Compliance Record", name, "parent")
@@ -689,7 +691,7 @@ def _can_read_driver_attachment_parent(doctype, name, user=None):
         return False
     return bool(
         frappe.has_permission(
-            "Driver",
+            "Fleet Driver",
             "read",
             doc=driver_name,
             user=user,
@@ -709,7 +711,7 @@ def can_access_driver_private_attachment(file_doc, user=None, ptype=None):
         return False
     attached_doctype = file_doc.get("attached_to_doctype")
     attached_name = file_doc.get("attached_to_name")
-    if attached_doctype == "Driver":
+    if attached_doctype == "Fleet Driver":
         driver_name = attached_name
     elif attached_doctype == "Driver Compliance Record":
         driver_name = frappe.db.get_value(
@@ -725,7 +727,7 @@ def can_access_driver_private_attachment(file_doc, user=None, ptype=None):
     return bool(
         driver_name
         and frappe.has_permission(
-            "Driver",
+            "Fleet Driver",
             permission_type,
             doc=driver_name,
             user=user,
@@ -821,7 +823,7 @@ def _require_driver_private_file_write_access(file_doc, user=None):
 
     attached_doctype = file_doc.get("attached_to_doctype")
     attached_name = file_doc.get("attached_to_name")
-    if attached_doctype == "Driver":
+    if attached_doctype == "Fleet Driver":
         driver_name = attached_name
     elif attached_doctype == "Driver Compliance Record":
         driver_name = frappe.db.get_value(
@@ -846,7 +848,7 @@ def _require_driver_private_file_write_access(file_doc, user=None):
         return
 
     if not driver_name or not frappe.has_permission(
-        "Driver",
+        "Fleet Driver",
         "write",
         doc=driver_name,
         user=user,
@@ -1013,12 +1015,12 @@ def file_query_conditions(user=None):
         return None
     attached_parent_condition = (
         "COALESCE(`tabFile`.`attached_to_doctype`, '') "
-        "NOT IN ('Driver', 'Driver Compliance Record')"
+        "NOT IN ('Fleet Driver', 'Driver Compliance Record')"
     )
     private_sources = [
         (
             "`driver_private_file`.`attached_to_doctype` "
-            "IN ('Driver', 'Driver Compliance Record')"
+            "IN ('Fleet Driver', 'Driver Compliance Record')"
         )
     ]
     has_marker = frappe.get_meta("File").has_field(DRIVER_FILE_PRIVACY_FIELD)
@@ -1177,7 +1179,7 @@ def _filter_fleet_attachment_metadata(doctype, name=None):
 def _require_driver_attachment_parent_read(doctype, name, user=None):
     """Require HR for child evidence and Company-scoped read on the parent Driver."""
     user = user or frappe.session.user
-    if doctype == "Driver":
+    if doctype == "Fleet Driver":
         driver_name = name
     elif doctype == "Driver Compliance Record":
         if not _has_hr_file_access(user):
@@ -1190,7 +1192,7 @@ def _require_driver_attachment_parent_read(doctype, name, user=None):
         return
 
     if not driver_name or not frappe.has_permission(
-        "Driver",
+        "Fleet Driver",
         "read",
         doc=driver_name,
         user=user,
@@ -1413,7 +1415,7 @@ def preserve_driver_file_privacy_on_uninstall():
     files = frappe.get_all(
         "File",
         filters={
-            "attached_to_doctype": ["in", ["Driver", "Driver Compliance Record"]],
+            "attached_to_doctype": ["in", ["Fleet Driver", "Driver Compliance Record"]],
         },
         fields=["name", "content_hash"],
     )
@@ -1675,7 +1677,7 @@ def vehicle_meter_reading_has_permission(doc, user=None, ptype=None, debug=False
     if not doc.get("vehicle"):
         return bool(doc.get("__islocal"))
     return frappe.has_permission(
-        "Vehicle",
+        "Fleet Vehicle",
         "read",
         doc=doc.vehicle,
         user=user,
@@ -1688,11 +1690,11 @@ def vehicle_meter_reading_query_conditions(user=None):
     user = user or frappe.session.user
     if user == "Administrator" or "System Manager" in frappe.get_roles(user):
         return None
-    if not frappe.has_permission("Vehicle", "read", user=user):
+    if not frappe.has_permission("Fleet Vehicle", "read", user=user):
         return "1=0"
     try:
         visible_vehicles = frappe.get_list(
-            "Vehicle", fields=["name"], limit_page_length=0, user=user
+            "Fleet Vehicle", fields=["name"], limit_page_length=0, user=user
         )
     except frappe.PermissionError:
         return "1=0"
@@ -1700,7 +1702,7 @@ def vehicle_meter_reading_query_conditions(user=None):
         row.name
         for row in visible_vehicles
         if frappe.has_permission(
-            "Vehicle",
+            "Fleet Vehicle",
             "read",
             doc=row.name,
             user=user,

@@ -4,7 +4,7 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 
-class Vehicle(Document):
+class FleetVehicle(Document):
     """
     Fleet Vehicle — core record for every vehicle in the Algerian
     public works company fleet. Company classification certificates are
@@ -15,11 +15,12 @@ class Vehicle(Document):
     def validate(self):
         self._validate_license_plate()
         self._set_defaults()
+        self._set_company_currency()
         self._update_vehicle_document_statuses()
         self._validate_unique_fleet_number()
         from sotrama.tp.settings import validate_company_access
 
-        validate_company_access(self.company, "Vehicle")
+        validate_company_access(self.company, "Fleet Vehicle")
         self._validate_chassis()
         self._validate_asset_values()
         self._validate_meter_cache()
@@ -28,6 +29,14 @@ class Vehicle(Document):
         self._validate_asset_link()
         self._validate_company_ownership()
         self._validate_safety_hold()
+
+    def _set_company_currency(self):
+        if not self.company:
+            return
+        currency = frappe.db.get_value("Company", self.company, "default_currency")
+        if not currency:
+            frappe.throw(_("The Fleet Vehicle Company must have a default currency."))
+        self.currency = currency
 
     def _update_vehicle_document_statuses(self):
         from sotrama.tp.doctype.vehicle_document.vehicle_document import (
@@ -73,7 +82,7 @@ class Vehicle(Document):
                 reading=value,
                 reading_datetime=self.modified,
                 source_type="Opening Reading",
-                source_doctype="Vehicle",
+                source_doctype="Fleet Vehicle",
                 source_document=self.name,
                 entry_reason=(
                     _("Opening meter reading captured when the Vehicle was submitted.")
@@ -95,7 +104,7 @@ class Vehicle(Document):
         if not self.company or not self.license_plate:
             return
         duplicate = frappe.db.get_value(
-            "Vehicle",
+            "Fleet Vehicle",
             {
                 "company": self.company,
                 "license_plate": self.license_plate,
@@ -219,7 +228,7 @@ class Vehicle(Document):
             self.company = get_tp_setting("default_company")
         if not self.department:
             default_department = get_tp_company_setting(
-                self.company, "default_department", "Vehicle"
+                self.company, "default_department", "Fleet Vehicle"
             )
             department_company = (
                 frappe.db.get_value("Department", default_department, "company")
@@ -235,7 +244,7 @@ class Vehicle(Document):
 
         if self.company and not self.cost_center:
             default_cost_center = get_tp_company_setting(
-                self.company, "default_cost_center", "Vehicle"
+                self.company, "default_cost_center", "Fleet Vehicle"
             )
             if (
                 default_cost_center
@@ -246,7 +255,7 @@ class Vehicle(Document):
 
         if self.company and not self.parts_warehouse:
             default_warehouse = get_tp_company_setting(
-                self.company, "default_parts_warehouse", "Vehicle"
+                self.company, "default_parts_warehouse", "Fleet Vehicle"
             )
             if (
                 default_warehouse
@@ -316,16 +325,16 @@ class Vehicle(Document):
             previous = self.get_doc_before_save()
             from sotrama.tp.validation import validate_linked_document_read_permission
 
-            validate_linked_document_read_permission("Driver", self.primary_driver)
+            validate_linked_document_read_permission("Fleet Driver", self.primary_driver)
             driver_company = frappe.db.get_value(
-                "Driver", self.primary_driver, "company"
+                "Fleet Driver", self.primary_driver, "company"
             )
-            if not frappe.db.exists("Driver", self.primary_driver):
+            if not frappe.db.exists("Fleet Driver", self.primary_driver):
                 frappe.throw(_("Selected Primary Driver does not exist."))
             if driver_company:
                 from sotrama.tp.settings import validate_company_access
 
-                validate_company_access(driver_company, "Driver")
+                validate_company_access(driver_company, "Fleet Driver")
             if driver_company and self.company and driver_company != self.company:
                 frappe.throw(_("Primary Driver must belong to the Vehicle Company."))
 
@@ -414,12 +423,12 @@ class Vehicle(Document):
 
     def _cancel_related_records(self):
         """Take the vehicle out of service and close its document-expiry alerts."""
-        frappe.db.set_value("Vehicle", self.name, "vehicle_status", "Out of Service")
+        frappe.db.set_value("Fleet Vehicle", self.name, "vehicle_status", "Out of Service")
 
         open_todos = frappe.get_all(
             "ToDo",
             filters={
-                "reference_type": "Vehicle",
+                "reference_type": "Fleet Vehicle",
                 "reference_name": self.name,
                 "status": "Open",
             },

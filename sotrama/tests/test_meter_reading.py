@@ -14,7 +14,7 @@ from sotrama.tests.helpers import _delete_test_record, _get_test_company
 class TestVehicleMeterReading(unittest.TestCase):
     def setUp(self):
         self.company = _get_test_company()
-        self.vehicle = frappe.new_doc("Vehicle")
+        self.vehicle = frappe.new_doc("Fleet Vehicle")
         self.vehicle.company = self.company
         self.vehicle.license_plate = f"TEST-METER-{uuid.uuid4().hex[:8]}"
         self.vehicle.vehicle_category = "Truck"
@@ -37,8 +37,8 @@ class TestVehicleMeterReading(unittest.TestCase):
             _delete_test_record("Vehicle Inspection", inspection_name)
         if frappe.db.table_exists("Vehicle Meter Reading"):
             frappe.db.delete("Vehicle Meter Reading", {"vehicle": self.vehicle_name})
-        if frappe.db.exists("Vehicle", self.vehicle_name):
-            _delete_test_record("Vehicle", self.vehicle_name)
+        if frappe.db.exists("Fleet Vehicle", self.vehicle_name):
+            _delete_test_record("Fleet Vehicle", self.vehicle_name)
 
     def _manual_reading(self, meter_type, reading, reading_datetime=None):
         doc = frappe.new_doc("Vehicle Meter Reading")
@@ -80,7 +80,7 @@ class TestVehicleMeterReading(unittest.TestCase):
             "preserve_meter_history_on_source_cancel"
         )
         for doctype in (
-            "Vehicle",
+            "Fleet Vehicle",
             "Operational Task",
             "Maintenance Job Card",
             "Vehicle Inspection",
@@ -120,7 +120,7 @@ class TestVehicleMeterReading(unittest.TestCase):
         )
 
     def test_zero_is_a_valid_opening_reading(self):
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = self.company
         vehicle.license_plate = f"TEST-ZERO-{uuid.uuid4().hex[:8]}"
         vehicle.vehicle_category = "Truck"
@@ -141,14 +141,14 @@ class TestVehicleMeterReading(unittest.TestCase):
             )
         finally:
             frappe.db.delete("Vehicle Meter Reading", {"vehicle": vehicle.name})
-            _delete_test_record("Vehicle", vehicle.name)
+            _delete_test_record("Fleet Vehicle", vehicle.name)
 
     def test_upgrade_snapshot_patch_is_idempotent(self):
         from sotrama.patches.v1_5.initial_meter_readings import execute
 
         frappe.db.delete("Vehicle Meter Reading", {"vehicle": self.vehicle_name})
         vehicle = frappe.db.get_value(
-            "Vehicle",
+            "Fleet Vehicle",
             self.vehicle_name,
             ["company", "current_odometer", "current_engine_hours", "modified"],
             as_dict=True,
@@ -157,7 +157,7 @@ class TestVehicleMeterReading(unittest.TestCase):
         original_get_all = frappe.get_all
 
         def get_all_for_meter_patch(doctype, *args, **kwargs):
-            if doctype == "Vehicle":
+            if doctype == "Fleet Vehicle":
                 return [vehicle]
             return original_get_all(doctype, *args, **kwargs)
 
@@ -213,7 +213,7 @@ class TestVehicleMeterReading(unittest.TestCase):
         reading = self._manual_reading("Odometer", 150, manual_datetime)
 
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle_name, "current_odometer"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_odometer"),
             150,
         )
         reading.reading = 151
@@ -322,7 +322,7 @@ class TestVehicleMeterReading(unittest.TestCase):
         self.assertEqual(correction.reading_datetime, original.reading_datetime)
         self.assertEqual(correction.event_order, original.event_order)
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle_name, "current_odometer"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_odometer"),
             later.reading,
         )
 
@@ -366,7 +366,7 @@ class TestVehicleMeterReading(unittest.TestCase):
             frappe.db.get_value("Vehicle Meter Reading", original_name, "event_order"),
         )
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle_name, "current_odometer"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_odometer"),
             later.reading,
         )
 
@@ -388,12 +388,16 @@ class TestVehicleMeterReading(unittest.TestCase):
             update_modified=False,
         )
 
+        task_start = add_to_date(now_datetime(), hours=-1).replace(microsecond=0)
+
         task = frappe.new_doc("Operational Task")
         task.task_date = today()
         task.vehicle = self.vehicle_name
         task.company = self.company
         task.task_type = "Earthmoving"
         task.status = "Completed"
+        task.service_performed = "Completed the assigned earthmoving work."
+        task.start_date = task_start
         task.end_date = now_datetime().replace(microsecond=0)
         task.end_odometer = 110
         task.end_engine_hours = 510
@@ -413,12 +417,14 @@ class TestVehicleMeterReading(unittest.TestCase):
         self.assertEqual(
             {row.meter_type for row in source_readings}, {"Odometer", "Engine Hours"}
         )
+        self.assertEqual(task.start_odometer, 100)
+        self.assertEqual(task.start_engine_hours, 500)
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle_name, "current_odometer"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_odometer"),
             110,
         )
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle_name, "current_engine_hours"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_engine_hours"),
             510,
         )
 
@@ -449,13 +455,95 @@ class TestVehicleMeterReading(unittest.TestCase):
             )
         )
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle_name, "current_odometer"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_odometer"),
             110,
         )
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle_name, "current_engine_hours"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_engine_hours"),
             510,
         )
+
+    def test_operational_task_requires_completion_before_submission(self):
+        task = frappe.new_doc("Operational Task")
+        task.status = "Planned"
+        with self.assertRaisesRegex(
+            frappe.ValidationError, "Only completed Operational Tasks can be submitted"
+        ):
+            task._validate_ready_for_submission()
+
+        task.status = "In Progress"
+        with self.assertRaises(frappe.ValidationError):
+            task._validate_ready_for_submission()
+
+        task.status = "Completed"
+        task._validate_ready_for_submission()
+
+    def test_operational_task_meter_fields_are_server_managed(self):
+        meta = frappe.get_meta("Operational Task", cached=False)
+        self.assertTrue(meta.get_field("start_odometer").read_only)
+        self.assertTrue(meta.get_field("start_engine_hours").read_only)
+        self.assertIn("doc.status == 'In Progress'", meta.get_field("start_date").mandatory_depends_on)
+        self.assertIn("doc.status == 'Completed'", meta.get_field("end_date").mandatory_depends_on)
+        self.assertIn("doc.start_odometer != null", meta.get_field("end_odometer").mandatory_depends_on)
+        self.assertIn("doc.start_engine_hours != null", meta.get_field("end_engine_hours").mandatory_depends_on)
+
+    def test_operational_task_start_meters_come_from_approved_history(self):
+        from sotrama.tp.doctype.operational_task.operational_task import OperationalTask
+        from sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading import (
+            get_meter_reading_at,
+        )
+
+        start_datetime = add_to_date(now_datetime(), hours=-1).replace(microsecond=0)
+        frappe.db.set_value(
+            "Vehicle Meter Reading",
+            {"vehicle": self.vehicle_name, "source_type": "Opening Reading"},
+            "reading_datetime",
+            add_to_date(start_datetime, days=-1),
+            update_modified=False,
+        )
+
+        task = frappe.new_doc("Operational Task")
+        task.vehicle = self.vehicle_name
+        task.status = "In Progress"
+        task.start_date = start_datetime
+        OperationalTask._populate_start_meter_readings(task)
+
+        self.assertEqual(task.start_odometer, 100)
+        self.assertEqual(task.start_engine_hours, 500)
+        self.assertEqual(
+            get_meter_reading_at(self.vehicle_name, "Odometer", start_datetime).reading,
+            100,
+        )
+
+        task.status = "Completed"
+        task.end_date = add_to_date(start_datetime, hours=1)
+        task.end_odometer = 110
+        task.end_engine_hours = 510
+        OperationalTask._populate_start_meter_readings(task)
+        OperationalTask._validate_completion_readings(task)
+
+        task.end_odometer = 99
+        with self.assertRaisesRegex(frappe.ValidationError, "cannot be less"):
+            OperationalTask._validate_completion_readings(task)
+
+        task.end_odometer = 110
+        task.end_engine_hours = None
+        with self.assertRaisesRegex(frappe.ValidationError, "End Engine Hours is required"):
+            OperationalTask._validate_completion_readings(task)
+
+    def test_tracked_meter_requires_a_baseline_at_or_before_task_start(self):
+        from sotrama.tp.doctype.operational_task.operational_task import OperationalTask
+
+        task = frappe.new_doc("Operational Task")
+        task.vehicle = self.vehicle_name
+        task.status = "In Progress"
+        task.start_date = add_to_date(now_datetime(), days=-1)
+
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            "No approved Odometer reading exists at or before the task start",
+        ):
+            OperationalTask._populate_start_meter_readings(task)
 
     def test_maintenance_job_card_records_both_meters_and_keeps_them_after_cancel(self):
         job_card = frappe.new_doc("Maintenance Job Card")
@@ -464,10 +552,21 @@ class TestVehicleMeterReading(unittest.TestCase):
         job_card.vehicle = self.vehicle_name
         job_card.job_nature = "Repair"
         job_card.status = "Completed"
+        job_card.functional_test_result = "Satisfactory"
         job_card.odometer_after = 120
         job_card.engine_hours_after = 520
         job_card.insert(ignore_permissions=True)
         self.created_job_cards.append(job_card.name)
+        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
+            approve_return_to_service,
+        )
+
+        with patch(
+            "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.has_role",
+            return_value=True,
+        ):
+            approve_return_to_service(job_card.name)
+        job_card.reload()
         job_card.flags.ignore_permissions = True
         job_card.submit()
 
@@ -487,11 +586,11 @@ class TestVehicleMeterReading(unittest.TestCase):
 
         job_card.cancel()
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle_name, "current_odometer"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_odometer"),
             120,
         )
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle_name, "current_engine_hours"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_engine_hours"),
             520,
         )
         self.assertEqual(
@@ -541,7 +640,7 @@ class TestVehicleMeterReading(unittest.TestCase):
         self.assertLessEqual(reading.reading_datetime, finished_at)
         self.assertEqual(reading_count, 1)
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle_name, "current_odometer"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_odometer"),
             130,
         )
 
@@ -583,7 +682,7 @@ class TestVehicleMeterReading(unittest.TestCase):
         inspection.cancel()
         self.assertTrue(frappe.db.exists("Vehicle Meter Reading", reading.name))
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle_name, "current_odometer"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_odometer"),
             130,
         )
 

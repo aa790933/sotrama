@@ -81,7 +81,7 @@ class VehicleInspection(Document):
         if vehicle_company:
             from sotrama.tp.settings import validate_company_access
 
-            validate_company_access(vehicle_company, "Vehicle")
+            validate_company_access(vehicle_company, "Fleet Vehicle")
         if self.company and vehicle_company and self.company != vehicle_company:
             frappe.throw(_("Inspection Company must match the Vehicle Company."))
         self.company = vehicle_company or self.company
@@ -90,16 +90,16 @@ class VehicleInspection(Document):
         validate_company_access(self.company, "Vehicle Inspection")
 
         if self.driver:
-            validate_linked_document_read_permission("Driver", self.driver)
+            validate_linked_document_read_permission("Fleet Driver", self.driver)
             driver = frappe.db.get_value(
-                "Driver", self.driver, ["company", "status"], as_dict=True
+                "Fleet Driver", self.driver, ["company", "status"], as_dict=True
             )
             if not driver:
                 frappe.throw(_("The Inspection Driver does not exist."))
             if driver.company:
                 from sotrama.tp.settings import validate_company_access
 
-                validate_company_access(driver.company, "Driver")
+                validate_company_access(driver.company, "Fleet Driver")
             if driver.company and self.company and driver.company != self.company:
                 frappe.throw(_("Inspection Driver must belong to the Vehicle Company."))
             if self.inspection_type != "Post-Incident" and driver.status != "Active":
@@ -304,7 +304,7 @@ class VehicleInspection(Document):
         ):
             previous.db_set("critical_defect_cleared_by", None)
             frappe.db.set_value(
-                "Vehicle", self.vehicle, "vehicle_status", "Out of Service"
+                "Fleet Vehicle", self.vehicle, "vehicle_status", "Out of Service"
             )
             return True
         return False
@@ -457,7 +457,7 @@ class VehicleInspection(Document):
         """If critical defects found, mark vehicle Out of Service."""
         if self.has_critical_defect and self.vehicle:
             frappe.db.set_value(
-                "Vehicle", self.vehicle, "vehicle_status", "Out of Service"
+                "Fleet Vehicle", self.vehicle, "vehicle_status", "Out of Service"
             )
 
     def _restore_vehicle_status(self):

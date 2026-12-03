@@ -1,6 +1,6 @@
 {
  "doctype": "DocType",
- "name": "Maintenance Schedule",
+ "name": "Fleet Maintenance Plan",
  "module": "TP",
  "fields": [
   {
@@ -14,10 +14,10 @@
    "label": "Schedule Configuration"
   },
   {
-   "label": "Vehicle",
+   "label": "Fleet Vehicle",
    "fieldname": "vehicle",
    "fieldtype": "Link",
-   "options": "Vehicle",
+   "options": "Fleet Vehicle",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "reqd": 1
@@ -153,7 +153,7 @@
    "label": "Next Schedule",
    "fieldname": "next_schedule",
    "fieldtype": "Link",
-   "options": "Maintenance Schedule",
+   "options": "Fleet Maintenance Plan",
    "hidden": 1,
    "read_only": 1,
    "no_copy": 1,
@@ -177,7 +177,7 @@
  "is_submittable": 1,
  "track_changes": 1,
  "naming_rule": "Expression",
- "autoname": "SCH-.YYYY.-.####",
+ "autoname": "FMP-.YYYY.-.####",
  "permissions": [
   {
    "role": "System Manager",
@@ -228,5 +228,5 @@
   }
  ],
  "icon": "calendar-clock",
- "description": "Maintenance Schedule records for Sotrama public-works fleet operations."
+ "description": "Fleet Maintenance Plan records for construction and public-works fleet operations."
 }

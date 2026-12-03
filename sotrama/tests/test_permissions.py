@@ -127,7 +127,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
                 )
 
         fleet_share = frappe._dict(
-            share_doctype="Vehicle",
+            share_doctype="Fleet Vehicle",
             share_name="VEH-001",
             user="recipient@example.invalid",
             everyone=0,
@@ -140,7 +140,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
         ):
             prevent_unsafe_fleet_docsharing(fleet_share)
 
-        target = frappe._dict(doctype="Vehicle", name="VEH-001")
+        target = frappe._dict(doctype="Fleet Vehicle", name="VEH-001")
         with (
             patch.dict(frappe.session, {"user": "system@example.invalid"}),
             patch("frappe.get_roles", return_value=["System Manager"]),
@@ -149,7 +149,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
         ):
             prevent_unsafe_fleet_docsharing(fleet_share)
         has_permission.assert_called_once_with(
-            "Vehicle",
+            "Fleet Vehicle",
             "read",
             doc=target,
             user="recipient@example.invalid",
@@ -161,7 +161,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
             patch("frappe.get_roles", return_value=["System Manager"]),
             patch(
                 "frappe.get_doc",
-                return_value=frappe._dict(doctype="Vehicle", name="VEH-001"),
+                return_value=frappe._dict(doctype="Fleet Vehicle", name="VEH-001"),
             ),
             patch("frappe.has_permission", return_value=False),
             self.assertRaises(frappe.PermissionError),
@@ -169,7 +169,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
             prevent_unsafe_fleet_docsharing(fleet_share)
 
         everyone_share = frappe._dict(
-            share_doctype="Vehicle",
+            share_doctype="Fleet Vehicle",
             share_name="VEH-001",
             user=None,
             everyone=1,
@@ -188,7 +188,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
         ):
             prevent_unsafe_fleet_docsharing(
                 frappe._dict(
-                    share_doctype="Vehicle", read=0, write=0, submit=0, share=0
+                    share_doctype="Fleet Vehicle", read=0, write=0, submit=0, share=0
                 )
             )
 
@@ -232,7 +232,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
             frappe._dict(
                 name="safe-share",
                 owner="system@example.invalid",
-                share_doctype="Vehicle",
+                share_doctype="Fleet Vehicle",
                 share_name="VEH-001",
                 user="allowed@example.invalid",
                 everyone=0,
@@ -244,7 +244,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
             frappe._dict(
                 name="unsafe-share",
                 owner="fleet@example.invalid",
-                share_doctype="Vehicle",
+                share_doctype="Fleet Vehicle",
                 share_name="VEH-002",
                 user="denied@example.invalid",
                 everyone=0,
@@ -256,7 +256,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
             frappe._dict(
                 name="everyone-share",
                 owner="system@example.invalid",
-                share_doctype="Vehicle",
+                share_doctype="Fleet Vehicle",
                 share_name="VEH-003",
                 user=None,
                 everyone=1,
@@ -268,7 +268,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
             frappe._dict(
                 name="unauthorized-share",
                 owner="system@example.invalid",
-                share_doctype="Vehicle",
+                share_doctype="Fleet Vehicle",
                 share_name="VEH-004",
                 user="restricted@example.invalid",
                 everyone=0,
@@ -396,7 +396,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
     def test_fleet_docshare_cannot_override_company_user_permissions(self):
         from sotrama.permissions import enforce_fleet_company_user_permissions
 
-        vehicle = frappe._dict(doctype="Vehicle", name="VEH-001", company="COMPANY-B")
+        vehicle = frappe._dict(doctype="Fleet Vehicle", name="VEH-001", company="COMPANY-B")
         with (
             patch("frappe.get_roles", return_value=["Fleet Manager"]),
             patch(
@@ -409,7 +409,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
                 vehicle, user="fleet@example.invalid", ptype="read"
             )
         validate_company.assert_called_once_with(
-            "COMPANY-B", "Vehicle", user="fleet@example.invalid"
+            "COMPANY-B", "Fleet Vehicle", user="fleet@example.invalid"
         )
 
         with (
@@ -467,9 +467,9 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
 
         with patch("sotrama.permissions.remove_unsafe_fleet_docshares") as cleanup:
             remove_unsafe_fleet_docshares_for_document(
-                frappe._dict(doctype="Vehicle", name="VEH-001")
+                frappe._dict(doctype="Fleet Vehicle", name="VEH-001")
             )
-            cleanup.assert_called_once_with(doctype="Vehicle", name="VEH-001")
+            cleanup.assert_called_once_with(doctype="Fleet Vehicle", name="VEH-001")
 
     def test_deleted_fleet_record_cannot_leave_a_stale_docshare(self):
         from sotrama.permissions import remove_unsafe_fleet_docshares
@@ -477,7 +477,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
         share = frappe._dict(
             name="SHARE-STALE",
             owner="system@example.invalid",
-            share_doctype="Vehicle",
+            share_doctype="Fleet Vehicle",
             share_name="VEH-DELETED",
             user="fleet@example.invalid",
             everyone=0,
@@ -492,7 +492,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
             patch("frappe.get_doc", side_effect=frappe.DoesNotExistError),
             patch("frappe.db.delete") as delete,
         ):
-            remove_unsafe_fleet_docshares(doctype="Vehicle", name="VEH-DELETED")
+            remove_unsafe_fleet_docshares(doctype="Fleet Vehicle", name="VEH-DELETED")
         delete.assert_called_once_with("DocShare", {"name": "SHARE-STALE"})
 
     def test_role_demotion_removes_shares_owned_by_former_system_manager(self):
@@ -501,7 +501,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
         share = frappe._dict(
             name="SHARE-OWNED",
             owner="former-manager@example.invalid",
-            share_doctype="Vehicle",
+            share_doctype="Fleet Vehicle",
             share_name="VEH-001",
             user="recipient@example.invalid",
             everyone=0,
@@ -534,7 +534,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
         share = frappe._dict(
             name="SHARE-RECEIVED",
             owner="system@example.invalid",
-            share_doctype="Vehicle",
+            share_doctype="Fleet Vehicle",
             share_name="VEH-001",
             user="former-manager@example.invalid",
             everyone=0,
@@ -593,7 +593,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
         from sotrama.permissions import prevent_unsafe_fleet_docsharing
 
         share = frappe._dict(
-            share_doctype="Vehicle",
+            share_doctype="Fleet Vehicle",
             share_name="VEH-001",
             user="recipient@example.invalid",
             everyone=0,
@@ -624,14 +624,14 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
             patch("frappe.has_permission", side_effect=frappe.PermissionError) as check,
             self.assertRaises(frappe.PermissionError),
         ):
-            validate_linked_document_read_permission("Vehicle", "VEH-COMPANY-B")
+            validate_linked_document_read_permission("Fleet Vehicle", "VEH-COMPANY-B")
 
         check.assert_called_once_with(
-            "Vehicle", "read", doc="VEH-COMPANY-B", throw=True
+            "Fleet Vehicle", "read", doc="VEH-COMPANY-B", throw=True
         )
 
         with patch("frappe.has_permission", return_value=True) as check:
-            validate_linked_document_read_permission("Vehicle", None)
+            validate_linked_document_read_permission("Fleet Vehicle", None)
         check.assert_not_called()
 
     def test_active_driver_projection_checks_employee_company_scope(self):
@@ -660,7 +660,7 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
         ):
             validate_active_driver("DRV-001", "COMPANY-A")
 
-        validate_company.assert_any_call("COMPANY-A", "Driver")
+        validate_company.assert_any_call("COMPANY-A", "Fleet Driver")
         validate_company.assert_any_call("COMPANY-A", "Employee")
         self.assertEqual(
             get_value.call_args_list[1].args[:2],
@@ -868,7 +868,7 @@ class TestFleetSystemManagedFields(unittest.TestCase):
     """Protect controller-owned values from direct document/API writes."""
 
     def test_driver_incident_count_cannot_be_set_or_changed_by_users(self):
-        driver = frappe.new_doc("Driver")
+        driver = frappe.new_doc("Fleet Driver")
         driver.total_incidents = 3
         with self.assertRaises(frappe.ValidationError):
             driver._validate_system_managed_fields()
@@ -920,7 +920,7 @@ class TestFleetSystemManagedFields(unittest.TestCase):
             inspection._validate_system_managed_fields()
 
     def test_maintenance_schedule_cannot_forge_next_schedule_or_start_paused(self):
-        schedule = frappe.new_doc("Maintenance Schedule")
+        schedule = frappe.new_doc("Fleet Maintenance Plan")
         schedule.next_schedule = "SCH-FORGED"
         with self.assertRaises(frappe.ValidationError):
             schedule._validate_system_managed_fields()
@@ -940,7 +940,7 @@ class TestFleetSystemManagedFields(unittest.TestCase):
         schedule.flags.from_schedule_generation = True
         with self.assertRaises(frappe.ValidationError):
             schedule._validate_system_managed_fields()
-        with patch.dict(frappe.flags, {"in_maintenance_schedule_generation": True}):
+        with patch.dict(frappe.flags, {"in_fleet_maintenance_plan_generation": True}):
             schedule._validate_system_managed_fields()
 
     def test_maintenance_job_card_cannot_forge_stock_or_schedule_links(self):
@@ -1025,7 +1025,7 @@ class TestFleetSystemManagedFields(unittest.TestCase):
             job_card._validate_system_managed_fields()
 
     def test_vehicle_revalidates_primary_driver_on_every_draft_save_and_submit(self):
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = "SOTRAMA-TEST-COMPANY"
         vehicle.primary_driver = "DRV-TEST-001"
         previous = frappe._dict(
@@ -1114,7 +1114,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
                 return_value={
                     "Company": [
                         {"doc": "SOTRAMA", "applicable_for": "Company Classification"},
-                        {"doc": "SOTRAMA-QUARRY", "applicable_for": "Vehicle"},
+                        {"doc": "SOTRAMA-QUARRY", "applicable_for": "Fleet Vehicle"},
                     ]
                 },
             ),
@@ -1137,7 +1137,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
         get_allowed.assert_called_once_with(
             [
                 {"doc": "SOTRAMA", "applicable_for": "Company Classification"},
-                {"doc": "SOTRAMA-QUARRY", "applicable_for": "Vehicle"},
+                {"doc": "SOTRAMA-QUARRY", "applicable_for": "Fleet Vehicle"},
             ],
             "Company Classification",
         )
@@ -1171,16 +1171,16 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
         )
 
         company_permissions = [
-            {"doc": "SOTRAMA", "applicable_for": "Vehicle"},
-            {"doc": "SOTRAMA-QUARRY", "applicable_for": "Driver"},
+            {"doc": "SOTRAMA", "applicable_for": "Fleet Vehicle"},
+            {"doc": "SOTRAMA-QUARRY", "applicable_for": "Fleet Driver"},
         ]
         for doctype, query in (
-            ("Vehicle", search_vehicle_companies),
-            ("Driver", search_driver_companies),
+            ("Fleet Vehicle", search_vehicle_companies),
+            ("Fleet Driver", search_driver_companies),
         ):
             with self.subTest(doctype=doctype):
                 expected_company = (
-                    "SOTRAMA" if doctype == "Vehicle" else "SOTRAMA-QUARRY"
+                    "SOTRAMA" if doctype == "Fleet Vehicle" else "SOTRAMA-QUARRY"
                 )
                 with (
                     patch(
@@ -1193,7 +1193,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
                     patch(
                         "frappe.permissions.get_allowed_docs_for_doctype",
                         return_value=[
-                            "SOTRAMA" if doctype == "Vehicle" else "SOTRAMA-QUARRY"
+                            "SOTRAMA" if doctype == "Fleet Vehicle" else "SOTRAMA-QUARRY"
                         ],
                     ) as get_allowed,
                     patch(
@@ -1215,12 +1215,12 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
     ):
         package_path = _sotrama_package_path()
         vehicle = json.loads(
-            (package_path / "tp" / "doctype" / "vehicle" / "vehicle.json").read_text(
+            (package_path / "tp" / "doctype" / "fleet_vehicle" / "fleet_vehicle.json").read_text(
                 encoding="utf-8"
             )
         )
         driver = json.loads(
-            (package_path / "tp" / "doctype" / "driver" / "driver.json").read_text(
+            (package_path / "tp" / "doctype" / "fleet_driver" / "fleet_driver.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -1263,11 +1263,12 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
 
     def test_workshop_permissions_follow_least_privilege(self):
         for doctype in (
-            "Vehicle",
-            "Driver",
+            "Fleet Vehicle",
+            "Fleet Driver",
             "Vehicle Meter Reading",
             "Operational Task",
-            "Maintenance Schedule",
+            "Fleet Maintenance Plan",
+            "Fleet Logistics Plan",
             "Maintenance Job Type",
             "Vehicle Make",
             "Vehicle Model",
@@ -1305,7 +1306,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
             self.assertFalse(workshop.cancel, f"Workshop must not cancel {doctype}")
 
     def test_sensitive_fleet_fields_have_explicit_permission_levels(self):
-        vehicle_meta = frappe.get_meta("Vehicle", cached=False)
+        vehicle_meta = frappe.get_meta("Fleet Vehicle", cached=False)
         for fieldname in (
             "acquisition_date",
             "acquisition_value",
@@ -1317,7 +1318,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
         ):
             self.assertEqual(vehicle_meta.get_field(fieldname).permlevel, 1)
 
-        driver_meta = frappe.get_meta("Driver", cached=False)
+        driver_meta = frappe.get_meta("Fleet Driver", cached=False)
         self.assertEqual(driver_meta.get_field("employee").permlevel, 3)
         self.assertFalse(driver_meta.get_field("employee").in_list_view)
         for fieldname in ("phone", "email"):
@@ -1430,10 +1431,10 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
         )
 
     def test_submitted_vehicle_and_driver_company_ownership_is_immutable(self):
-        from sotrama.tp.doctype.driver.driver import Driver
-        from sotrama.tp.doctype.vehicle.vehicle import Vehicle
+        from sotrama.tp.doctype.fleet_driver.fleet_driver import FleetDriver as Driver
+        from sotrama.tp.doctype.fleet_vehicle.fleet_vehicle import FleetVehicle as Vehicle
 
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = "COMPANY-B"
         with (
             patch.object(
@@ -1445,7 +1446,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
         ):
             Vehicle._validate_company_ownership(vehicle)
 
-        driver = frappe.new_doc("Driver")
+        driver = frappe.new_doc("Fleet Driver")
         driver.company = "COMPANY-B"
         with (
             patch.object(
@@ -1467,12 +1468,12 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
         from sotrama.tp.doctype.breakdown_incident.breakdown_incident import (
             BreakdownIncident,
         )
-        from sotrama.tp.doctype.driver.driver import Driver
-        from sotrama.tp.doctype.maintenance_schedule.maintenance_schedule import (
-            MaintenanceSchedule,
+        from sotrama.tp.doctype.fleet_driver.fleet_driver import FleetDriver as Driver
+        from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
+            FleetMaintenancePlan,
         )
 
-        driver = frappe.new_doc("Driver")
+        driver = frappe.new_doc("Fleet Driver")
         driver.status = "Active"
         with (
             patch.object(
@@ -1496,7 +1497,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
         ):
             BreakdownIncident._validate_status_transition(incident)
 
-        schedule = frappe.new_doc("Maintenance Schedule")
+        schedule = frappe.new_doc("Fleet Maintenance Plan")
         schedule.status = "Active"
         with (
             patch.object(
@@ -1506,7 +1507,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
             ),
             self.assertRaises(frappe.ValidationError),
         ):
-            MaintenanceSchedule._validate_status_transition(schedule)
+            FleetMaintenancePlan._validate_status_transition(schedule)
 
     def test_submitted_fleet_records_are_preserved_for_audit(self):
         from sotrama.tp.validation import prevent_submitted_fleet_record_deletion
@@ -1595,8 +1596,8 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
 
         hr_context = frappe._dict(
             allowed_workspaces=["Sotrama"],
-            can_read=["Driver", "TP Settings"],
-            restricted_doctypes=["Driver", "TP Settings"],
+            can_read=["Fleet Driver", "TP Settings"],
+            restricted_doctypes=["Fleet Driver", "TP Settings"],
             allowed_pages={},
             restricted_pages=[],
             allowed_reports={},
@@ -1606,12 +1607,12 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
             patch.dict(frappe.session, {"user": "hr@example.invalid"}),
             patch(
                 "frappe.has_permission",
-                side_effect=lambda doctype: doctype in {"Driver", "TP Settings"},
+                side_effect=lambda doctype: doctype in {"Fleet Driver", "TP Settings"},
             ),
         ):
-            self.assertTrue(is_item_allowed("Driver", "DocType", hr_context))
+            self.assertTrue(is_item_allowed("Fleet Driver", "DocType", hr_context))
             self.assertTrue(is_item_allowed("TP Settings", "DocType", hr_context))
-            self.assertFalse(is_item_allowed("Vehicle", "DocType", hr_context))
+            self.assertFalse(is_item_allowed("Fleet Vehicle", "DocType", hr_context))
             self.assertFalse(is_item_allowed("Sotrama Fleet", "Workspace", hr_context))
             self.assertFalse(
                 is_item_allowed("Algerian Localization", "Workspace", hr_context)
@@ -1630,7 +1631,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
             patch.dict(frappe.session, {"user": "accounts@example.invalid"}),
             patch("frappe.has_permission", return_value=False),
         ):
-            self.assertFalse(is_item_allowed("Driver", "DocType", accounts_context))
+            self.assertFalse(is_item_allowed("Fleet Driver", "DocType", accounts_context))
             self.assertFalse(
                 is_item_allowed("TP Settings", "DocType", accounts_context)
             )
@@ -1666,7 +1667,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
             result = settings.get_tp_company_defaults("SOTRAMA")
         self.assertEqual(result["default_parts_warehouse"], "default_parts_warehouse")
         self.assertEqual(validate_company.call_count, 4)
-        validate_company.assert_any_call("SOTRAMA", "Vehicle")
+        validate_company.assert_any_call("SOTRAMA", "Fleet Vehicle")
 
     def test_primary_company_api_enforces_the_requested_company_scope(self):
         from sotrama.tp import settings
@@ -1680,8 +1681,8 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
             ) as validate_company,
             self.assertRaises(frappe.PermissionError),
         ):
-            settings.get_tp_default_company("Vehicle")
-        validate_company.assert_called_once_with("OTHER-COMPANY", "Vehicle")
+            settings.get_tp_default_company("Fleet Vehicle")
+        validate_company.assert_called_once_with("OTHER-COMPANY", "Fleet Vehicle")
 
     def test_primary_company_api_returns_only_for_supported_create_contexts(self):
         from sotrama.tp import settings
@@ -1691,16 +1692,16 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
             patch.object(settings, "get_tp_setting", return_value="COMPANY-A"),
             patch("sotrama.tp.settings.validate_company_access") as validate_company,
         ):
-            self.assertEqual(settings.get_tp_default_company("Vehicle"), "COMPANY-A")
-        validate_company.assert_called_once_with("COMPANY-A", "Vehicle")
+            self.assertEqual(settings.get_tp_default_company("Fleet Vehicle"), "COMPANY-A")
+        validate_company.assert_called_once_with("COMPANY-A", "Fleet Vehicle")
 
         with (
             patch.object(settings.frappe, "has_permission"),
             patch.object(settings, "get_tp_setting", return_value="COMPANY-A"),
             patch("sotrama.tp.settings.validate_company_access") as validate_company,
         ):
-            self.assertEqual(settings.get_tp_default_company("Driver"), "COMPANY-A")
-        validate_company.assert_called_once_with("COMPANY-A", "Driver")
+            self.assertEqual(settings.get_tp_default_company("Fleet Driver"), "COMPANY-A")
+        validate_company.assert_called_once_with("COMPANY-A", "Fleet Driver")
 
         with self.assertRaises(frappe.PermissionError):
             settings.get_tp_default_company("TP Settings")
@@ -1848,7 +1849,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
                 "frappe.permissions.get_user_permissions",
                 return_value={
                     "Company": [
-                        frappe._dict(doc="ALLOWED-COMPANY", applicable_for="Vehicle")
+                        frappe._dict(doc="ALLOWED-COMPANY", applicable_for="Fleet Vehicle")
                     ]
                 },
             ),
@@ -1860,13 +1861,13 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
             ),
             self.assertRaises(frappe.PermissionError),
         ):
-            validate_company_access("OTHER-COMPANY", "Vehicle")
+            validate_company_access("OTHER-COMPANY", "Fleet Vehicle")
 
     def test_company_user_permission_applicable_for_scope_matches_frappe(self):
         from sotrama.tp.settings import validate_company_access
 
         scoped_permission = frappe._dict(
-            doc="VEHICLE-COMPANY", applicable_for="Vehicle"
+            doc="VEHICLE-COMPANY", applicable_for="Fleet Vehicle"
         )
         with (
             patch("sotrama.tp.settings.frappe.db.exists", return_value=True),
@@ -1875,7 +1876,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
                 return_value={"Company": [scoped_permission]},
             ),
         ):
-            validate_company_access("OTHER-COMPANY", "Driver")
+            validate_company_access("OTHER-COMPANY", "Fleet Driver")
 
         with (
             patch("sotrama.tp.settings.frappe.db.exists", return_value=True),
@@ -1885,17 +1886,18 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
             ),
             self.assertRaises(frappe.PermissionError),
         ):
-            validate_company_access("OTHER-COMPANY", "Vehicle")
+            validate_company_access("OTHER-COMPANY", "Fleet Vehicle")
 
     def test_company_link_is_required_on_all_company_scoped_fleet_records(self):
         for doctype in (
-            "Vehicle",
-            "Driver",
+            "Fleet Vehicle",
+            "Fleet Driver",
             "Operational Task",
             "Maintenance Job Card",
             "Vehicle Inspection",
             "Breakdown Incident",
-            "Maintenance Schedule",
+            "Fleet Maintenance Plan",
+            "Fleet Logistics Plan",
             "Vehicle Meter Reading",
             "Company Classification",
         ):
@@ -1924,7 +1926,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
                 )
             )
         has_permission.assert_called_once_with(
-            "Vehicle",
+            "Fleet Vehicle",
             "read",
             doc="VEH-001",
             user="fleet@example.invalid",
@@ -2034,11 +2036,11 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         ):
             with self.assertRaises(frappe.PermissionError):
                 get_list_with_tp_settings_permissions(
-                    "Vehicle Document", parent="Vehicle"
+                    "Vehicle Document", parent="Fleet Vehicle"
                 )
             with self.assertRaises(frappe.PermissionError):
                 get_value_with_tp_settings_field_permissions(
-                    "Vehicle Document", "attachment", parent="Vehicle"
+                    "Vehicle Document", "attachment", parent="Fleet Vehicle"
                 )
             with self.assertRaises(frappe.PermissionError):
                 validate_link_and_fetch_without_tp_settings_singleton(
@@ -2152,7 +2154,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         # No previous attachment (new file); current doc has fleet metadata.
         attached_file = frappe._dict(
             name="FILE-ATTACHED",
-            attached_to_doctype="Vehicle",
+            attached_to_doctype="Fleet Vehicle",
             attached_to_name="VEH-001",
             get_doc_before_save=lambda: None,
         )
@@ -2185,10 +2187,10 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         # triggers cleanup even though current doc is also fleet-scoped.
         moved_file = frappe._dict(
             name="FILE-MOVED",
-            attached_to_doctype="Vehicle",
+            attached_to_doctype="Fleet Vehicle",
             attached_to_name="VEH-002",
             get_doc_before_save=lambda: frappe._dict(
-                attached_to_doctype="Vehicle",
+                attached_to_doctype="Fleet Vehicle",
                 attached_to_name="VEH-001",
             ),
         )
@@ -2281,7 +2283,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         from sotrama.permissions import secure_company_scoped_fleet_attachment
 
         remote_file = frappe._dict(
-            attached_to_doctype="Vehicle",
+            attached_to_doctype="Fleet Vehicle",
             attached_to_name="VEH-001",
             file_url="https://files.example.invalid/vehicle.pdf",
             is_private=0,
@@ -2293,7 +2295,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         # attached to a specific company-scoped record, so this hook does not
         # apply the remote-URL rejection.
         partial_file = frappe._dict(
-            attached_to_doctype="Vehicle",
+            attached_to_doctype="Fleet Vehicle",
             file_url="https://files.example.invalid/vehicle.pdf",
             is_private=0,
         )
@@ -2309,7 +2311,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         # A local private file attached to a company-scoped Fleet record is
         # accepted (not rejected): it has no remote URL to block.
         local_private_file = frappe._dict(
-            attached_to_doctype="Vehicle",
+            attached_to_doctype="Fleet Vehicle",
             attached_to_name="VEH-001",
             file_url="/private/files/fleet.pdf",
             is_private=1,
@@ -2411,12 +2413,12 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
             def handle_is_private_changed(self):
                 self.file_url = self.file_url.replace("/files/", "/private/files/")
 
-        fleet_file = TestFile("Vehicle")
+        fleet_file = TestFile("Fleet Vehicle")
         self.assertEqual(fleet_file.before_insert(), "stored")
         self.assertEqual(fleet_file.private_when_stored, 1)
         self.assertEqual(getattr(fleet_file, FLEET_FILE_PRIVACY_FIELD), 1)
 
-        copied_fleet_file = TestFile("Vehicle", copy_existing=True)
+        copied_fleet_file = TestFile("Fleet Vehicle", copy_existing=True)
         copied_fleet_file.before_insert()
         self.assertEqual(copied_fleet_file.file_url, "/private/files/copied.pdf")
 
@@ -2557,7 +2559,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         from sotrama.permissions import file_has_permission
 
         file_doc = frappe._dict(
-            attached_to_doctype="Vehicle",
+            attached_to_doctype="Fleet Vehicle",
             attached_to_name="VEH-001",
             owner="fleet@example.invalid",
             is_private=1,
@@ -2575,7 +2577,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
                 )
             )
         has_permission.assert_called_once_with(
-            "Vehicle",
+            "Fleet Vehicle",
             "read",
             doc="VEH-001",
             user="fleet@example.invalid",
@@ -2607,7 +2609,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
             attached_to_name="VD-001",
             sotrama_private_fleet_attachment=1,
         )
-        parent = frappe._dict(parenttype="Vehicle", parent="VEH-001")
+        parent = frappe._dict(parenttype="Fleet Vehicle", parent="VEH-001")
         with (
             patch(
                 "sotrama.permissions.is_driver_private_attachment", return_value=False
@@ -2628,7 +2630,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
             user="fleet@example.invalid",
         )
         has_permission.assert_any_call(
-            "Vehicle",
+            "Fleet Vehicle",
             "read",
             doc="VEH-001",
             user="fleet@example.invalid",
@@ -2644,7 +2646,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         meta.has_field.return_value = True
         vehicle_file = frappe._dict(
             name="VEH-FILE-001",
-            attached_to_doctype="Vehicle",
+            attached_to_doctype="Fleet Vehicle",
             attached_to_name="VEH-001",
             content_hash="driver-hash",
             is_new=lambda: False,
@@ -2664,7 +2666,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
 
         driver_file = frappe._dict(
             name="DRV-FILE-001",
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-001",
             content_hash="fleet-hash",
             is_new=lambda: False,
@@ -2676,7 +2678,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
                 "frappe.db.exists",
                 side_effect=lambda doctype, filters: (
                     filters.get("attached_to_doctype", [None, []])[1]
-                    and "Vehicle" in filters["attached_to_doctype"][1]
+                    and "Fleet Vehicle" in filters["attached_to_doctype"][1]
                 ),
             ),
             self.assertRaises(frappe.PermissionError),
@@ -2719,16 +2721,16 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
             return {
                 "File": file_meta,
                 "Vehicle Document": child_meta,
-                "Vehicle": vehicle_meta,
+                "Fleet Vehicle": vehicle_meta,
             }[doctype]
 
         def get_value(doctype, name, fields, as_dict=False):
             if doctype == "Vehicle Document":
                 return frappe._dict(
-                    parenttype="Vehicle",
+                    parenttype="Fleet Vehicle",
                     parent="VEH-A" if name == "VD-A" else "VEH-B",
                 )
-            if doctype == "Vehicle":
+            if doctype == "Fleet Vehicle":
                 return "COMP-A" if name == "VEH-A" else "COMP-B"
             raise AssertionError(f"Unexpected lookup: {doctype} {name}")
 
@@ -2753,7 +2755,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
             patch(
                 "frappe.db.get_value",
                 side_effect=lambda doctype, name, fields, as_dict=False: (
-                    frappe._dict(parenttype="Vehicle", parent="VEH-A")
+                    frappe._dict(parenttype="Fleet Vehicle", parent="VEH-A")
                     if doctype == "Vehicle Document"
                     else "COMP-A"
                 ),
@@ -2768,7 +2770,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
             patch(
                 "frappe.db.get_value",
                 side_effect=lambda doctype, name, fields, as_dict=False: (
-                    frappe._dict(parenttype="Vehicle", parent="VEH-A")
+                    frappe._dict(parenttype="Fleet Vehicle", parent="VEH-A")
                     if doctype == "Vehicle Document"
                     else "COMP-A"
                 ),
@@ -2794,7 +2796,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
             patch(
                 "frappe.db.get_value",
                 side_effect=lambda doctype, name, fields, as_dict=False: (
-                    frappe._dict(parenttype="Vehicle", parent="VEH-A")
+                    frappe._dict(parenttype="Fleet Vehicle", parent="VEH-A")
                     if doctype == "Vehicle Document"
                     else "COMP-A"
                 ),
@@ -2821,7 +2823,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
             patch(
                 "frappe.db.get_value",
                 side_effect=lambda doctype, name, fields, as_dict=False: (
-                    frappe._dict(parenttype="Vehicle", parent="VEH-A")
+                    frappe._dict(parenttype="Fleet Vehicle", parent="VEH-A")
                     if doctype == "Vehicle Document"
                     else "COMP-A"
                 ),
@@ -2842,7 +2844,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
             patch(
                 "frappe.db.get_value",
                 side_effect=lambda doctype, name, fields, as_dict=False: (
-                    frappe._dict(parenttype="Vehicle", parent="VEH-A")
+                    frappe._dict(parenttype="Fleet Vehicle", parent="VEH-A")
                     if doctype == "Vehicle Document"
                     else "COMP-A"
                 ),
@@ -2855,11 +2857,11 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         from sotrama.permissions import secure_company_scoped_fleet_attachment
 
         previous = frappe._dict(
-            attached_to_doctype="Vehicle",
+            attached_to_doctype="Fleet Vehicle",
             attached_to_name="VEH-B",
         )
         file_doc = frappe._dict(
-            attached_to_doctype="Vehicle",
+            attached_to_doctype="Fleet Vehicle",
             attached_to_name="VEH-A",
             file_url="/private/files/fleet.pdf",
             is_private=0,
@@ -2946,7 +2948,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
             sotrama_private_fleet_attachment=1,
         )
         file_doc = frappe._dict(
-            attached_to_doctype="Vehicle",
+            attached_to_doctype="Fleet Vehicle",
             attached_to_name="VEH-NEW",
             file_url="/private/files/detached.pdf",
             is_private=1,
@@ -2978,7 +2980,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
 
         self.assertIn("fleet_private_file", conditions)
         self.assertIn("sotrama_private_fleet_attachment", conditions)
-        self.assertIn("Vehicle", conditions)
+        self.assertIn("Fleet Vehicle", conditions)
         self.assertIn("NOT IN", conditions)
         self.assertIn(
             "COALESCE(`tabFile`.`sotrama_private_fleet_attachment`, 0) = 0",
@@ -3004,7 +3006,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
                 return_value={"FILE-DUPLICATE"},
             ),
         ):
-            _filter_fleet_attachment_metadata("Vehicle", "VEH-001")
+            _filter_fleet_attachment_metadata("Fleet Vehicle", "VEH-001")
 
         self.assertEqual(
             [attachment.name for attachment in docinfo.attachments],

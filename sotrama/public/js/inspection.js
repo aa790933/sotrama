@@ -158,7 +158,7 @@ frappe.ui.form.on('Vehicle Inspection', {
     vehicle(frm) {
         if (!frm.doc.vehicle) return;
         const vehicle = frm.doc.vehicle;
-        return frappe.db.get_value('Vehicle', vehicle, [
+        return frappe.db.get_value('Fleet Vehicle', vehicle, [
             'company', 'primary_driver', 'current_odometer',
         ]).then(({ message }) => {
             if (!message || frm.doc.vehicle !== vehicle) return;

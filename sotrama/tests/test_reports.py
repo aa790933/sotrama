@@ -37,9 +37,9 @@ class TestFleetReports(unittest.TestCase):
         ):
             result = search_fleet_report_companies("Company", "SOT", "name", 0, 20)
 
-        has_permission.assert_called_once_with("Vehicle", "read", throw=True)
+        has_permission.assert_called_once_with("Fleet Vehicle", "read", throw=True)
         get_list.assert_called_once_with(
-            "Vehicle",
+            "Fleet Vehicle",
             fields=["company"],
             filters=[
                 ["docstatus", "=", 1],
@@ -64,11 +64,11 @@ class TestFleetReports(unittest.TestCase):
 
     def test_fleet_reports_have_reference_doctypes(self):
         self.assertEqual(
-            frappe.get_value("Report", "Fleet Cost Analysis", "ref_doctype"), "Vehicle"
+            frappe.get_value("Report", "Fleet Cost Analysis", "ref_doctype"), "Fleet Vehicle"
         )
         self.assertEqual(
             frappe.get_value("Report", "Upcoming Document Expiries", "ref_doctype"),
-            "Vehicle",
+            "Fleet Vehicle",
         )
 
     def test_fleet_cost_report_uses_site_default_currency_for_cost_fields(self):
@@ -209,13 +209,24 @@ class TestFleetReports(unittest.TestCase):
                 "get_list",
                 side_effect=[[visible_vehicle], [maintenance_row], [distance_row]],
             ) as get_list,
+            patch.object(
+                frappe,
+                "get_all",
+                return_value=[frappe._dict(name="COMPANY-A", default_currency="EUR")],
+            ) as get_all,
             patch.object(frappe.db, "get_default", return_value="DZD"),
         ):
             rows = get_data(frappe._dict(company="COMPANY-A"))
 
         self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["currency"], "EUR")
+        get_all.assert_called_once_with(
+            "Company",
+            filters={"name": ["in", ["COMPANY-A"]]},
+            fields=["name", "default_currency"],
+        )
         calls = get_list.call_args_list
-        self.assertEqual(calls[0].args[0], "Vehicle")
+        self.assertEqual(calls[0].args[0], "Fleet Vehicle")
         self.assertIn(["docstatus", "=", 1], calls[0].kwargs["filters"])
         self.assertIn(["company", "=", "COMPANY-A"], calls[0].kwargs["filters"])
         for call in calls[1:]:

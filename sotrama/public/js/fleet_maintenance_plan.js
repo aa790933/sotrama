@@ -1,4 +1,4 @@
-frappe.ui.form.on('Maintenance Schedule', {
+frappe.ui.form.on('Fleet Maintenance Plan', {
     setup(frm) {
         frm.set_query('vehicle', () => ({
             filters: { docstatus: 1, vehicle_status: ['not in', ['Retired', 'Scrapped']] },
@@ -9,7 +9,7 @@ frappe.ui.form.on('Maintenance Schedule', {
     vehicle(frm) {
         if (!frm.doc.vehicle) return;
         const vehicle = frm.doc.vehicle;
-        return frappe.db.get_value('Vehicle', vehicle, 'company').then(({ message }) => {
+        return frappe.db.get_value('Fleet Vehicle', vehicle, 'company').then(({ message }) => {
             if (message && message.company && frm.doc.vehicle === vehicle) frm.set_value('company', message.company);
         });
     },
@@ -19,7 +19,7 @@ frappe.ui.form.on('Maintenance Schedule', {
         if (frm.is_new() || frm.doc.docstatus !== 1) return;
 
         const updateStatus = (status) => frappe.call({
-            method: 'sotrama.tp.doctype.maintenance_schedule.maintenance_schedule.update_maintenance_schedule_status',
+            method: 'sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan.update_fleet_maintenance_plan_status',
             args: { name: frm.doc.name, status },
         }).then(() => frm.reload_doc());
 
@@ -35,7 +35,7 @@ frappe.ui.form.on('Maintenance Schedule', {
             }
         } else if (frm.doc.next_schedule) {
             frm.add_custom_button(__('Open Next Schedule'), () => {
-                frappe.set_route('Form', 'Maintenance Schedule', frm.doc.next_schedule);
+                frappe.set_route('Form', 'Fleet Maintenance Plan', frm.doc.next_schedule);
             });
         }
     },

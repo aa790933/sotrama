@@ -36,18 +36,20 @@
    "default": "1"
   },
   {
-   "label": "Rate (DZD/hr)",
+   "label": "Rate",
    "fieldname": "rate",
    "fieldtype": "Currency",
    "in_list_view": 1,
-   "description": "Optional costing rate. Leave blank for salaried employees when labour hours are recorded for the maintenance report only."
+   "description": "Optional costing rate. Leave blank for salaried employees when labour hours are recorded for the maintenance report only.",
+   "options": "currency"
   },
   {
-   "label": "Amount (DZD)",
+   "label": "Amount",
    "fieldname": "amount",
    "fieldtype": "Currency",
    "in_list_view": 1,
-   "read_only": 1
+   "read_only": 1,
+   "options": "currency"
   },
   {
    "label": "Description",
@@ -58,5 +60,5 @@
  "istable": 1,
  "links": [],
  "icon": "users",
- "description": "Job Card Labour records for Sotrama public-works fleet operations."
+ "description": "Job Card Labour records for construction and public-works fleet operations."
 }

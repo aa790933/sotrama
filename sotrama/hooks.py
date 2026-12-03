@@ -3,8 +3,8 @@
 
 Provides optional Algerian company registration fields and a TP
 (Travaux Publics) Fleet Management module:
-Vehicle, Driver, Maintenance Job Card, Breakdown Incident,
-Maintenance Schedule, Vehicle Inspection, Operational Task,
+Fleet Vehicle, Fleet Driver, Maintenance Job Card, Breakdown Incident,
+Fleet Maintenance Plan, Vehicle Inspection, Operational Task,
 Company Classification (Grade I–IX), and supporting masters.
 """
 
@@ -80,14 +80,15 @@ scheduler_events = {
 
 doctype_js = {
     "Sotrama Settings": "public/js/sotrama_settings.js",
-    "Vehicle": "public/js/vehicle.js",
+    "Fleet Vehicle": "public/js/vehicle.js",
     "Vehicle Model": "public/js/vehicle_model.js",
     "Breakdown Incident": "public/js/breakdown.js",
     "Maintenance Job Card": "public/js/job_card.js",
     "Vehicle Inspection": "public/js/inspection.js",
     "Operational Task": "public/js/operational_task.js",
-    "Driver": "public/js/driver.js",
-    "Maintenance Schedule": "public/js/maintenance_schedule.js",
+    "Fleet Driver": "public/js/driver.js",
+    "Fleet Maintenance Plan": "public/js/fleet_maintenance_plan.js",
+    "Fleet Logistics Plan": "public/js/fleet_logistics_plan.js",
     "Vehicle Meter Reading": "public/js/vehicle_meter_reading.js",
     "TP Settings": "public/js/tp_settings.js",
     "Company Classification": "public/js/company_classification.js",
@@ -121,14 +122,14 @@ doc_events = {
         "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_user",
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_user",
     },
-    "Vehicle": {
+    "Fleet Vehicle": {
         "before_cancel": "sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading.preserve_meter_history_on_source_cancel",
         "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_update_after_submit": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
     },
-    "Driver": {
+    "Fleet Driver": {
         "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_update_after_submit": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
@@ -161,11 +162,20 @@ doc_events = {
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
     },
-    "Maintenance Schedule": {
+    "Fleet Maintenance Plan": {
         "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_update_after_submit": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
+    },
+    "Fleet Logistics Plan": {
+        "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
+        "on_update_after_submit": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
+        "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
+        "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
+    },
+    "Stock Entry": {
+        "before_cancel": "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.validate_stock_entry_cancellation",
     },
     "Vehicle Meter Reading": {
         "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
@@ -183,12 +193,13 @@ doc_events = {
 
 has_permission = {
     "File": "sotrama.permissions.file_has_permission",
-    "Vehicle": "sotrama.permissions.enforce_fleet_company_user_permissions",
-    "Driver": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Fleet Vehicle": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Fleet Driver": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Vehicle Inspection": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Breakdown Incident": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Operational Task": "sotrama.permissions.enforce_fleet_company_user_permissions",
-    "Maintenance Schedule": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Fleet Maintenance Plan": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Fleet Logistics Plan": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Maintenance Job Card": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Vehicle Meter Reading": "sotrama.permissions.vehicle_meter_reading_has_permission",
     "Company Classification": "sotrama.permissions.enforce_fleet_company_user_permissions",
@@ -208,6 +219,7 @@ permission_query_conditions = {
     "Job Card Part": "sotrama.permissions.sotrama_child_table_query_conditions",
     "Job Card Photo": "sotrama.permissions.sotrama_child_table_query_conditions",
     "Vehicle Document": "sotrama.permissions.sotrama_child_table_query_conditions",
+    "Fleet Logistics Plan Allocation": "sotrama.permissions.sotrama_child_table_query_conditions",
     "Vehicle Meter Reading": "sotrama.permissions.vehicle_meter_reading_query_conditions",
 }
 

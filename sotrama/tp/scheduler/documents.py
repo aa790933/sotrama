@@ -19,7 +19,7 @@ def check_document_expiries():
     alert_days = int(30 if configured_days is None else configured_days)
 
     vehicles = frappe.get_all(
-        "Vehicle",
+        "Fleet Vehicle",
         fields=["name", "license_plate", "vehicle_status"],
         filters={"docstatus": 1},
         limit_page_length=0,
@@ -33,7 +33,7 @@ def check_document_expiries():
         "Vehicle Document",
         filters={
             "parent": ["in", vehicle_names],
-            "parenttype": "Vehicle",
+            "parenttype": "Fleet Vehicle",
             "parentfield": "vehicle_documents",
         },
         fields=["name", "parent", "document_type", "expiry_date", "status"],
@@ -43,7 +43,7 @@ def check_document_expiries():
     existing_todos = frappe.get_all(
         "ToDo",
         filters={
-            "reference_type": "Vehicle",
+            "reference_type": "Fleet Vehicle",
             "reference_name": ["in", vehicle_names],
         },
         fields=["name", "reference_name", "description", "status"],
@@ -111,7 +111,7 @@ def check_document_expiries():
         if vehicle.name not in assignees_by_vehicle:
             assignees_by_vehicle[vehicle.name] = _user_for_role(
                 "Fleet Manager",
-                "Vehicle",
+                "Fleet Vehicle",
                 vehicle.name,
                 role_users_cache=role_users_cache,
                 known_existing=True,
@@ -191,7 +191,7 @@ def check_document_expiries():
         else:
             todo = frappe.new_doc("ToDo")
             todo.description = todo_description
-            todo.reference_type = "Vehicle"
+            todo.reference_type = "Fleet Vehicle"
             todo.reference_name = vehicle.name
             todo.priority = priority
             todo.allocated_to = allocated_to

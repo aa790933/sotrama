@@ -1,5 +1,5 @@
 // Driver form integration with the canonical ERPNext / Frappe HR Employee.
-frappe.ui.form.on('Driver', {
+frappe.ui.form.on('Fleet Driver', {
     setup(frm) {
         const canManageEmployeeLink =
             frappe.user.has_role('System Manager') || frappe.user.has_role('HR Manager');
@@ -23,7 +23,7 @@ frappe.ui.form.on('Driver', {
         if (frm.is_new() && !frm.doc.company) {
             frappe.call({
                 method: 'sotrama.tp.settings.get_tp_default_company',
-                args: { applicable_for: 'Driver' },
+                args: { applicable_for: 'Fleet Driver' },
             }).then(({ message: company }) => {
                 if (company && !frm.doc.company) frm.set_value('company', company);
             }).catch(() => {});
@@ -45,7 +45,7 @@ frappe.ui.form.on('Driver', {
         if (frm.is_new() || frm.doc.docstatus !== 1 || frm.doc.status === 'Terminated' || !canWrite) return;
 
         const updateStatus = (status) => frappe.call({
-            method: 'sotrama.tp.doctype.driver.driver.update_driver_status',
+            method: 'sotrama.tp.doctype.fleet_driver.fleet_driver.update_driver_status',
             args: { name: frm.doc.name, status },
         }).then(() => frm.reload_doc());
 

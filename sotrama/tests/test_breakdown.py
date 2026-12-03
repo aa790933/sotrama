@@ -18,7 +18,7 @@ class TestBreakdownIncident(unittest.TestCase):
 
     def setUp(self):
         self.company = _get_test_company()
-        self.vehicle = frappe.new_doc("Vehicle")
+        self.vehicle = frappe.new_doc("Fleet Vehicle")
         self.vehicle.company = self.company
         self.vehicle.license_plate = "TEST-BRK-VEH-001"
         self.vehicle.vehicle_category = "Truck"
@@ -36,9 +36,9 @@ class TestBreakdownIncident(unittest.TestCase):
             if frappe.db.exists("Breakdown Incident", name):
                 _delete_test_record("Breakdown Incident", name)
         for name in self.created_drivers:
-            if frappe.db.exists("Driver", name):
-                _delete_test_record("Driver", name)
-        for doctype, name in (("Vehicle", self.vehicle.name),):
+            if frappe.db.exists("Fleet Driver", name):
+                _delete_test_record("Fleet Driver", name)
+        for doctype, name in (("Fleet Vehicle", self.vehicle.name),):
             if frappe.db.exists(doctype, name):
                 _delete_test_record(doctype, name)
 
@@ -58,9 +58,9 @@ class TestBreakdownIncident(unittest.TestCase):
     def test_breakdown_can_record_a_historical_incident_for_a_suspended_driver(self):
         from frappe.utils import now_datetime
 
-        from sotrama.tp.doctype.driver.driver import update_driver_status
+        from sotrama.tp.doctype.fleet_driver.fleet_driver import update_driver_status
 
-        driver = frappe.new_doc("Driver")
+        driver = frappe.new_doc("Fleet Driver")
         driver.driver_name = f"Suspended Driver {uuid.uuid4().hex[:8]}"
         driver.company = self.company
         driver.license_number = f"TEST-{uuid.uuid4().hex[:8]}"
@@ -170,14 +170,14 @@ class TestBreakdownIncident(unittest.TestCase):
     def test_resolving_breakdown_restores_vehicle_status(self):
         breakdown = self._submit_breakdown()
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle.name, "vehicle_status"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle.name, "vehicle_status"),
             "Out of Service",
         )
         self.assertEqual(breakdown.previous_vehicle_status, "Active")
 
         self._set_breakdown_status(breakdown.name, "Resolved")
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle.name, "vehicle_status"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle.name, "vehicle_status"),
             "Active",
         )
 
@@ -185,13 +185,13 @@ class TestBreakdownIncident(unittest.TestCase):
         breakdown = self._submit_breakdown()
         self._set_breakdown_status(breakdown.name, "Resolved")
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle.name, "vehicle_status"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle.name, "vehicle_status"),
             "Active",
         )
 
         self._set_breakdown_status(breakdown.name, "In Progress")
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle.name, "vehicle_status"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle.name, "vehicle_status"),
             "Out of Service",
         )
         self.assertEqual(
@@ -258,27 +258,27 @@ class TestBreakdownIncident(unittest.TestCase):
 
         self._set_breakdown_status(first.name, "Resolved")
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle.name, "vehicle_status"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle.name, "vehicle_status"),
             "Out of Service",
         )
 
         self._set_breakdown_status(second.name, "Resolved")
         self._set_breakdown_status(second.name, "Closed")
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle.name, "vehicle_status"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle.name, "vehicle_status"),
             "Active",
         )
 
     def test_resolving_breakdown_preserves_preexisting_manual_out_of_service(self):
         frappe.db.set_value(
-            "Vehicle", self.vehicle.name, "vehicle_status", "Out of Service"
+            "Fleet Vehicle", self.vehicle.name, "vehicle_status", "Out of Service"
         )
         breakdown = self._submit_breakdown()
         self.assertEqual(breakdown.previous_vehicle_status, "Out of Service")
 
         self._set_breakdown_status(breakdown.name, "Resolved")
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle.name, "vehicle_status"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle.name, "vehicle_status"),
             "Out of Service",
         )
 
@@ -288,14 +288,14 @@ class TestBreakdownIncident(unittest.TestCase):
 
         self._set_breakdown_status(breakdown.name, "Resolved")
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle.name, "vehicle_status"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle.name, "vehicle_status"),
             "Out of Service",
         )
 
         with self.assertRaises(frappe.ValidationError):
             inspection.cancel()
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle.name, "vehicle_status"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle.name, "vehicle_status"),
             "Out of Service",
         )
 
@@ -306,7 +306,7 @@ class TestBreakdownIncident(unittest.TestCase):
         follow_up = self._submit_follow_up_inspection(critical)
 
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle.name, "vehicle_status"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle.name, "vehicle_status"),
             "Active",
         )
         self.assertEqual(
@@ -323,7 +323,7 @@ class TestBreakdownIncident(unittest.TestCase):
             )
         )
         self.assertEqual(
-            frappe.db.get_value("Vehicle", self.vehicle.name, "vehicle_status"),
+            frappe.db.get_value("Fleet Vehicle", self.vehicle.name, "vehicle_status"),
             "Out of Service",
         )
 
@@ -342,7 +342,7 @@ class TestBreakdownIntegration(unittest.TestCase):
             self.assertTrue(meta.get_field(fieldname).read_only)
             self.assertFalse(meta.get_field(fieldname).allow_on_submit)
 
-        vehicle_meta = frappe.get_meta("Vehicle", cached=False)
+        vehicle_meta = frappe.get_meta("Fleet Vehicle", cached=False)
         self.assertTrue(vehicle_meta.get_field("primary_driver").allow_on_submit)
 
     def test_breakdown_previous_vehicle_status_cannot_be_forged(self):

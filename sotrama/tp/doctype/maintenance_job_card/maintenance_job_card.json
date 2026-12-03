@@ -21,10 +21,10 @@
    "reqd": 1
   },
   {
-   "label": "Vehicle",
+   "label": "Fleet Vehicle",
    "fieldname": "vehicle",
    "fieldtype": "Link",
-   "options": "Vehicle",
+   "options": "Fleet Vehicle",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "reqd": 1
@@ -37,6 +37,15 @@
    "reqd": 1,
    "read_only": 1,
    "in_standard_filter": 1
+  },
+  {
+   "label": "Currency",
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "fetch_from": "company.default_currency",
+   "read_only": 1,
+   "description": "Currency inherited from the Job Card Company."
   },
   {
    "label": "Job Nature",
@@ -56,10 +65,10 @@
    "in_standard_filter": 1
   },
   {
-   "label": "Preventive Maintenance Schedule",
+   "label": "Fleet Maintenance Plan",
    "fieldname": "maintenance_schedule",
    "fieldtype": "Link",
-   "options": "Maintenance Schedule",
+   "options": "Fleet Maintenance Plan",
    "depends_on": "eval:doc.job_nature == 'Scheduled Service'",
    "description": "Active maintenance plan this scheduled service completes."
   },
@@ -179,7 +188,7 @@
    "label": "Driver at Time of Issue",
    "fieldname": "driver_at_time",
    "fieldtype": "Link",
-   "options": "Driver"
+   "options": "Fleet Driver"
   },
   {
    "label": "Linked Breakdown",
@@ -202,6 +211,60 @@
   },
   {
    "fieldtype": "Section Break",
+   "fieldname": "section_signoff",
+   "label": "Sign-off & Return to Service"
+  },
+  {
+   "label": "Technician Sign-off By",
+   "fieldname": "technician_signoff_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "label": "Technician Sign-off At",
+   "fieldname": "technician_signoff_at",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "column_return_to_service"
+  },
+  {
+   "label": "Return to Service Status",
+   "fieldname": "return_to_service_status",
+   "fieldtype": "Select",
+   "options": "Pending\nApproved",
+   "default": "Pending",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "label": "Return to Service Approved By",
+   "fieldname": "return_to_service_approved_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "label": "Return to Service Approved At",
+   "fieldname": "return_to_service_approved_at",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "label": "Return to Service Notes",
+   "fieldname": "return_to_service_notes",
+   "fieldtype": "Small Text",
+   "permlevel": 1
+  },
+  {
+   "fieldtype": "Section Break",
    "fieldname": "section_cost_summary",
    "label": "Cost Summary & Stock",
    "collapsible": 1
@@ -218,33 +281,56 @@
    "fieldname": "column_cost_center"
   },
   {
-   "label": "Total Parts Cost (DZD)",
+   "label": "Estimated Parts Cost",
+   "fieldname": "estimated_parts_cost",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "description": "Quantity multiplied by the optional estimated rate; not posted to the Stock Ledger.",
+   "options": "currency"
+  },
+  {
+   "label": "Actual Parts Valuation",
    "fieldname": "total_parts_cost",
    "fieldtype": "Currency",
-   "read_only": 1
+   "read_only": 1,
+   "description": "Actual outgoing stock value posted by the linked ERPNext Stock Entry.",
+   "options": "currency"
   },
   {
    "fieldtype": "Column Break",
    "fieldname": "column_cost_summary"
   },
   {
-   "label": "Total Labour Cost (DZD)",
+   "label": "Costed Labour Amount",
    "fieldname": "total_labour_cost",
    "fieldtype": "Currency",
-   "read_only": 1
+   "read_only": 1,
+   "description": "Hours multiplied by an optional costing rate; this is not a payroll posting.",
+   "options": "currency"
   },
   {
-   "label": "Total Other Cost (DZD)",
+   "label": "Other Recorded Costs",
    "fieldname": "total_other_cost",
    "fieldtype": "Currency",
-   "read_only": 1
+   "read_only": 1,
+   "options": "currency"
   },
   {
-   "label": "Total Cost (DZD)",
+   "label": "Estimated Total Cost",
+   "fieldname": "estimated_total_cost",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "description": "Estimated parts, costed labour and other recorded costs.",
+   "options": "currency"
+  },
+  {
+   "label": "Total Recorded Cost",
    "fieldname": "total_cost",
    "fieldtype": "Currency",
    "read_only": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "description": "Actual stock valuation plus costed labour and other recorded expenses.",
+   "options": "currency"
   },
   {
    "label": "Downtime (Hours)",
@@ -262,10 +348,10 @@
    "description": "Material Issue generated for consumed maintenance parts."
   },
   {
-   "label": "Linked Maintenance Schedule",
+   "label": "Linked Fleet Maintenance Plan",
    "fieldname": "linked_maintenance_schedule",
    "fieldtype": "Link",
-   "options": "Maintenance Schedule",
+   "options": "Fleet Maintenance Plan",
    "hidden": 1,
    "read_only": 1,
    "no_copy": 1
@@ -359,7 +445,7 @@
    "fieldname": "parts_used",
    "fieldtype": "Table",
    "options": "Job Card Part",
-   "description": "Add inventory items from ERPNext Item. On submission, the quantities are issued from the vehicle's configured parts warehouse and included in the parts cost."
+   "description": "Select ERPNext Item stock records and quantities. Optional rates are estimates only; actual parts cost is taken from the submitted Stock Entry valuation."
   },
   {
    "label": "Labour (Employees / Mechanics)",
@@ -447,8 +533,40 @@
    "export": 0,
    "report": 0,
    "share": 0
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1,
+   "create": 0,
+   "delete": 0,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0,
+   "print": 1,
+   "email": 0,
+   "export": 0,
+   "report": 0,
+   "share": 0
+  },
+  {
+   "role": "Fleet Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1,
+   "create": 0,
+   "delete": 0,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0,
+   "print": 1,
+   "email": 0,
+   "export": 0,
+   "report": 0,
+   "share": 0
   }
  ],
  "icon": "wrench",
- "description": "Maintenance Job Card records for Sotrama public-works fleet operations."
+ "description": "Maintenance Job Card records for construction and public-works fleet operations."
 }
