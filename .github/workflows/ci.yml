@@ -836,7 +836,7 @@ jobs:
           PY
 
   frappe-integration:
-    name: Frappe 16.60.2 / ERPNext 16.60.0 / HRMS 16.60.0
+    name: Frappe 16.61.0 / ERPNext 16.61.0 / HRMS 16.60.0
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -899,16 +899,16 @@ jobs:
           python -m pip install --upgrade pip frappe-bench
           npm install --global yarn@1.22.22
 
-      - name: Initialize Bench with Frappe 16.60.2
+      - name: Initialize Bench with Frappe 16.61.0
         run: |
-          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.60.2 --python "$(which python)" ~/frappe-bench
+          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.61.0 --python "$(which python)" ~/frappe-bench
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
       - name: Install ERPNext, HRMS, and Sotrama
         working-directory: /home/runner/frappe-bench
         run: |
-          bench get-app --skip-assets --branch v16.60.0 erpnext
+          bench get-app --skip-assets --branch v16.61.0 erpnext
           bench get-app --skip-assets --branch v16.60.0 hrms
           bench get-app --skip-assets sotrama "$GITHUB_WORKSPACE"
           bench setup requirements --dev
@@ -928,9 +928,6 @@ jobs:
         run: |
           cp apps/sotrama/sotrama/locale/fr.po "$RUNNER_TEMP/sotrama-fr.po.before-sync"
           bench generate-pot-file --app sotrama
-          # Frappe's default Babel extraction does not scan JSON Print Format
-          # layouts. Add their labels/text/options to the same official POT
-          # catalog before update-po-files synchronizes the French PO file.
           ./env/bin/python - <<'PY'
           import ast
           import json
@@ -978,9 +975,6 @@ jobs:
               if format_data:
                   add_print_format_strings(json.loads(format_data), source_path)
 
-          # Also include literal frappe._(...) calls. The default extractor
-          # recognizes bare _(...) but can miss the dotted frappe._(...) form;
-          # AST parsing also preserves Python's implicit adjacent-string joining.
           for source_path in app_path.rglob("*.py"):
               tree = ast.parse(
                   source_path.read_text(encoding="utf-8-sig"), filename=str(source_path)
@@ -1036,10 +1030,6 @@ jobs:
           with catalog_path.open("rb") as catalog_file:
               catalog = read_po(catalog_file)
 
-          # Frappe falls back from a contextual msgid to its generic msgid.
-          # update-po-files may drop that generic entry when the POT now
-          # contains only a contextual form, so preserve the old translation
-          # explicitly in the new context before validating/compiling it.
           for message in catalog:
               if not message.id or not message.context or message.fuzzy:
                   continue
@@ -1080,8 +1070,6 @@ jobs:
                   else (message.string,)
               )
               if any(not translation for translation in translations):
-                  # Frappe's _() explicitly falls back from a contextual
-                  # translation to the generic msgid translation.
                   fallback = catalog.get(message.id) if message.context else None
                   fallback_translations = (
                       fallback.string.values()
@@ -1126,9 +1114,6 @@ jobs:
                   if match.group(0) != "%%"
               )
 
-          # Babel validates placeholders for flagged messages. Check both
-          # Python brace and percent placeholders for every catalog entry too,
-          # including older PO entries that predate format flags.
           for message in catalog:
               if not message.id or not message.string:
                   continue
