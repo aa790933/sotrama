@@ -21,6 +21,14 @@ METER_FIELDNAMES = {
 MANUAL_READING_ROLES = {"System Manager", "Fleet Manager"}
 
 
+def _reading_event_sort_key(reading_datetime, event_order, name):
+    """Order meter events at the precision users can enter in Desk (seconds)."""
+    return (
+        get_datetime(reading_datetime).replace(microsecond=0),
+        event_order or name,
+    )
+
+
 def preserve_meter_history_on_source_cancel(doc, method=None):
     """Allow a source to be cancelled without deleting its physical meter event."""
     ignored = list(doc.get("ignore_linked_doctypes") or [])
@@ -384,14 +392,12 @@ class VehicleMeterReading(Document):
         rows = [row for row in rows if row.name != exclude_name]
 
         def sort_key(row):
-            return (
-                get_datetime(row.reading_datetime),
-                row.event_order or row.name,
+            return _reading_event_sort_key(
+                row.reading_datetime, row.event_order, row.name
             )
 
-        candidate_key = (
-            get_datetime(self.reading_datetime),
-            self.event_order or self.name,
+        candidate_key = _reading_event_sort_key(
+            self.reading_datetime, self.event_order, self.name
         )
         previous = [row for row in rows if sort_key(row) < candidate_key]
         following = [row for row in rows if sort_key(row) >= candidate_key]
@@ -464,9 +470,8 @@ class VehicleMeterReading(Document):
         )
         latest = max(
             active_rows,
-            key=lambda row: (
-                get_datetime(row.reading_datetime),
-                row.event_order or row.name,
+            key=lambda row: _reading_event_sort_key(
+                row.reading_datetime, row.event_order, row.name
             ),
         )
         frappe.db.set_value(

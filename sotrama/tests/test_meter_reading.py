@@ -45,6 +45,8 @@ class TestVehicleMeterReading(unittest.TestCase):
         doc.vehicle = self.vehicle_name
         doc.meter_type = meter_type
         doc.reading = reading
+        # Desk's Datetime control submits second precision, while framework
+        # lifecycle timestamps can retain microseconds.
         doc.reading_datetime = reading_datetime or now_datetime().replace(microsecond=0)
         doc.entry_mode = "Manual Reading"
         doc.entry_reason = "Physical meter reading recorded during fleet verification."
@@ -187,7 +189,28 @@ class TestVehicleMeterReading(unittest.TestCase):
     def test_manual_reading_updates_vehicle_cache_and_cannot_be_cancelled_or_edited(
         self,
     ):
-        reading = self._manual_reading("Odometer", 150)
+        manual_datetime = add_to_date(now_datetime(), seconds=-1).replace(
+            microsecond=0
+        )
+        opening_name = frappe.db.get_value(
+            "Vehicle Meter Reading",
+            {
+                "vehicle": self.vehicle_name,
+                "meter_type": "Odometer",
+                "source_type": "Opening Reading",
+            },
+            "name",
+        )
+        # Reproduce the real precision mismatch: the opening event has a later
+        # microsecond in the same displayed second as the manual Desk value.
+        frappe.db.set_value(
+            "Vehicle Meter Reading",
+            opening_name,
+            "reading_datetime",
+            manual_datetime.replace(microsecond=900000),
+            update_modified=False,
+        )
+        reading = self._manual_reading("Odometer", 150, manual_datetime)
 
         self.assertEqual(
             frappe.db.get_value("Vehicle", self.vehicle_name, "current_odometer"),
@@ -213,6 +236,7 @@ class TestVehicleMeterReading(unittest.TestCase):
         reading.reading_datetime = now_datetime()
         reading.source_type = "Manual Reading"
         reading.entry_mode = None
+        reading.dont_update_if_missing = ["entry_mode"]
         reading.entry_reason = "Test server-side entry mode enforcement."
 
         with self.assertRaisesRegex(
@@ -563,14 +587,30 @@ class TestVehicleMeterReading(unittest.TestCase):
             130,
         )
 
-    def test_company_and_vehicle_are_derived_from_manual_source(self):
+    def test_manual_reading_company_is_fetched_from_vehicle(self):
         reading = frappe.new_doc("Vehicle Meter Reading")
         reading.vehicle = self.vehicle_name
-        reading.company = "A different company"
         reading.meter_type = "Odometer"
         reading.reading = 120
         reading.reading_datetime = now_datetime()
         reading.entry_mode = "Manual Reading"
         reading.entry_reason = "Test company validation."
-        with self.assertRaises(frappe.ValidationError):
-            reading.insert(ignore_permissions=True)
+        reading.insert(ignore_permissions=True)
+        self.assertEqual(reading.vehicle, self.vehicle_name)
+        self.assertEqual(reading.company, self.company)
+
+    def test_manual_reading_rejects_a_mismatched_company(self):
+        reading = frappe.new_doc("Vehicle Meter Reading")
+        reading.vehicle = self.vehicle_name
+        reading.company = "__SOTRAMA_MISMATCHED_COMPANY__"
+        reading.meter_type = "Odometer"
+        reading.reading = 120
+        reading.reading_datetime = now_datetime()
+        reading.entry_mode = "Manual Reading"
+        reading.entry_reason = "Test company ownership validation."
+
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            "Meter reading Company must match its Vehicle Company",
+        ):
+            reading._set_source_and_company()
