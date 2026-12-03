@@ -3708,3 +3708,35 @@ msgstr "Visa technicien"
 
 msgid "Visas et signatures"
 msgstr "Visas et signatures"
+
+# French translations for meter history and maintenance workflow strings.
+
+msgid "Event Order"
+msgstr "Ordre de l’événement"
+
+msgid "Immutable history of vehicle odometer and equipment engine-hour readings."
+msgstr "Historique immuable des relevés kilométriques des véhicules et des heures de fonctionnement des engins."
+
+msgid "Not Applicable"
+msgstr "Sans objet"
+
+msgid "Not Performed"
+msgstr "Non effectué"
+
+msgid "Optional photo or document supporting the recorded reading or correction."
+msgstr "Photo ou document facultatif à l’appui du relevé ou de sa correction."
+
+msgid "Satisfactory"
+msgstr "Satisfaisant"
+
+msgid "This source is linked to a non-active meter reading record."
+msgstr "Cette source est liée à un relevé de compteur inactif."
+
+msgid "Unsatisfactory"
+msgstr "Insatisfaisant"
+
+msgid "Work Execution & Functional Test"
+msgstr "Exécution des travaux et essai de fonctionnement"
+
+msgid "Engine Hours After cannot be less than Engine Hours Before"
+msgstr "Les heures moteur après intervention ne peuvent pas être inférieures aux heures moteur avant intervention."
