@@ -3538,3 +3538,173 @@ msgstr "Relevé historique utilisé pour calculer les échéances du plan. Il ne
 
 msgid "Opening meter snapshot created during upgrade; the original reading date was unavailable."
 msgstr "Relevé initial du compteur créé lors de la mise à niveau ; la date du relevé d'origine n'était pas disponible."
+
+# French source labels used by the E.MNT.03 print format.
+
+msgid "Compteur horaire après (h)"
+msgstr "Compteur horaire après (h)"
+
+msgid "Compteur horaire avant (h)"
+msgstr "Compteur horaire avant (h)"
+
+msgid "Compteur kilométrique après (km)"
+msgstr "Compteur kilométrique après (km)"
+
+msgid "Compteur kilométrique avant (km)"
+msgstr "Compteur kilométrique avant (km)"
+
+msgid "Conducteur / Opérateur"
+msgstr "Conducteur / Opérateur"
+
+msgid "Constat, diagnostic et travaux réalisés"
+msgstr "Constat, diagnostic et travaux réalisés"
+
+msgid "Coût (DZD)"
+msgstr "Coût (DZD)"
+
+msgid "Coût total"
+msgstr "Coût total"
+
+msgid "Date de clôture"
+msgstr "Date de clôture"
+
+msgid "Date de l'intervention"
+msgstr "Date de l'intervention"
+
+msgid "Demande / constat"
+msgstr "Demande / constat"
+
+msgid "Diagnostic"
+msgstr "Diagnostic"
+
+msgid "Document contrôlé | E.MNT.03 | Version 00"
+msgstr "Document contrôlé | E.MNT.03 | Version 00"
+
+msgid "Durée d'immobilisation (h)"
+msgstr "Durée d'immobilisation (h)"
+
+msgid "Désignation"
+msgstr "Désignation"
+
+msgid "Désignation de l'équipement"
+msgstr "Désignation de l'équipement"
+
+msgid "Détail des frais"
+msgstr "Détail des frais"
+
+msgid "E.MNT.03\nVersion 00"
+msgstr "E.MNT.03\nVersion 00"
+
+msgid "Essai de fonctionnement après intervention"
+msgstr "Essai de fonctionnement après intervention"
+
+msgid "FICHE D'INTERVENTION DE MAINTENANCE"
+msgstr "FICHE D'INTERVENTION DE MAINTENANCE"
+
+msgid "Heure de début"
+msgstr "Heure de début"
+
+msgid "Heure de fin"
+msgstr "Heure de fin"
+
+msgid "Identification de l'intervention"
+msgstr "Identification de l'intervention"
+
+msgid "Immatriculation"
+msgstr "Immatriculation"
+
+msgid "Intervention effectuée"
+msgstr "Intervention effectuée"
+
+msgid "Main-d'œuvre"
+msgstr "Main-d'œuvre"
+
+msgid "Marque / Modèle"
+msgstr "Marque / Modèle"
+
+msgid "Nature de l'intervention"
+msgstr "Nature de l'intervention"
+
+msgid "Observations"
+msgstr "Observations"
+
+msgid "Pied de page"
+msgstr "Pied de page"
+
+msgid "Pièces de rechange et fournitures"
+msgstr "Pièces de rechange et fournitures"
+
+msgid "Pièces et fournitures"
+msgstr "Pièces et fournitures"
+
+msgid "Pièces utilisées"
+msgstr "Pièces utilisées"
+
+msgid "Plan de maintenance"
+msgstr "Plan de maintenance"
+
+msgid "Quantité"
+msgstr "Quantité"
+
+msgid "Responsable / utilisateur de l'équipement\nNom, date et visa : ______________________________"
+msgstr "Responsable / utilisateur de l'équipement\nNom, date et visa : ______________________________"
+
+msgid "Récapitulatif des coûts (DZD)"
+msgstr "Récapitulatif des coûts (DZD)"
+
+msgid "Référence"
+msgstr "Référence"
+
+msgid "Résultat de l'essai"
+msgstr "Résultat de l'essai"
+
+msgid "Résultat détaillé / réserves"
+msgstr "Résultat détaillé / réserves"
+
+msgid "Société"
+msgstr "Société"
+
+msgid "Sous-traitance et autres frais"
+msgstr "Sous-traitance et autres frais"
+
+msgid "Sous-traitant / Atelier"
+msgstr "Sous-traitant / Atelier"
+
+msgid "Technicien"
+msgstr "Technicien"
+
+msgid "Technicien intervenant\nNom, date et signature : ______________________________"
+msgstr "Technicien intervenant\nNom, date et signature : ______________________________"
+
+msgid "Techniciens et temps passé"
+msgstr "Techniciens et temps passé"
+
+msgid "Techniciens intervenants"
+msgstr "Techniciens intervenants"
+
+msgid "Temps (h)"
+msgstr "Temps (h)"
+
+msgid "Temps de travail et relevés des compteurs"
+msgstr "Temps de travail et relevés des compteurs"
+
+msgid "Titre"
+msgstr "Titre"
+
+msgid "Travaux réalisés"
+msgstr "Travaux réalisés"
+
+msgid "Type de maintenance"
+msgstr "Type de maintenance"
+
+msgid "Unité"
+msgstr "Unité"
+
+msgid "Visa responsable"
+msgstr "Visa responsable"
+
+msgid "Visa technicien"
+msgstr "Visa technicien"
+
+msgid "Visas et signatures"
+msgstr "Visas et signatures"
