@@ -14,10 +14,10 @@
    "label": "Inspection Assignment"
   },
   {
-   "label": "Vehicle",
+   "label": "Fleet Vehicle",
    "fieldname": "vehicle",
    "fieldtype": "Link",
-   "options": "Vehicle",
+   "options": "Fleet Vehicle",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "reqd": 1
@@ -52,10 +52,10 @@
    "fieldname": "column_inspection"
   },
   {
-   "label": "Driver",
+   "label": "Fleet Driver",
    "fieldname": "driver",
    "fieldtype": "Link",
-   "options": "Driver",
+   "options": "Fleet Driver",
    "in_list_view": 1
   },
   {
@@ -218,5 +218,5 @@
   }
  ],
  "icon": "scan",
- "description": "Vehicle Inspection records for Sotrama public-works fleet operations."
+ "description": "Vehicle Inspection records for construction and public-works fleet operations."
 }

@@ -37,9 +37,9 @@ class TestFleetReports(unittest.TestCase):
         ):
             result = search_fleet_report_companies("Company", "SOT", "name", 0, 20)
 
-        has_permission.assert_called_once_with("Vehicle", "read", throw=True)
+        has_permission.assert_called_once_with("Fleet Vehicle", "read", throw=True)
         get_list.assert_called_once_with(
-            "Vehicle",
+            "Fleet Vehicle",
             fields=["company"],
             filters=[
                 ["docstatus", "=", 1],
@@ -64,11 +64,11 @@ class TestFleetReports(unittest.TestCase):
 
     def test_fleet_reports_have_reference_doctypes(self):
         self.assertEqual(
-            frappe.get_value("Report", "Fleet Cost Analysis", "ref_doctype"), "Vehicle"
+            frappe.get_value("Report", "Fleet Cost Analysis", "ref_doctype"), "Fleet Vehicle"
         )
         self.assertEqual(
             frappe.get_value("Report", "Upcoming Document Expiries", "ref_doctype"),
-            "Vehicle",
+            "Fleet Vehicle",
         )
 
     def test_fleet_cost_report_uses_site_default_currency_for_cost_fields(self):
@@ -209,13 +209,24 @@ class TestFleetReports(unittest.TestCase):
                 "get_list",
                 side_effect=[[visible_vehicle], [maintenance_row], [distance_row]],
             ) as get_list,
+            patch.object(
+                frappe,
+                "get_all",
+                return_value=[frappe._dict(name="COMPANY-A", default_currency="EUR")],
+            ) as get_all,
             patch.object(frappe.db, "get_default", return_value="DZD"),
         ):
             rows = get_data(frappe._dict(company="COMPANY-A"))
 
         self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["currency"], "EUR")
+        get_all.assert_called_once_with(
+            "Company",
+            filters={"name": ["in", ["COMPANY-A"]]},
+            fields=["name", "default_currency"],
+        )
         calls = get_list.call_args_list
-        self.assertEqual(calls[0].args[0], "Vehicle")
+        self.assertEqual(calls[0].args[0], "Fleet Vehicle")
         self.assertIn(["docstatus", "=", 1], calls[0].kwargs["filters"])
         self.assertIn(["company", "=", "COMPANY-A"], calls[0].kwargs["filters"])
         for call in calls[1:]:
@@ -346,6 +357,7 @@ class TestFleetReports(unittest.TestCase):
 
         formats = (
             ("Maintenance Job Card Report", "Maintenance Job Card"),
+            ("E.MNT.03 - Fiche d'intervention de maintenance", "Maintenance Job Card"),
             ("Vehicle Inspection Report", "Vehicle Inspection"),
         )
 
@@ -357,6 +369,8 @@ class TestFleetReports(unittest.TestCase):
             self.assertEqual(print_format.doc_type, doctype)
             self.assertTrue(print_format.print_format_builder_beta)
             self.assertFalse(print_format.custom_format)
+            if name == "E.MNT.03 - Fiche d'intervention de maintenance":
+                self.assertEqual(print_format.default_print_language, "fr")
             self.assertIn(
                 print_format.pdf_generator or "",
                 {"", "chrome"},
@@ -433,3 +447,24 @@ class TestFleetReports(unittest.TestCase):
                     for field in column.get("fields", [])
                 }
                 self.assertIn("maintenance_schedule", printed_fields)
+                self.assertIn("engine_hours_before", printed_fields)
+                self.assertIn("engine_hours_after", printed_fields)
+                self.assertIn("work_start_time", printed_fields)
+                self.assertIn("work_end_time", printed_fields)
+                self.assertIn("labour_lines", printed_fields)
+                self.assertIn("parts_used", printed_fields)
+                if name == "Maintenance Job Card Report":
+                    self.assertIn("functional_test_result", printed_fields)
+                else:
+                    self.assertIn("iso_mnt03_job_nature_fr", printed_fields)
+                    self.assertIn("iso_mnt03_functional_test_fr", printed_fields)
+                    self.assertIn("iso_mnt03_other_costs_fr", printed_fields)
+                    html_fields = {
+                        field["fieldname"]: field
+                        for section in layout["sections"]
+                        for column in section.get("columns", [])
+                        for field in column.get("fields", [])
+                        if field.get("custom") and field.get("fieldtype") == "HTML"
+                    }
+                    self.assertIn("doc.other_costs", html_fields["iso_mnt03_other_costs_fr"]["html"])
+                    self.assertIn("Maintenance préventive", html_fields["iso_mnt03_job_nature_fr"]["html"])

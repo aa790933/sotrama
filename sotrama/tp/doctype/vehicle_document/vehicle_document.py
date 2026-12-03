@@ -35,7 +35,7 @@ def refresh_vehicle_document_statuses():
     alert_days = get_tp_setting("vehicle_document_alert_days", 30)
     documents = frappe.get_all(
         "Vehicle Document",
-        filters={"parenttype": "Vehicle", "parentfield": "vehicle_documents"},
+        filters={"parenttype": "Fleet Vehicle", "parentfield": "vehicle_documents"},
         fields=["name", "expiry_date", "status"],
         limit_page_length=0,
     )

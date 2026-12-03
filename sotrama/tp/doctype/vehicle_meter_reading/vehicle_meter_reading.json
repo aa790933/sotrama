@@ -1,0 +1,231 @@
+{
+ "doctype": "DocType",
+ "name": "Vehicle Meter Reading",
+ "module": "TP",
+ "fields": [
+  {
+   "fieldtype": "Section Break",
+   "fieldname": "section_reading",
+   "label": "Meter Reading"
+  },
+  {
+   "label": "Fleet Vehicle",
+   "fieldname": "vehicle",
+   "fieldtype": "Link",
+   "options": "Fleet Vehicle",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "fetch_from": "correction_of.vehicle",
+   "mandatory_depends_on": "eval:doc.entry_mode == 'Manual Reading'",
+   "read_only_depends_on": "eval:doc.entry_mode == 'Manual Correction' || (doc.source_type && doc.source_type != 'Manual Reading')"
+  },
+  {
+   "label": "Company",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1,
+   "read_only": 1,
+   "fetch_from": "vehicle.company",
+   "in_standard_filter": 1
+  },
+  {
+   "label": "Meter Type",
+   "fieldname": "meter_type",
+   "fieldtype": "Select",
+   "options": "Odometer\nEngine Hours",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "fetch_from": "correction_of.meter_type",
+   "mandatory_depends_on": "eval:doc.entry_mode == 'Manual Reading'",
+   "description": "Odometer readings are in kilometres; Engine Hours are operating hours.",
+   "read_only_depends_on": "eval:doc.entry_mode == 'Manual Correction' || (doc.source_type && doc.source_type != 'Manual Reading')"
+  },
+  {
+   "label": "Reading",
+   "fieldname": "reading",
+   "fieldtype": "Float",
+   "reqd": 1,
+   "non_negative": 1,
+   "in_list_view": 1,
+   "description": "Enter the value shown on the selected physical meter."
+  },
+  {
+   "label": "Reading Date and Time",
+   "fieldname": "reading_datetime",
+   "fieldtype": "Datetime",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Defaults to the current time for manual readings and to the original timestamp for corrections; both can be adjusted before submission.",
+   "read_only_depends_on": "eval:doc.source_type && doc.source_type != 'Manual Reading' && doc.source_type != 'Manual Correction'"
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "column_source"
+  },
+  {
+   "label": "Source Type",
+   "fieldname": "source_type",
+   "fieldtype": "Select",
+   "options": "Opening Reading\nOperational Task\nMaintenance Job Card\nVehicle Inspection\nManual Reading\nManual Correction",
+   "read_only": 1,
+   "depends_on": "eval:doc.source_type",
+   "in_list_view": 1
+  },
+  {
+   "label": "Entry Type",
+   "fieldname": "entry_mode",
+   "fieldtype": "Select",
+   "options": "Manual Reading\nManual Correction",
+   "default": "Manual Reading",
+   "depends_on": "eval:doc.docstatus == 0 && (!doc.source_type || doc.source_type == 'Manual Reading' || doc.source_type == 'Manual Correction')",
+   "mandatory_depends_on": "eval:doc.docstatus == 0 && (!doc.source_type || doc.source_type == 'Manual Reading' || doc.source_type == 'Manual Correction')"
+  },
+  {
+   "label": "Source DocType",
+   "fieldname": "source_doctype",
+   "fieldtype": "Link",
+   "options": "DocType",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "label": "Source Document",
+   "fieldname": "source_document",
+   "fieldtype": "Dynamic Link",
+   "options": "source_doctype",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Correction Of",
+   "fieldname": "correction_of",
+   "fieldtype": "Link",
+   "options": "Vehicle Meter Reading",
+   "depends_on": "eval:doc.entry_mode == 'Manual Correction'",
+   "mandatory_depends_on": "eval:doc.entry_mode == 'Manual Correction'"
+  },
+  {
+   "fieldtype": "Section Break",
+   "fieldname": "section_reason",
+   "label": "Reason and Evidence",
+   "collapsible": 1
+  },
+  {
+   "label": "Entry Reason",
+   "fieldname": "entry_reason",
+   "fieldtype": "Small Text",
+   "depends_on": "eval:doc.entry_mode == 'Manual Reading' || doc.source_type == 'Opening Reading'",
+   "read_only_depends_on": "eval:doc.source_type == 'Opening Reading'",
+   "mandatory_depends_on": "eval:doc.entry_mode == 'Manual Reading'"
+  },
+  {
+   "label": "Correction Reason",
+   "fieldname": "correction_reason",
+   "fieldtype": "Small Text",
+   "depends_on": "eval:doc.entry_mode == 'Manual Correction'",
+   "mandatory_depends_on": "eval:doc.entry_mode == 'Manual Correction'"
+  },
+  {
+   "label": "Evidence",
+   "fieldname": "evidence",
+   "fieldtype": "Attach",
+   "allow_on_submit": 1,
+   "description": "Optional photo or document supporting the recorded reading or correction."
+  },
+  {
+   "fieldtype": "Section Break",
+   "fieldname": "section_approval",
+   "label": "Approval and Audit",
+   "collapsible": 1
+  },
+  {
+   "label": "Recorded By",
+   "fieldname": "recorded_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "default": "__user",
+   "read_only": 1
+  },
+  {
+   "label": "Approved By",
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "label": "Approved On",
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "label": "Superseded By",
+   "fieldname": "superseded_by",
+   "fieldtype": "Link",
+   "options": "Vehicle Meter Reading",
+   "read_only": 1
+  },
+  {
+   "label": "Source Key",
+   "fieldname": "source_key",
+   "fieldtype": "Data",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "label": "Event Order",
+   "fieldname": "event_order",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "links": [],
+ "istable": 0,
+ "issingle": 0,
+ "is_submittable": 1,
+ "track_changes": 1,
+ "title_field": "vehicle",
+ "show_title_field_in_link": 1,
+ "naming_rule": "Expression",
+ "autoname": "VMR-.YYYY.-.#####",
+ "sort_field": "reading_datetime",
+ "sort_order": "DESC",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "print": 1,
+   "export": 1,
+   "report": 1
+  },
+  {
+   "role": "Fleet Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "print": 1,
+   "export": 1,
+   "report": 1
+  },
+  {
+   "role": "Workshop",
+   "permlevel": 0,
+   "read": 1,
+   "print": 1
+  }
+ ],
+ "icon": "gauge",
+ "description": "Immutable history of vehicle odometer and equipment engine-hour readings."
+}

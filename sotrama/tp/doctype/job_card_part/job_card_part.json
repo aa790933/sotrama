@@ -41,18 +41,21 @@
    "options": "UOM"
   },
   {
-   "label": "Rate (DZD)",
+   "label": "Estimated Rate",
    "fieldname": "rate",
    "fieldtype": "Currency",
    "in_list_view": 1,
-   "reqd": 1
+   "description": "Optional estimated unit rate only. Actual cost is determined by ERPNext stock valuation.",
+   "options": "currency"
   },
   {
-   "label": "Amount (DZD)",
+   "label": "Estimated Amount",
    "fieldname": "amount",
    "fieldtype": "Currency",
    "in_list_view": 1,
-   "read_only": 1
+   "read_only": 1,
+   "description": "Quantity multiplied by the estimated rate; this is not the posted inventory cost.",
+   "options": "currency"
   },
   {
    "fieldtype": "Section Break",
@@ -76,5 +79,5 @@
  "istable": 1,
  "links": [],
  "icon": "package",
- "description": "Job Card Part records for Sotrama public-works fleet operations."
+ "description": "Job Card Part records for construction and public-works fleet operations."
 }

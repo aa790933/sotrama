@@ -14,7 +14,7 @@ def execute(filters=None):
 
 def get_columns():
     return [
-        {"label": _("Vehicle"), "fieldname": "vehicle", "fieldtype": "Link", "options": "Vehicle", "width": 110},
+        {"label": _("Fleet Vehicle"), "fieldname": "vehicle", "fieldtype": "Link", "options": "Fleet Vehicle", "width": 110},
         {"label": _("License Plate"), "fieldname": "license_plate", "fieldtype": "Data", "width": 120},
         {"label": _("Company"), "fieldname": "company", "fieldtype": "Data", "width": 140},
         {"label": _("Document Type"), "fieldname": "document_type", "fieldtype": "Data", "width": 175},
@@ -47,7 +47,7 @@ def get_data(filters):
         vehicle_filters.append(["name", "=", filters.vehicle])
 
     vehicles = frappe.get_list(
-        "Vehicle",
+        "Fleet Vehicle",
         fields=["name", "license_plate", "company"],
         filters=vehicle_filters,
         limit_page_length=0,
@@ -57,7 +57,7 @@ def get_data(filters):
 
     vehicle_map = {row.name: row for row in vehicles}
     document_filters = {
-        "parenttype": "Vehicle",
+        "parenttype": "Fleet Vehicle",
         "parentfield": "vehicle_documents",
         "parent": ["in", list(vehicle_map)],
         "expiry_date": ["<=", threshold],

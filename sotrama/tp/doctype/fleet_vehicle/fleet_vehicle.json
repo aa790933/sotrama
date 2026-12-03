@@ -1,6 +1,6 @@
 {
  "doctype": "DocType",
- "name": "Vehicle",
+ "name": "Fleet Vehicle",
  "module": "TP",
  "fields": [
   {
@@ -44,6 +44,15 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "description": "Owning company for this vehicle and its stock transactions."
+  },
+  {
+   "label": "Currency",
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "fetch_from": "company.default_currency",
+   "read_only": 1,
+   "description": "Currency inherited from the owning Company."
   },
   {
    "label": "Vehicle / Equipment Category",
@@ -125,8 +134,16 @@
    "label": "Current Odometer (km)",
    "fieldname": "current_odometer",
    "fieldtype": "Float",
+   "read_only_depends_on": "eval:doc.docstatus == 1",
    "in_list_view": 1,
-   "description": "Latest recorded odometer reading in km"
+   "description": "Latest approved odometer reading. Enter an opening value before submitting the Vehicle; later values come from Vehicle Meter Reading."
+  },
+  {
+   "label": "Current Engine Hours",
+   "fieldname": "current_engine_hours",
+   "fieldtype": "Float",
+   "read_only_depends_on": "eval:doc.docstatus == 1",
+   "description": "Latest approved engine-hour reading. Enter an opening value before submitting the Vehicle; later values come from Vehicle Meter Reading."
   },
   {
    "fieldtype": "Tab Break",
@@ -148,18 +165,20 @@
    "permlevel": 1
   },
   {
-   "label": "Acquisition Value (DZD)",
+   "label": "Acquisition Value",
    "fieldname": "acquisition_value",
    "fieldtype": "Currency",
-   "description": "Purchase value in Algerian Dinars; cannot be negative.",
-   "permlevel": 1
+   "description": "Purchase value in the Company currency; cannot be negative.",
+   "permlevel": 1,
+   "options": "currency"
   },
   {
-   "label": "Current Value (DZD)",
+   "label": "Current Value",
    "fieldname": "current_value",
    "fieldtype": "Currency",
    "description": "Current book value (after depreciation)",
-   "permlevel": 1
+   "permlevel": 1,
+   "options": "currency"
   },
   {
    "label": "Depreciation Rate (%)",
@@ -170,18 +189,20 @@
    "permlevel": 1
   },
   {
-   "label": "Salvage Value (DZD)",
+   "label": "Salvage Value",
    "fieldname": "salvage_value",
    "fieldtype": "Currency",
    "description": "Estimated residual value at end of useful life; cannot exceed Acquisition Value.",
-   "permlevel": 1
+   "permlevel": 1,
+   "options": "currency"
   },
   {
-   "label": "Insurance Value (DZD)",
+   "label": "Insurance Value",
    "fieldname": "insurance_value",
    "fieldtype": "Currency",
    "description": "Insured value of the vehicle",
-   "permlevel": 1
+   "permlevel": 1,
+   "options": "currency"
   },
   {
    "fieldtype": "Tab Break",
@@ -272,7 +293,7 @@
    "label": "Primary Driver / Operator",
    "fieldname": "primary_driver",
    "fieldtype": "Link",
-   "options": "Driver",
+   "options": "Fleet Driver",
    "allow_on_submit": 1,
    "in_list_view": 1,
    "description": "Regular road driver or equipment operator, where assigned."
@@ -311,7 +332,12 @@
    "permlevel": 1
   }
  ],
- "links": [],
+ "links": [
+  {
+   "link_doctype": "Vehicle Meter Reading",
+   "link_fieldname": "vehicle"
+  }
+ ],
  "istable": 0,
  "issingle": 0,
  "is_submittable": 1,
@@ -384,5 +410,5 @@
   }
  ],
  "icon": "truck",
- "description": "Vehicle records for Sotrama public-works fleet operations."
+ "description": "Vehicle records for construction and public-works fleet operations."
 }

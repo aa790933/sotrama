@@ -176,7 +176,7 @@ class BreakdownIncident(Document):
         if vehicle.company:
             from sotrama.tp.settings import validate_company_access
 
-            validate_company_access(vehicle.company, "Vehicle")
+            validate_company_access(vehicle.company, "Fleet Vehicle")
 
         previous = self.get_doc_before_save()
         if self.company and vehicle.company and self.company != vehicle.company:
@@ -189,14 +189,14 @@ class BreakdownIncident(Document):
             self.driver = vehicle.primary_driver
 
         if self.driver:
-            validate_linked_document_read_permission("Driver", self.driver)
-            driver_company = frappe.db.get_value("Driver", self.driver, "company")
-            if not frappe.db.exists("Driver", self.driver):
+            validate_linked_document_read_permission("Fleet Driver", self.driver)
+            driver_company = frappe.db.get_value("Fleet Driver", self.driver, "company")
+            if not frappe.db.exists("Fleet Driver", self.driver):
                 frappe.throw(_("Selected Driver does not exist."))
             if driver_company:
                 from sotrama.tp.settings import validate_company_access
 
-                validate_company_access(driver_company, "Driver")
+                validate_company_access(driver_company, "Fleet Driver")
             if driver_company and self.company and driver_company != self.company:
                 frappe.throw(_("Breakdown Driver must belong to the Vehicle Company."))
 
@@ -246,7 +246,7 @@ class BreakdownIncident(Document):
                 "Breakdown Incident",
                 {"driver": self.driver, "docstatus": 1},
             )
-            frappe.db.set_value("Driver", self.driver, "total_incidents", count)
+            frappe.db.set_value("Fleet Driver", self.driver, "total_incidents", count)
 
     def _set_vehicle_out_of_service(self, preserve_previous=False):
         if self.vehicle:
@@ -259,7 +259,7 @@ class BreakdownIncident(Document):
                 previous_status = get_vehicle_status_before_out_of_service(self.vehicle)
                 self.db_set("previous_vehicle_status", previous_status)
             frappe.db.set_value(
-                "Vehicle", self.vehicle, "vehicle_status", "Out of Service"
+                "Fleet Vehicle", self.vehicle, "vehicle_status", "Out of Service"
             )
 
     def _restore_vehicle_status(self):

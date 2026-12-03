@@ -113,10 +113,10 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
         fleet_reads = [
             call
             for call in get_all.call_args_list
-            if call.args and call.args[0] in {"Vehicle", "Vehicle Document", "ToDo"}
+            if call.args and call.args[0] in {"Fleet Vehicle", "Vehicle Document", "ToDo"}
         ]
         self.assertEqual(len(fleet_reads), 3)
-        self.assertEqual(get_all.call_args_list[0].args[0], "Vehicle")
+        self.assertEqual(get_all.call_args_list[0].args[0], "Fleet Vehicle")
         self.assertEqual(get_all.call_args_list[0].kwargs["filters"]["docstatus"], 1)
         self.assertEqual(get_all.call_args_list[1].args[0], "Vehicle Document")
         self.assertIn("name", get_all.call_args_list[1].kwargs["fields"])
@@ -181,7 +181,7 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
         todo_read_count = {"count": 0}
 
         def get_all(doctype, **kwargs):
-            if doctype == "Vehicle":
+            if doctype == "Fleet Vehicle":
                 return [vehicle]
             if doctype == "Vehicle Document":
                 return documents
@@ -392,7 +392,7 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
                 side_effect=[False, True],
             ) as has_permission,
         ):
-            assigned = _user_for_role("Fleet Manager", "Vehicle", "VEHICLE-B")
+            assigned = _user_for_role("Fleet Manager", "Fleet Vehicle", "VEHICLE-B")
 
         self.assertEqual(assigned, "fleet-b@example.invalid")
         self.assertEqual(has_permission.call_count, 2)
@@ -413,14 +413,14 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
         ):
             first = _user_for_role(
                 "Fleet Manager",
-                "Vehicle",
+                "Fleet Vehicle",
                 "VEH-001",
                 role_users_cache=role_users_cache,
                 known_existing=True,
             )
             second = _user_for_role(
                 "Fleet Manager",
-                "Vehicle",
+                "Fleet Vehicle",
                 "VEH-002",
                 role_users_cache=role_users_cache,
                 known_existing=True,
@@ -454,7 +454,7 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
             ),
         ):
             assigned = _user_for_role(
-                "Fleet Manager", "Vehicle", "VEH-DELETED", known_existing=True
+                "Fleet Manager", "Fleet Vehicle", "VEH-DELETED", known_existing=True
             )
 
         self.assertEqual(assigned, "Administrator")
@@ -517,11 +517,11 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
             check_maintenance_due()
 
         self.assertEqual(get_all.call_count, 3)
-        self.assertEqual(get_all.call_args_list[1].args[0], "Vehicle")
+        self.assertEqual(get_all.call_args_list[1].args[0], "Fleet Vehicle")
         self.assertEqual(get_all.call_args_list[2].args[0], "ToDo")
         self.assertEqual(
             get_all.call_args_list[2].kwargs["filters"],
-            {"reference_type": "Maintenance Schedule"},
+            {"reference_type": "Fleet Maintenance Plan"},
         )
         self.assertTrue(get_all.call_args_list[2].kwargs["or_filters"])
         get_value.assert_not_called()
@@ -533,6 +533,45 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
         self.assertIn("1200", created_todo.description)
         self.assertIn("1000", created_todo.description)
         created_todo.insert.assert_called_once_with(ignore_permissions=True)
+
+    def test_maintenance_due_scheduler_detects_operating_hour_thresholds(self):
+        from sotrama.tp.scheduler import check_maintenance_due
+
+        schedule = frappe._dict(
+            name="SCH-ENGINE-HOURS",
+            vehicle="VEH-ENGINE-HOURS",
+            next_due_date=None,
+            next_due_odometer=None,
+            next_due_engine_hours=2500,
+            job_type="Loader Service",
+        )
+        vehicle = frappe._dict(
+            name="VEH-ENGINE-HOURS",
+            current_odometer=0,
+            current_engine_hours=2600,
+            docstatus=1,
+            vehicle_status="Active",
+        )
+        created_todo = Mock()
+        created_todo.name = "TODO-ENGINE-HOURS"
+        with (
+            patch("sotrama.tp.scheduler.maintenance.get_tp_setting", return_value=14),
+            patch("frappe.get_all", side_effect=[[schedule], [vehicle], []]),
+            patch(
+                "sotrama.tp.scheduler.maintenance._user_for_role",
+                return_value="fleet@example.invalid",
+            ),
+            patch("frappe.db.set_value") as set_value,
+            patch("frappe.new_doc", return_value=created_todo) as new_doc,
+        ):
+            check_maintenance_due()
+
+        new_doc.assert_called_once_with("ToDo")
+        created_todo.insert.assert_called_once_with(ignore_permissions=True)
+        self.assertIn("2600", created_todo.description)
+        self.assertIn("2500", created_todo.description)
+        self.assertIn("engine hours 2600", created_todo.description)
+        set_value.assert_not_called()
 
     def test_maintenance_due_scheduler_closes_obsolete_and_cancelled_vehicle_alerts(
         self,
@@ -701,21 +740,21 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
         todos = [
             frappe._dict(
                 name="TODO-LICENSE",
-                reference_type="Driver",
+                reference_type="Fleet Driver",
                 reference_name="DRV-TEST-001",
                 allocated_to="fleet@example.invalid",
                 description="Driver Test Driver license expires on tomorrow; SECRET-LICENSE-NUMBER",
             ),
             frappe._dict(
                 name="TODO-SAFETY",
-                reference_type="Driver",
+                reference_type="Fleet Driver",
                 reference_name="DRV-TEST-001",
                 allocated_to="fleet@example.invalid",
                 description="Driver Test Driver safety training expires on tomorrow; HR-only date",
             ),
             frappe._dict(
                 name="TODO-COMPLIANCE",
-                reference_type="Driver",
+                reference_type="Fleet Driver",
                 reference_name="DRV-TEST-001",
                 allocated_to="fleet@example.invalid",
                 description="Review the restricted professional-driver compliance records. Medical result: POSITIVE",
@@ -745,7 +784,7 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
             remediate_fleet_alert_todo_assignments()
 
         self.assertEqual(get_all.call_count, 2)
-        self.assertEqual(get_all.call_args_list[1].args[0], "Driver")
+        self.assertEqual(get_all.call_args_list[1].args[0], "Fleet Driver")
         license_update = set_value.call_args_list[0].args[2]
         safety_update = set_value.call_args_list[1].args[2]
         compliance_update = set_value.call_args_list[2].args[2]
@@ -771,21 +810,21 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
         todos = [
             frappe._dict(
                 name="TODO-LICENSE-FR-LEGACY",
-                reference_type="Driver",
+                reference_type="Fleet Driver",
                 reference_name=driver.name,
                 allocated_to="fleet@example.invalid",
                 description="Expiration du permis du conducteur : Conducteur historique\nLe permis du conducteur Conducteur historique expire le 2026-12-01 ; SECRET-LICENSE-NUMBER",
             ),
             frappe._dict(
                 name="TODO-SAFETY-FR-LEGACY",
-                reference_type="Driver",
+                reference_type="Fleet Driver",
                 reference_name=driver.name,
                 allocated_to="fleet@example.invalid",
                 description="Expiration de la formation sécurité : Conducteur historique\nLa formation sécurité du conducteur Conducteur historique expire le 2026-12-15.",
             ),
             frappe._dict(
                 name="TODO-COMPLIANCE-FR-LEGACY",
-                reference_type="Driver",
+                reference_type="Fleet Driver",
                 reference_name=driver.name,
                 allocated_to="fleet@example.invalid",
                 description="Contrôle restreint de conformité du conducteur\nRésultat médical : POSITIF ; date : 2026-11-01. Consultez les dossiers de conformité professionnelle à accès restreint.",
@@ -868,7 +907,7 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
         self.assertEqual(get_all.call_args_list[2].args[0], "ToDo")
         self.assertEqual(
             get_all.call_args_list[2].kwargs["filters"],
-            {"reference_type": "Driver"},
+            {"reference_type": "Fleet Driver"},
         )
 
     def test_driver_scheduler_closes_renewed_cleared_and_inactive_alerts_in_french(

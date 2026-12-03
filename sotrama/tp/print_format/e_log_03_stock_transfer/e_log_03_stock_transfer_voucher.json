@@ -1,0 +1,21 @@
+{
+ "doctype": "Print Format",
+ "name": "E.LOG.03 Stock Transfer Voucher",
+ "doc_type": "Stock Entry",
+ "print_format_for": "DocType",
+ "module": "TP",
+ "standard": "Yes",
+ "custom_format": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 1,
+ "paper_size": "A4",
+ "font": "Inter",
+ "font_size": 10,
+ "margin_top": 12,
+ "margin_bottom": 12,
+ "margin_left": 12,
+ "margin_right": 12,
+ "page_number": "Bottom Center",
+ "show_label_colon": 1,
+ "format_data": "{\"header\":{\"columns\":[{\"width\":60,\"fields\":[{\"fieldname\":\"company\",\"fieldtype\":\"Link\",\"label\":\"Company\",\"options\":\"Company\",\"font_size\":14,\"bold\":true},{\"fieldname\":\"name\",\"fieldtype\":\"Data\",\"label\":\"Stock Entry\",\"font_size\":13,\"bold\":true}]},{\"width\":40,\"fields\":[{\"fieldname\":\"posting_date\",\"fieldtype\":\"Date\",\"label\":\"Posting Date\"},{\"fieldname\":\"posting_time\",\"fieldtype\":\"Time\",\"label\":\"Posting Time\",\"align\":\"right\"}]}]},\"sections\":[{\"label\":\"Transfer Details\",\"columns\":[{\"width\":50,\"fields\":[{\"fieldname\":\"purpose\",\"fieldtype\":\"Select\",\"label\":\"Purpose\"},{\"fieldname\":\"stock_entry_type\",\"fieldtype\":\"Link\",\"label\":\"Stock Entry Type\",\"options\":\"Stock Entry Type\"},{\"fieldname\":\"from_warehouse\",\"fieldtype\":\"Link\",\"label\":\"Source Warehouse\",\"options\":\"Warehouse\"}]},{\"width\":50,\"fields\":[{\"fieldname\":\"to_warehouse\",\"fieldtype\":\"Link\",\"label\":\"Target Warehouse\",\"options\":\"Warehouse\"},{\"fieldname\":\"project\",\"fieldtype\":\"Link\",\"label\":\"Project\",\"options\":\"Project\"},{\"fieldname\":\"cost_center\",\"fieldtype\":\"Link\",\"label\":\"Cost Center\",\"options\":\"Cost Center\"}]}],\"field_orientation\":\"left-right\",\"field_borders\":true},{\"label\":\"Transferred Items\",\"columns\":[{\"fields\":[{\"fieldname\":\"items\",\"fieldtype\":\"Table\",\"label\":\"Items\",\"options\":\"Stock Entry Detail\",\"table_columns\":[{\"fieldname\":\"item_code\",\"fieldtype\":\"Link\",\"label\":\"Item Code\",\"options\":\"Item\",\"width\":12},{\"fieldname\":\"item_name\",\"fieldtype\":\"Data\",\"label\":\"Item Name\",\"width\":18},{\"fieldname\":\"s_warehouse\",\"fieldtype\":\"Link\",\"label\":\"Source Warehouse\",\"options\":\"Warehouse\",\"width\":13},{\"fieldname\":\"t_warehouse\",\"fieldtype\":\"Link\",\"label\":\"Target Warehouse\",\"options\":\"Warehouse\",\"width\":13},{\"fieldname\":\"qty\",\"fieldtype\":\"Float\",\"label\":\"Qty\",\"width\":7},{\"fieldname\":\"uom\",\"fieldtype\":\"Link\",\"label\":\"UOM\",\"options\":\"UOM\",\"width\":7},{\"fieldname\":\"basic_rate\",\"fieldtype\":\"Currency\",\"label\":\"Basic Rate (as per Stock UOM)\",\"width\":10},{\"fieldname\":\"amount\",\"fieldtype\":\"Currency\",\"label\":\"Amount\",\"width\":10},{\"fieldname\":\"batch_no\",\"fieldtype\":\"Link\",\"label\":\"Batch No\",\"options\":\"Batch\",\"width\":5},{\"fieldname\":\"project\",\"fieldtype\":\"Link\",\"label\":\"Project\",\"options\":\"Project\",\"width\":5}],\"table_style\":\"lined\",\"table_bordered\":true,\"table_header\":\"styled\",\"table_cell_padding\":5}]}]},{\"label\":\"Valuation and Authorization\",\"columns\":[{\"width\":50,\"fields\":[{\"fieldname\":\"total_outgoing_value\",\"fieldtype\":\"Currency\",\"label\":\"Total Outgoing Value (Consumption)\"},{\"fieldname\":\"total_incoming_value\",\"fieldtype\":\"Currency\",\"label\":\"Total Incoming Value (Receipt)\"}]},{\"width\":50,\"fields\":[{\"fieldname\":\"value_difference\",\"fieldtype\":\"Currency\",\"label\":\"Total Value Difference (Incoming - Outgoing)\"},{\"fieldname\":\"total_amount\",\"fieldtype\":\"Currency\",\"label\":\"Total Amount\"}]}],\"field_orientation\":\"left-right\"},{\"label\":\"Remarks\",\"columns\":[{\"fields\":[{\"fieldname\":\"remarks\",\"fieldtype\":\"Text\",\"label\":\"Remarks\"}]}]}],\"footer\":{\"columns\":[{\"fields\":[{\"fieldname\":\"footer\",\"fieldtype\":\"Static Text\",\"label\":\"\",\"custom\":true,\"text\":\"E.LOG.03 | Material Transfer Voucher\",\"align\":\"center\"}]}]},\"page\":{\"size\":\"A4\",\"orientation\":\"Landscape\"}}"
+}

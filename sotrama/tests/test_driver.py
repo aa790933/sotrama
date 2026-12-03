@@ -19,9 +19,9 @@ class TestDriver(unittest.TestCase):
 
     def test_off_road_operator_can_be_recorded_without_road_licence(self):
         """Road licence details are required only for regulated transport tasks."""
-        from sotrama.tp.doctype.driver.driver import Driver
+        from sotrama.tp.doctype.fleet_driver.fleet_driver import FleetDriver as Driver
 
-        driver = frappe.new_doc("Driver")
+        driver = frappe.new_doc("Fleet Driver")
         driver.driver_name = "Test Driver"
         driver.license_number = None
         driver.license_class = None
@@ -30,19 +30,19 @@ class TestDriver(unittest.TestCase):
 
     def test_driver_license_expiry_warning(self):
         """Test that expired license shows warning."""
-        driver = frappe.new_doc("Driver")
+        driver = frappe.new_doc("Fleet Driver")
         driver.driver_name = "Test Driver"
         driver.company = _get_test_company()
         driver.license_number = "LIC-001"
         driver.license_expiry = add_days(today(), -1)  # expired yesterday
         driver.insert()  # Should not throw, just msgprint
-        frappe.delete_doc("Driver", driver.name, ignore_on_trash=True)
+        frappe.delete_doc("Fleet Driver", driver.name, ignore_on_trash=True)
 
 
 class TestDriverStatusWorkflow(unittest.TestCase):
     def setUp(self):
         self.company = _get_test_company()
-        self.driver = frappe.new_doc("Driver")
+        self.driver = frappe.new_doc("Fleet Driver")
         self.driver.driver_name = f"Test Driver {uuid.uuid4().hex[:8]}"
         self.driver.company = self.company
         self.driver.license_number = f"TEST-{uuid.uuid4().hex[:8]}"
@@ -51,22 +51,22 @@ class TestDriverStatusWorkflow(unittest.TestCase):
         self.driver.submit()
 
     def tearDown(self):
-        if frappe.db.exists("Driver", self.driver.name):
-            _delete_test_record("Driver", self.driver.name)
+        if frappe.db.exists("Fleet Driver", self.driver.name):
+            _delete_test_record("Fleet Driver", self.driver.name)
 
     def test_driver_status_uses_audited_transitions_and_revalidates_on_reactivation(
         self,
     ):
-        from sotrama.tp.doctype.driver.driver import update_driver_status
+        from sotrama.tp.doctype.fleet_driver.fleet_driver import update_driver_status
 
         update_driver_status(self.driver.name, "Suspended")
         self.assertEqual(
-            frappe.db.get_value("Driver", self.driver.name, "status"), "Suspended"
+            frappe.db.get_value("Fleet Driver", self.driver.name, "status"), "Suspended"
         )
 
         update_driver_status(self.driver.name, "Active")
         self.assertEqual(
-            frappe.db.get_value("Driver", self.driver.name, "status"), "Active"
+            frappe.db.get_value("Fleet Driver", self.driver.name, "status"), "Active"
         )
 
         update_driver_status(self.driver.name, "Terminated")
@@ -75,7 +75,7 @@ class TestDriverStatusWorkflow(unittest.TestCase):
 
         comments = frappe.get_all(
             "Comment",
-            filters={"reference_doctype": "Driver", "reference_name": self.driver.name},
+            filters={"reference_doctype": "Fleet Driver", "reference_name": self.driver.name},
             fields=["content"],
             order_by="creation asc",
         )
@@ -146,7 +146,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
         source_file = frappe._dict(
             name="FILE-DRIVER-SOURCE",
             content_hash="DRIVER-EVIDENCE-HASH",
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-PRIVATE-001",
             is_private=1,
             is_remote_file=False,
@@ -159,7 +159,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
                 can_access_driver_private_attachment(source_file, "hr@example.invalid")
             )
         has_permission.assert_called_once_with(
-            "Driver",
+            "Fleet Driver",
             "read",
             doc="DRV-PRIVATE-001",
             user="hr@example.invalid",
@@ -175,7 +175,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
                 )
             )
         has_permission.assert_called_once_with(
-            "Driver",
+            "Fleet Driver",
             "write",
             doc="DRV-PRIVATE-001",
             user="hr@example.invalid",
@@ -267,7 +267,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
 
         file_doc = frappe._dict(
             name="FILE-PUBLIC-URL",
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-001",
             file_url="/files/legacy-private-flag.pdf",
             is_private=1,
@@ -405,14 +405,14 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
 
         with patch("frappe.get_roles", return_value=["HR Manager"]):
             hr_condition = file_query_conditions("hr@example.invalid")
-        self.assertIn("Driver", hr_condition)
+        self.assertIn("Fleet Driver", hr_condition)
         self.assertIn("NOT IN", hr_condition)
 
     def test_driver_attachment_access_checks_parent_company_permission(self):
         from sotrama.permissions import can_access_driver_private_attachment
 
         driver_file = frappe._dict(
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-001",
         )
         with (
@@ -423,7 +423,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
                 can_access_driver_private_attachment(driver_file, "hr@example.invalid")
             )
         has_permission.assert_called_once_with(
-            "Driver",
+            "Fleet Driver",
             "read",
             doc="DRV-001",
             user="hr@example.invalid",
@@ -454,7 +454,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
             "Driver Compliance Record", "DCR-001", "parent"
         )
         has_permission.assert_called_once_with(
-            "Driver",
+            "Fleet Driver",
             "read",
             doc="DRV-CHILD-001",
             user="hr@example.invalid",
@@ -484,7 +484,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
             patch("frappe.has_permission", return_value=True),
         ):
             self.assertEqual(
-                getdoc_with_driver_attachment_filter("Driver", "DRV-001"), "loaded"
+                getdoc_with_driver_attachment_filter("Fleet Driver", "DRV-001"), "loaded"
             )
         self.assertEqual(docinfo.attachments, [])
         self.assertEqual(docinfo.attachment_logs, [])
@@ -503,7 +503,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
             patch("frappe.has_permission", return_value=True),
         ):
             get_docinfo_with_driver_attachment_filter(
-                doc=frappe._dict(doctype="Driver", name="DRV-001")
+                doc=frappe._dict(doctype="Fleet Driver", name="DRV-001")
             )
         self.assertEqual(separate_docinfo.attachments, [])
         self.assertEqual(separate_docinfo.attachment_logs, [])
@@ -540,10 +540,10 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
             self.assertRaises(frappe.PermissionError),
         ):
             get_docinfo_with_driver_attachment_filter(
-                doc=frappe._dict(doctype="Driver", name="DRV-RESTRICTED")
+                doc=frappe._dict(doctype="Fleet Driver", name="DRV-RESTRICTED")
             )
         has_permission.assert_called_once_with(
-            "Driver",
+            "Fleet Driver",
             "read",
             doc="DRV-RESTRICTED",
             user="fleet@example.invalid",
@@ -565,7 +565,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
             patch("frappe.has_permission", return_value=True),
         ):
             result = get_filtered_attachments_with_driver_attachment_filter(
-                "Driver", "DRV-001", "[]"
+                "Fleet Driver", "DRV-001", "[]"
             )
         self.assertEqual(result, [])
 
@@ -587,7 +587,7 @@ class TestDriverIntegration(unittest.TestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_driver_employee_link_remains_available_and_optional_by_default(self):
-        meta = frappe.get_meta("Driver", cached=False)
+        meta = frappe.get_meta("Fleet Driver", cached=False)
         employee_field = meta.get_field("employee")
         status_field = meta.get_field("status")
         self.assertIsNotNone(employee_field)
@@ -607,7 +607,7 @@ class TestDriverIntegration(unittest.TestCase):
         self.assertIn("set_df_property('employee', 'read_only'", script)
 
     def test_fleet_roles_cannot_remove_an_existing_hrms_employee_link(self):
-        driver = frappe.new_doc("Driver")
+        driver = frappe.new_doc("Fleet Driver")
         driver.company = "SOTRAMA-TEST-COMPANY"
         driver.employee = None
         with (
@@ -644,7 +644,7 @@ class TestDriverIntegration(unittest.TestCase):
         only_for.assert_called_once_with(["System Manager", "HR Manager"])
 
     def test_driver_licence_categories_include_the_2025_decree_categories(self):
-        driver_meta = frappe.get_meta("Driver", cached=False)
+        driver_meta = frappe.get_meta("Fleet Driver", cached=False)
         licence_field = driver_meta.get_field("license_class")
         categories = set((licence_field.options or "").splitlines())
         for category in (
@@ -670,7 +670,7 @@ class TestDriverIntegration(unittest.TestCase):
             self.assertTrue(driver_meta.get_field(fieldname).allow_on_submit)
 
     def test_driver_compliance_history_is_restricted_to_hr_manager(self):
-        driver_meta = frappe.get_meta("Driver", cached=False)
+        driver_meta = frappe.get_meta("Fleet Driver", cached=False)
         compliance_field = driver_meta.get_field("compliance_records")
         medical_expiry = driver_meta.get_field("medical_expiry")
         date_of_birth = driver_meta.get_field("date_of_birth")
@@ -877,7 +877,7 @@ class TestDriverIntegration(unittest.TestCase):
     def test_linking_employee_does_not_copy_personal_contact_details_to_fleet_fields(
         self,
     ):
-        from sotrama.tp.doctype.driver.driver import Driver
+        from sotrama.tp.doctype.fleet_driver.fleet_driver import FleetDriver as Driver
 
         employee = frappe._dict(
             employee_name="Mechanic Test",
@@ -889,7 +889,7 @@ class TestDriverIntegration(unittest.TestCase):
             date_of_joining="2020-01-15",
             check_permission=Mock(),
         )
-        driver = frappe.new_doc("Driver")
+        driver = frappe.new_doc("Fleet Driver")
         driver.employee = "EMP-TEST-001"
         with (
             patch("frappe.only_for"),
@@ -913,9 +913,9 @@ class TestDriverIntegration(unittest.TestCase):
         self.assertEqual(str(driver.hire_date), "2020-01-15")
 
     def test_existing_driver_employee_projection_is_company_filtered(self):
-        from sotrama.tp.doctype.driver.driver import Driver
+        from sotrama.tp.doctype.fleet_driver.fleet_driver import FleetDriver as Driver
 
-        driver = frappe.new_doc("Driver")
+        driver = frappe.new_doc("Fleet Driver")
         driver.employee = "EMP-TEST-001"
         driver.company = "COMPANY-A"
         driver.status = "Active"
@@ -991,7 +991,7 @@ class TestDriverIntegration(unittest.TestCase):
         )
 
         file_doc = frappe._dict(
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-TEST-001",
             attached_to_field="professional_certificate",
             sotrama_private_driver_attachment=0,
@@ -1005,7 +1005,7 @@ class TestDriverIntegration(unittest.TestCase):
                 file_has_permission(file_doc, user="workshop@example.com", ptype="read")
             )
         fleet_upload = frappe._dict(
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-TEST-001",
             attached_to_field="professional_certificate",
             is_private=0,
@@ -1048,7 +1048,7 @@ class TestDriverIntegration(unittest.TestCase):
 
         local_file = frappe._dict(
             name="FILE-LOCAL",
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-TEST-001",
             attached_to_field="professional_certificate",
             is_private=0,
@@ -1075,7 +1075,7 @@ class TestDriverIntegration(unittest.TestCase):
             is_new=lambda: False,
             get_doc_before_save=Mock(
                 return_value=frappe._dict(
-                    attached_to_doctype="Driver",
+                    attached_to_doctype="Fleet Driver",
                     attached_to_name="DRV-TEST-001",
                     attached_to_field="professional_certificate",
                 )
@@ -1092,7 +1092,7 @@ class TestDriverIntegration(unittest.TestCase):
         detached_file.save.assert_called_once_with(ignore_permissions=True)
 
         update_file = frappe._dict(
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-TEST-001",
             attached_to_field="professional_certificate",
             is_private=0,
@@ -1105,7 +1105,7 @@ class TestDriverIntegration(unittest.TestCase):
         update_file.save.assert_not_called()
 
         inconsistent_private_file = frappe._dict(
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-TEST-001",
             attached_to_field="professional_certificate",
             file_url="/files/legacy-public-certificate.pdf",
@@ -1113,7 +1113,7 @@ class TestDriverIntegration(unittest.TestCase):
             is_remote_file=False,
             get_doc_before_save=Mock(
                 return_value=frappe._dict(
-                    attached_to_doctype="Driver",
+                    attached_to_doctype="Fleet Driver",
                     attached_to_name="DRV-TEST-001",
                 )
             ),
@@ -1126,7 +1126,7 @@ class TestDriverIntegration(unittest.TestCase):
         inconsistent_private_file.handle_is_private_changed.assert_called_once_with()
 
         new_file = frappe._dict(
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-TEST-001",
             attached_to_field="professional_certificate",
             file_url="/files/driver-certificate.pdf",
@@ -1141,7 +1141,7 @@ class TestDriverIntegration(unittest.TestCase):
         new_file.handle_is_private_changed.assert_called_once_with()
 
         remote_file = frappe._dict(
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-TEST-001",
             attached_to_field="professional_certificate",
             is_private=0,
@@ -1173,7 +1173,7 @@ class TestDriverIntegration(unittest.TestCase):
                 return True
 
         class TestFile(DriverPrivateFileMixin, BaseFile):
-            attached_to_doctype = "Driver"
+            attached_to_doctype = "Fleet Driver"
             attached_to_name = "DRV-TEST-001"
             attached_to_field = "professional_certificate"
             sotrama_private_driver_attachment = 0
@@ -1210,7 +1210,7 @@ class TestDriverIntegration(unittest.TestCase):
 
         file_doc = frappe._dict(
             name="FILE-DRIVER-001",
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-TEST-001",
             attached_to_field="professional_certificate",
             is_private=0,
@@ -1233,7 +1233,7 @@ class TestDriverIntegration(unittest.TestCase):
 
         file_doc = frappe._dict(
             name="FILE-DRIVER-NO-REMOTE-FLAG",
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-TEST-003",
             attached_to_field="professional_certificate",
             file_url="/private/files/driver-certificate.pdf",
@@ -1263,7 +1263,7 @@ class TestDriverIntegration(unittest.TestCase):
 
         remote_file = frappe._dict(
             name="FILE-DRIVER-REMOTE",
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-TEST-002",
             attached_to_field="professional_certificate",
             file_url="https://example.invalid/driver-certificate.pdf",
@@ -1366,7 +1366,7 @@ class TestDriverIntegration(unittest.TestCase):
         source_file = frappe._dict(
             name="FILE-DRIVER-SOURCE",
             content_hash="DRIVER-EVIDENCE-HASH",
-            attached_to_doctype="Driver",
+            attached_to_doctype="Fleet Driver",
             attached_to_name="DRV-PRIVATE-001",
             attached_to_field="professional_certificate",
             file_url="/private/files/driver-evidence.pdf",

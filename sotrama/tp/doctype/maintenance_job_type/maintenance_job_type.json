@@ -40,11 +40,6 @@
    "fieldtype": "Float"
   },
   {
-   "label": "Default Mechanic Rate (DZD/hr)",
-   "fieldname": "default_rate",
-   "fieldtype": "Currency"
-  },
-  {
    "label": "Active",
    "fieldname": "active",
    "fieldtype": "Check",
@@ -105,5 +100,5 @@
   }
  ],
  "icon": "settings",
- "description": "Maintenance Job Type records for Sotrama public-works fleet operations."
+ "description": "Maintenance Job Type records for construction and public-works fleet operations."
 }

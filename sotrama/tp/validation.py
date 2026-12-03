@@ -18,10 +18,10 @@ def validate_submitted_vehicle(vehicle_name: str, fields: tuple[str, ...] = ()):
     if not vehicle_name:
         return None
 
-    validate_linked_document_read_permission("Vehicle", vehicle_name)
+    validate_linked_document_read_permission("Fleet Vehicle", vehicle_name)
     selected_fields = list(dict.fromkeys(("company", "docstatus", *fields)))
     vehicle = frappe.db.get_value(
-        "Vehicle", vehicle_name, selected_fields, as_dict=True
+        "Fleet Vehicle", vehicle_name, selected_fields, as_dict=True
     )
     if not vehicle:
         frappe.throw(_("Selected Vehicle does not exist."))
@@ -39,9 +39,9 @@ def validate_active_driver(driver_name: str, company: str | None = None):
     include off-road equipment operators. Regulated transport always performs
     its separate mandatory current-licence checks.
     """
-    validate_linked_document_read_permission("Driver", driver_name)
+    validate_linked_document_read_permission("Fleet Driver", driver_name)
     driver = frappe.db.get_value(
-        "Driver",
+        "Fleet Driver",
         driver_name,
         [
             "status",
@@ -63,7 +63,7 @@ def validate_active_driver(driver_name: str, company: str | None = None):
     if driver.company:
         from sotrama.tp.settings import validate_company_access
 
-        validate_company_access(driver.company, "Driver")
+        validate_company_access(driver.company, "Fleet Driver")
 
     if driver.status != "Active" or driver.docstatus != 1:
         frappe.throw(
@@ -157,12 +157,12 @@ def validate_professional_transport_certificate(driver_name: str, transport_kind
     if transport_kind not in regulated_activities:
         return
 
-    validate_linked_document_read_permission("Driver", driver_name)
-    driver = frappe.get_doc("Driver", driver_name)
+    validate_linked_document_read_permission("Fleet Driver", driver_name)
+    driver = frappe.get_doc("Fleet Driver", driver_name)
     if driver.company:
         from sotrama.tp.settings import validate_company_access
 
-        validate_company_access(driver.company, "Driver")
+        validate_company_access(driver.company, "Fleet Driver")
     if (
         not driver.license_number
         or not driver.license_class
@@ -240,7 +240,7 @@ def validate_professional_transport_certificate(driver_name: str, transport_kind
 
 def get_vehicle_status_before_out_of_service(vehicle_name: str):
     """Preserve the original non-OOS state across overlapping failure causes."""
-    current_status = frappe.db.get_value("Vehicle", vehicle_name, "vehicle_status")
+    current_status = frappe.db.get_value("Fleet Vehicle", vehicle_name, "vehicle_status")
     if current_status != "Out of Service":
         return current_status
 
@@ -335,10 +335,10 @@ def restore_vehicle_status_when_clear(
     holds = get_open_vehicle_safety_holds(
         vehicle_name, cancelled_doctype, cancelled_name
     )
-    current_status = frappe.db.get_value("Vehicle", vehicle_name, "vehicle_status")
+    current_status = frappe.db.get_value("Fleet Vehicle", vehicle_name, "vehicle_status")
     if not any(holds.values()) and current_status == "Out of Service":
         frappe.db.set_value(
-            "Vehicle",
+            "Fleet Vehicle",
             vehicle_name,
             "vehicle_status",
             fallback_status or "Active",

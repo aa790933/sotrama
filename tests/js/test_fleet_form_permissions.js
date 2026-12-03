@@ -193,17 +193,21 @@ form = makeForm({ doc: {
 	parts_used: [],
 	labour_lines: [{ amount: 12 }],
 	other_costs: [{ amount: 3 }],
+	total_parts_cost: 0,
 } });
 jobCardChildren["Job Card Part"].parts_used_remove(form);
 assert.equal(form.doc.total_parts_cost, 0);
+assert.equal(form.doc.estimated_parts_cost, 0);
 assert.equal(form.doc.total_labour_cost, 12);
 assert.equal(form.doc.total_other_cost, 3);
+assert.equal(form.doc.estimated_total_cost, 15);
 assert.equal(form.doc.total_cost, 15, "Single-row part removal must refresh the job-card total");
 
 form = makeForm({ doc: {
 	parts_used: [],
 	labour_lines: [{ amount: 12 }],
 	other_costs: [{ amount: 3 }],
+	total_parts_cost: 0,
 } });
 jobCardChildren["Job Card Part"].parts_used_delete(form);
 assert.equal(form.doc.total_cost, 15, "Bulk part deletion must refresh the job-card total");
@@ -212,17 +216,21 @@ form = makeForm({ doc: {
 	parts_used: [{ amount: 20 }],
 	labour_lines: [],
 	other_costs: [{ amount: 3 }],
+	total_parts_cost: 50,
 } });
 jobCardChildren["Job Card Labour"].labour_lines_remove(form);
-assert.equal(form.doc.total_cost, 23, "Single-row labour removal must refresh the job-card total");
+assert.equal(form.doc.total_cost, 53, "Actual stock valuation must remain in the recorded total");
+assert.equal(form.doc.estimated_total_cost, 23, "Estimated parts must remain separate from actual valuation");
 
 form = makeForm({ doc: {
 	parts_used: [{ amount: 20 }],
 	labour_lines: [{ amount: 12 }],
 	other_costs: [],
+	total_parts_cost: 50,
 } });
 jobCardChildren["Job Card Other Cost"].other_costs_remove(form);
-assert.equal(form.doc.total_cost, 32, "Single-row other-cost removal must refresh the job-card total");
+assert.equal(form.doc.total_cost, 62, "Actual stock valuation must remain in the recorded total");
+assert.equal(form.doc.estimated_total_cost, 32);
 
 const inspectionChildren = loadHandlers("sotrama/public/js/inspection.js");
 const inspectionItems = inspectionChildren["Inspection Item"];
@@ -270,7 +278,7 @@ assert.equal(inspectionDialogs[0].hidden, true);
 
 const vehicleHandlers = loadHandlers("sotrama/public/js/vehicle.js", {
 	canCreate: (doctype) => doctype === "Maintenance Job Card",
-})["Vehicle"];
+})["Fleet Vehicle"];
 form = makeForm({ docstatus: 1, doc: { name: "VEH-001", company: "SOTRAMA" } });
 vehicleHandlers.refresh(form);
 assert.deepEqual(form.buttons.map(([label]) => label), ["Create Job Card"], "Vehicle actions must only show doctypes the user can create");
@@ -295,7 +303,7 @@ form = makeForm({ docstatus: 1, permissions: [{ write: false }, { write: false }
 breakdownRefresh(form);
 assert.equal(form.buttons.length, 0, "Field-level write permission must not expose document status actions");
 
-const driverRefresh = loadHandlers("sotrama/public/js/driver.js")["Driver"].refresh;
+const driverRefresh = loadHandlers("sotrama/public/js/driver.js")["Fleet Driver"].refresh;
 form = makeForm({ docstatus: 1, doc: { name: "DRV-001", status: "Active" } });
 driverRefresh(form);
 assert.equal(form.buttons.length, 0, "Read-only users must not see Driver status actions");
@@ -306,17 +314,17 @@ form = makeForm({ docstatus: 1, permissions: [{ write: false }, { write: false }
 driverRefresh(form);
 assert.equal(form.buttons.length, 0, "Field-level write permission must not expose Driver status actions");
 
-const scheduleRefresh = loadHandlers("sotrama/public/js/maintenance_schedule.js")["Maintenance Schedule"].refresh;
-form = makeForm({ docstatus: 1, doc: { name: "SCH-001", status: "Active" } });
+const scheduleRefresh = loadHandlers("sotrama/public/js/fleet_maintenance_plan.js")["Fleet Maintenance Plan"].refresh;
+form = makeForm({ docstatus: 1, doc: { name: "FMP-2026-0001", status: "Active" } });
 scheduleRefresh(form);
-assert.equal(form.buttons.length, 0, "Read-only users must not see Maintenance Schedule status actions");
-form = makeForm({ docstatus: 1, permissions: [{ write: true }], doc: { name: "SCH-001", status: "Active" } });
+assert.equal(form.buttons.length, 0, "Read-only users must not see Fleet Maintenance Plan status actions");
+form = makeForm({ docstatus: 1, permissions: [{ write: true }], doc: { name: "FMP-2026-0001", status: "Active" } });
 scheduleRefresh(form);
-assert.equal(form.buttons.length, 2, "Users with write permission must see valid Maintenance Schedule status actions");
-form = makeForm({ docstatus: 1, permissions: [{ write: false }, { write: false }, { write: true }], doc: { name: "SCH-001", status: "Active" } });
+assert.equal(form.buttons.length, 2, "Users with write permission must see valid Fleet Maintenance Plan status actions");
+form = makeForm({ docstatus: 1, permissions: [{ write: false }, { write: false }, { write: true }], doc: { name: "FMP-2026-0001", status: "Active" } });
 scheduleRefresh(form);
 assert.equal(form.buttons.length, 0, "Field-level write permission must not expose schedule status actions");
-form = makeForm({ docstatus: 1, doc: { name: "SCH-001", status: "Completed", next_schedule: "SCH-002" } });
+form = makeForm({ docstatus: 1, doc: { name: "FMP-2026-0001", status: "Completed", next_schedule: "FMP-2026-0002" } });
 scheduleRefresh(form);
 assert.deepEqual(form.buttons.map(([label]) => label), ["Open Next Schedule"], "Read-only users must retain navigation to the generated successor schedule");
 
@@ -370,7 +378,7 @@ async function runAsyncRaceTests() {
 				}),
 			},
 		},
-	})["Driver"];
+	})["Fleet Driver"];
 	form = makeForm({ doc: { employee: "EMP-OLD", driver_name: "Current Name", company: "CURRENT-COMPANY" } });
 	const pending = driver.employee(form);
 	form.doc.employee = "EMP-NEW";
@@ -387,7 +395,7 @@ async function runAsyncRaceTests() {
 				}),
 			},
 		},
-	})["Vehicle"];
+	})["Fleet Vehicle"];
 	form = makeForm({ doc: {
 		company: "COMPANY-A",
 		parts_warehouse: "WH-OLD",
@@ -413,7 +421,7 @@ async function runAsyncRaceTests() {
 				resolveCompanyDefaults = resolve;
 			}),
 		},
-	})["Vehicle"];
+	})["Fleet Vehicle"];
 	form = makeForm({ isNew: true, doc: { company: "COMPANY-A" } });
 	const pendingDefaults = vehicleDefaults.company(form);
 	await new Promise((resolve) => setImmediate(resolve));
@@ -442,7 +450,7 @@ async function runAsyncRaceTests() {
 	})["Maintenance Job Card"];
 	form = makeForm({ doc: {
 		vehicle: "VEH-OLD",
-		maintenance_schedule: "SCH-OLD",
+		maintenance_schedule: "FMP-OLD",
 		cost_center: "CC-OLD",
 		odometer_before: 500,
 	} });

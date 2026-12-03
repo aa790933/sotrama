@@ -1,4 +1,4 @@
-"""Maintenance schedule and odometer-based due reminders."""
+"""Maintenance schedule and meter-based due reminders."""
 
 import hashlib
 
@@ -13,13 +13,20 @@ from .common import _user_for_role
 
 def check_maintenance_due():
     """
-    Scan all active Maintenance Schedules for upcoming due dates.
+    Scan all active Fleet Maintenance Plans for upcoming due dates.
     Creates a ToDo for the Fleet Manager.
     """
     schedules = frappe.get_all(
-        "Maintenance Schedule",
+        "Fleet Maintenance Plan",
         filters={"status": "Active", "docstatus": 1},
-        fields=["name", "vehicle", "next_due_date", "next_due_odometer", "job_type"],
+        fields=[
+            "name",
+            "vehicle",
+            "next_due_date",
+            "next_due_odometer",
+            "next_due_engine_hours",
+            "job_type",
+        ],
         limit_page_length=0,
     )
     vehicle_names = list(
@@ -27,9 +34,15 @@ def check_maintenance_due():
     )
     vehicle_rows = (
         frappe.get_all(
-            "Vehicle",
+            "Fleet Vehicle",
             filters={"name": ["in", vehicle_names]},
-            fields=["name", "current_odometer", "docstatus", "vehicle_status"],
+            fields=[
+                "name",
+                "current_odometer",
+                "current_engine_hours",
+                "docstatus",
+                "vehicle_status",
+            ],
             limit_page_length=0,
         )
         if vehicle_names
@@ -39,10 +52,13 @@ def check_maintenance_due():
     odometers_by_vehicle = {
         vehicle.name: vehicle.current_odometer or 0 for vehicle in vehicle_rows
     }
+    engine_hours_by_vehicle = {
+        vehicle.name: vehicle.current_engine_hours or 0 for vehicle in vehicle_rows
+    }
 
     existing_todos = frappe.get_all(
         "ToDo",
-        filters={"reference_type": "Maintenance Schedule"},
+        filters={"reference_type": "Fleet Maintenance Plan"},
         or_filters=[
             ["ToDo", "description", "like", "Maintenance Due:%"],
             ["ToDo", "description", "like", "Maintenance à effectuer :%"],
@@ -78,6 +94,15 @@ def check_maintenance_due():
                     )
                 )
 
+        if sched.next_due_engine_hours:
+            current_engine_hours = engine_hours_by_vehicle.get(sched.vehicle, 0)
+            if current_engine_hours >= sched.next_due_engine_hours:
+                due_reasons.append(
+                    _("engine hours {0} (target {1})").format(
+                        current_engine_hours, sched.next_due_engine_hours
+                    )
+                )
+
         if (
             not due_reasons
             or not vehicle_row
@@ -88,7 +113,7 @@ def check_maintenance_due():
 
         allocated_to = _user_for_role(
             "Fleet Manager",
-            "Maintenance Schedule",
+            "Fleet Maintenance Plan",
             sched.name,
             role_users_cache=role_users_cache,
             known_existing=True,
@@ -144,7 +169,7 @@ def check_maintenance_due():
                 + "\n"
                 + alert_signature
             )
-            todo.reference_type = "Maintenance Schedule"
+            todo.reference_type = "Fleet Maintenance Plan"
             todo.reference_name = sched["name"]
             todo.priority = "Medium"
             todo.allocated_to = allocated_to
@@ -166,5 +191,7 @@ def _maintenance_alert_signature(schedule):
         f"{schedule.name}|{schedule.next_due_date or '-'}|"
         f"{schedule.next_due_odometer or '-'}"
     )
+    if schedule.get("next_due_engine_hours"):
+        cycle_data += f"|engine-hours:{schedule.next_due_engine_hours}"
     signature = hashlib.sha256(cycle_data.encode("utf-8")).hexdigest()[:16]
     return f"[SOTRAMA-MAINTENANCE-CYCLE:{signature}]"

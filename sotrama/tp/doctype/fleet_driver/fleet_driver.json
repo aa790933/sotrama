@@ -1,6 +1,6 @@
 {
  "doctype": "DocType",
- "name": "Driver",
+ "name": "Fleet Driver",
  "module": "TP",
  "fields": [
   {
@@ -67,7 +67,7 @@
    "description": "Driving licence number. HR-only; Fleet Manager sees the licence category and expiry instead."
   },
   {
-   "label": "Algerian Licence Category",
+   "label": "Driving Licence Category",
    "fieldname": "license_class",
    "fieldtype": "Select",
    "options": "\nA1\nA\nB\nB(E)\nC1\nC1(E)\nC\nC(E)\nD\nD(E)\nF",
@@ -356,5 +356,5 @@
   }
  ],
  "icon": "user-round",
- "description": "Driver records for Sotrama public-works fleet operations."
+ "description": "Driver records for construction and public-works fleet operations."
 }

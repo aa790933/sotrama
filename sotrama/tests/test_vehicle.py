@@ -35,9 +35,9 @@ class TestVehicle(unittest.TestCase):
     def tearDown(self):
         """Clean up test data."""
         if getattr(self, "created_vehicle", None) and frappe.db.exists(
-            "Vehicle", self.created_vehicle
+            "Fleet Vehicle", self.created_vehicle
         ):
-            _delete_test_record("Vehicle", self.created_vehicle)
+            _delete_test_record("Fleet Vehicle", self.created_vehicle)
         for doctype, document in (
             ("Vehicle Model", getattr(self, "model", None)),
             ("Vehicle Make", getattr(self, "make", None)),
@@ -51,7 +51,7 @@ class TestVehicle(unittest.TestCase):
 
     def test_vehicle_creation_with_required_fields(self):
         """Test that a Vehicle can be created with all required fields."""
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = self.company
         vehicle.license_plate = "TEST-001"
         vehicle.vehicle_make = self.make.name
@@ -75,7 +75,23 @@ class TestVehicle(unittest.TestCase):
         self.assertRegex(vehicle.name, r"^VEH-\d{4}-\d{4}$")
         self.assertFalse(vehicle.company_classification)
 
-        vehicle_meta = frappe.get_meta("Vehicle", cached=False)
+        vehicle_meta = frappe.get_meta("Fleet Vehicle", cached=False)
+        currency_field = vehicle_meta.get_field("currency")
+        self.assertEqual(currency_field.fieldtype, "Link")
+        self.assertEqual(currency_field.options, "Currency")
+        self.assertEqual(currency_field.fetch_from, "company.default_currency")
+        self.assertTrue(currency_field.read_only)
+        self.assertEqual(
+            vehicle.currency,
+            frappe.db.get_value("Company", self.company, "default_currency"),
+        )
+        for fieldname in (
+            "acquisition_value",
+            "current_value",
+            "salvage_value",
+            "insurance_value",
+        ):
+            self.assertEqual(vehicle_meta.get_field(fieldname).options, "currency")
         self.assertTrue(vehicle_meta.get_field("company_classification").hidden)
         self.assertFalse(vehicle_meta.get_field("company_classification").reqd)
         self.assertFalse(vehicle_meta.get_field("section_vehicle_identity").collapsible)
@@ -116,7 +132,7 @@ class TestVehicle(unittest.TestCase):
             ],
         )
 
-        _delete_test_record("Vehicle", vehicle.name)
+        _delete_test_record("Fleet Vehicle", vehicle.name)
 
     def test_vehicle_rejects_invalid_acquisition_and_depreciation_values(self):
         invalid_values = (
@@ -137,7 +153,7 @@ class TestVehicle(unittest.TestCase):
         )
         for index, (values, message) in enumerate(invalid_values):
             with self.subTest(values=values):
-                vehicle = frappe.new_doc("Vehicle")
+                vehicle = frappe.new_doc("Fleet Vehicle")
                 vehicle.company = self.company
                 vehicle.license_plate = (
                     f"TEST-INVALID-ASSET-{index}-{uuid.uuid4().hex[:4]}"
@@ -153,11 +169,11 @@ class TestVehicle(unittest.TestCase):
                     with self.assertRaisesRegex(frappe.ValidationError, message):
                         vehicle.insert(ignore_permissions=True)
                 finally:
-                    if vehicle.name and frappe.db.exists("Vehicle", vehicle.name):
-                        _delete_test_record("Vehicle", vehicle.name)
+                    if vehicle.name and frappe.db.exists("Fleet Vehicle", vehicle.name):
+                        _delete_test_record("Fleet Vehicle", vehicle.name)
 
     def test_legacy_invalid_asset_values_do_not_block_unrelated_vehicle_edits(self):
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = self.company
         vehicle.license_plate = f"TEST-LEGACY-ASSET-{uuid.uuid4().hex[:6]}"
         vehicle.vehicle_category = "Truck"
@@ -168,7 +184,7 @@ class TestVehicle(unittest.TestCase):
         self.created_vehicle = vehicle.name
 
         frappe.db.set_value(
-            "Vehicle",
+            "Fleet Vehicle",
             vehicle.name,
             {
                 "acquisition_value": -1,
@@ -184,10 +200,10 @@ class TestVehicle(unittest.TestCase):
         self.assertEqual(vehicle.depreciation_rate, 101)
         self.assertEqual(vehicle.salvage_value, -2)
         self.assertEqual(vehicle.notes, "Unrelated legacy record update")
-        _delete_test_record("Vehicle", vehicle.name)
+        _delete_test_record("Fleet Vehicle", vehicle.name)
 
     def test_vehicle_document_statuses_are_recalculated_on_parent_save(self):
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.append(
             "vehicle_documents",
             {
@@ -220,7 +236,7 @@ class TestVehicle(unittest.TestCase):
         )
 
     def test_cancelling_vehicle_closes_only_its_document_expiry_alerts(self):
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.name = "VEH-CANCEL-EXPIRY-001"
         expiry_todo = frappe._dict(
             name="TODO-VEHICLE-EXPIRY",
@@ -236,11 +252,11 @@ class TestVehicle(unittest.TestCase):
 
         with (
             patch(
-                "sotrama.tp.doctype.vehicle.vehicle.frappe.get_all",
+                "sotrama.tp.doctype.fleet_vehicle.fleet_vehicle.frappe.get_all",
                 return_value=[expiry_todo, legacy_todo, unrelated_todo],
             ) as get_all,
             patch(
-                "sotrama.tp.doctype.vehicle.vehicle.frappe.db.set_value"
+                "sotrama.tp.doctype.fleet_vehicle.fleet_vehicle.frappe.db.set_value"
             ) as set_value,
         ):
             vehicle._cancel_related_records()
@@ -248,7 +264,7 @@ class TestVehicle(unittest.TestCase):
         get_all.assert_called_once_with(
             "ToDo",
             filters={
-                "reference_type": "Vehicle",
+                "reference_type": "Fleet Vehicle",
                 "reference_name": vehicle.name,
                 "status": "Open",
             },
@@ -256,7 +272,7 @@ class TestVehicle(unittest.TestCase):
             limit_page_length=0,
         )
         set_value.assert_any_call(
-            "Vehicle", vehicle.name, "vehicle_status", "Out of Service"
+            "Fleet Vehicle", vehicle.name, "vehicle_status", "Out of Service"
         )
         set_value.assert_any_call(
             "ToDo", expiry_todo.name, "status", "Closed", update_modified=False
@@ -272,28 +288,28 @@ class TestVehicle(unittest.TestCase):
         )
 
     def test_vehicle_registration_or_fleet_number_is_unique_within_company(self):
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = self.company
         vehicle.license_plate = " duplicate-fleet-001 "
         vehicle.vehicle_category = "Truck"
         vehicle.insert(ignore_permissions=True)
         self.assertEqual(vehicle.license_plate, "DUPLICATE-FLEET-001")
 
-        duplicate = frappe.new_doc("Vehicle")
+        duplicate = frappe.new_doc("Fleet Vehicle")
         duplicate.company = self.company
         duplicate.license_plate = "duplicate-fleet-001"
         duplicate.vehicle_category = "Truck"
         with self.assertRaises(frappe.ValidationError):
             duplicate.insert(ignore_permissions=True)
 
-        _delete_test_record("Vehicle", vehicle.name)
+        _delete_test_record("Fleet Vehicle", vehicle.name)
 
     def test_vehicle_rejects_a_model_from_a_different_make(self):
         other_make = frappe.new_doc("Vehicle Make")
         other_make.make_name = f"Other Make {uuid.uuid4().hex[:6]}"
         other_make.insert(ignore_permissions=True)
 
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = self.company
         vehicle.license_plate = f"TEST-MODEL-{uuid.uuid4().hex[:6]}"
         vehicle.vehicle_category = "Truck"
@@ -312,7 +328,7 @@ class TestVehicle(unittest.TestCase):
         classification.registration_number = f"LEGACY-{uuid.uuid4().hex[:8]}"
         classification.insert(ignore_permissions=True)
 
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = self.company
         vehicle.license_plate = f"TEST-LEGACY-{uuid.uuid4().hex[:6]}"
         vehicle.vehicle_category = "Truck"
@@ -324,12 +340,12 @@ class TestVehicle(unittest.TestCase):
         vehicle.license_plate = f"{vehicle.license_plate}-EDITED"
         vehicle.save(ignore_permissions=True)
         self.assertEqual(vehicle.company_classification, classification.name)
-        _delete_test_record("Vehicle", vehicle.name)
+        _delete_test_record("Fleet Vehicle", vehicle.name)
         _delete_test_record("Company Classification", classification.name)
 
     def test_vehicle_rejects_an_inactive_model(self):
         self.model.db_set("active", 0)
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = self.company
         vehicle.license_plate = f"TEST-INACTIVE-{uuid.uuid4().hex[:6]}"
         vehicle.vehicle_category = "Truck"
@@ -370,10 +386,10 @@ class TestVehicle(unittest.TestCase):
         self.assertEqual(make_meta.naming_rule, "By fieldname")
         self.assertEqual(make_meta.autoname, "field:make_name")
         self.assertEqual(
-            frappe.get_meta("Vehicle", cached=False).title_field, "license_plate"
+            frappe.get_meta("Fleet Vehicle", cached=False).title_field, "license_plate"
         )
         self.assertEqual(
-            frappe.get_meta("Driver", cached=False).title_field, "driver_name"
+            frappe.get_meta("Fleet Driver", cached=False).title_field, "driver_name"
         )
         self.assertEqual(
             frappe.get_meta("Maintenance Job Type", cached=False).title_field,
@@ -392,11 +408,11 @@ class TestVehicle(unittest.TestCase):
         expected_patterns = {
             "Breakdown Incident": "BRK-.YYYY.-.####",
             "Company Classification": "CLAS-.YYYY.-.####",
-            "Driver": "DRV-.####",
+            "Fleet Driver": "DRV-.####",
             "Maintenance Job Card": "JC-.YYYY.-.####",
-            "Maintenance Schedule": "SCH-.YYYY.-.####",
+            "Fleet Maintenance Plan": "FMP-.YYYY.-.####",
             "Operational Task": "OT-.YYYY.-.####",
-            "Vehicle": "VEH-.YYYY.-.####",
+            "Fleet Vehicle": "VEH-.YYYY.-.####",
             "Vehicle Inspection": "INSP-.YYYY.-.####",
         }
         for doctype, pattern in expected_patterns.items():
@@ -556,7 +572,7 @@ class TestVehicle(unittest.TestCase):
         )
         legacy_job_type.db_insert()
 
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = self.company
         vehicle.license_plate = f"TEST-RENAME-{uuid.uuid4().hex[:6]}"
         vehicle.vehicle_category = "Truck"
@@ -597,7 +613,7 @@ class TestVehicle(unittest.TestCase):
         self.assertTrue(frappe.db.exists("Vehicle Model", new_model_name))
         self.assertTrue(frappe.db.exists("Maintenance Job Type", job_type_name))
 
-        _delete_test_record("Vehicle", vehicle.name)
+        _delete_test_record("Fleet Vehicle", vehicle.name)
         _delete_test_record("Vehicle Model", new_legacy_model_name)
         _delete_test_record("Vehicle Model", new_model_name)
         _delete_test_record("Vehicle Make", make_name)
@@ -757,7 +773,7 @@ class TestVehicle(unittest.TestCase):
     def test_vehicle_picker_queries_only_offer_submitted_vehicles(self):
         for script_name in (
             "operational_task.js",
-            "maintenance_schedule.js",
+            "fleet_maintenance_plan.js",
             "job_card.js",
             "inspection.js",
             "breakdown.js",
@@ -778,7 +794,7 @@ class TestVehicle(unittest.TestCase):
             "const filters = { status: 'Active', docstatus: 1 }", inspection_js
         )
 
-        for script_name in ("maintenance_schedule.js", "job_card.js"):
+        for script_name in ("fleet_maintenance_plan.js", "job_card.js"):
             source = (
                 _sotrama_package_path() / "public" / "js" / script_name
             ).read_text(encoding="utf-8")
@@ -861,7 +877,7 @@ class TestVehicle(unittest.TestCase):
         alternate_model.model_name = f"Alternate Model {uuid.uuid4().hex[:6]}"
         alternate_model.insert(ignore_permissions=True)
 
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.license_plate = f"MAKE-TEST-{uuid.uuid4().hex[:6]}"
         vehicle.company = self.company
         vehicle.vehicle_category = "Truck"
@@ -877,11 +893,11 @@ class TestVehicle(unittest.TestCase):
         with self.assertRaises(frappe.ValidationError):
             vehicle.save(ignore_permissions=True)
 
-        _delete_test_record("Vehicle", vehicle.name)
+        _delete_test_record("Fleet Vehicle", vehicle.name)
         _delete_test_record("Vehicle Model", alternate_model.name)
 
     def test_fleet_transactions_reject_draft_vehicle_links(self):
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.license_plate = f"DRAFT-TEST-{uuid.uuid4().hex[:6]}"
         vehicle.company = self.company
         vehicle.vehicle_category = "Truck"
@@ -889,7 +905,7 @@ class TestVehicle(unittest.TestCase):
 
         operations = (
             (frappe.new_doc("Operational Task"), "_validate_vehicle"),
-            (frappe.new_doc("Maintenance Schedule"), "_set_company_from_vehicle"),
+            (frappe.new_doc("Fleet Maintenance Plan"), "_set_company_from_vehicle"),
             (frappe.new_doc("Maintenance Job Card"), "_set_company_and_cost_center"),
             (frappe.new_doc("Vehicle Inspection"), "_set_company_from_vehicle"),
             (frappe.new_doc("Breakdown Incident"), "_set_company_from_vehicle"),
@@ -906,7 +922,7 @@ class TestVehicle(unittest.TestCase):
         from sotrama.tp.validation import validate_submitted_vehicle
 
         self.assertEqual(validate_submitted_vehicle(vehicle.name).docstatus, 1)
-        _delete_test_record("Vehicle", vehicle.name)
+        _delete_test_record("Fleet Vehicle", vehicle.name)
 
     def test_fleet_reference_master_migration_normalizes_legacy_rows(self):
         from sotrama.migrations.fleet_reference_masters import (
@@ -1046,7 +1062,7 @@ class TestVehicle(unittest.TestCase):
         _delete_test_record("Maintenance Job Type", cancelled_job_type.name)
 
     def test_vehicle_asset_link_requires_readable_submitted_same_company_asset(self):
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = self.company
         vehicle.asset = "ASSET-TEST-001"
         asset = frappe._dict(
@@ -1061,7 +1077,7 @@ class TestVehicle(unittest.TestCase):
             ) as check_read,
             patch("sotrama.tp.settings.validate_company_access") as check_company,
             patch(
-                "sotrama.tp.doctype.vehicle.vehicle.frappe.db.get_value",
+                "sotrama.tp.doctype.fleet_vehicle.fleet_vehicle.frappe.db.get_value",
                 return_value=asset,
             ),
         ):
@@ -1075,7 +1091,7 @@ class TestVehicle(unittest.TestCase):
             patch("sotrama.tp.validation.validate_linked_document_read_permission"),
             patch("sotrama.tp.settings.validate_company_access"),
             patch(
-                "sotrama.tp.doctype.vehicle.vehicle.frappe.db.get_value",
+                "sotrama.tp.doctype.fleet_vehicle.fleet_vehicle.frappe.db.get_value",
                 return_value=asset,
             ),
             self.assertRaises(frappe.ValidationError),
@@ -1087,7 +1103,7 @@ class TestVehicle(unittest.TestCase):
         with (
             patch("sotrama.tp.validation.validate_linked_document_read_permission"),
             patch(
-                "sotrama.tp.doctype.vehicle.vehicle.frappe.db.get_value",
+                "sotrama.tp.doctype.fleet_vehicle.fleet_vehicle.frappe.db.get_value",
                 return_value=asset,
             ),
             self.assertRaises(frappe.ValidationError),
@@ -1099,7 +1115,7 @@ class TestVehicle(unittest.TestCase):
             migrate_fleet_document_options as execute,
         )
 
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = self.company
         vehicle.license_plate = f"TEST-DOC-{uuid.uuid4().hex[:8]}"
         vehicle.registration_document = "/files/test-shared-document.pdf"
@@ -1108,14 +1124,14 @@ class TestVehicle(unittest.TestCase):
         vehicle.technical_document = "/files/test-technical.pdf"
         vehicle.insert(ignore_permissions=True)
         frappe.db.set_value(
-            "Vehicle", vehicle.name, "vehicle_category", "Grader", update_modified=False
+            "Fleet Vehicle", vehicle.name, "vehicle_category", "Grader", update_modified=False
         )
 
         legacy_row = frappe.get_doc(
             {
                 "doctype": "Vehicle Document",
                 "parent": vehicle.name,
-                "parenttype": "Vehicle",
+                "parenttype": "Fleet Vehicle",
                 "parentfield": "vehicle_documents",
                 "idx": 1,
                 "document_type": "Carte d'immatriculation",
@@ -1143,7 +1159,7 @@ class TestVehicle(unittest.TestCase):
         execute()
 
         self.assertEqual(
-            frappe.db.get_value("Vehicle", vehicle.name, "vehicle_category"),
+            frappe.db.get_value("Fleet Vehicle", vehicle.name, "vehicle_category"),
             "Motor Grader",
         )
         self.assertEqual(
@@ -1171,7 +1187,7 @@ class TestVehicle(unittest.TestCase):
 
         rows = frappe.get_all(
             "Vehicle Document",
-            filters={"parent": vehicle.name, "parenttype": "Vehicle"},
+            filters={"parent": vehicle.name, "parenttype": "Fleet Vehicle"},
             fields=["document_type", "attachment"],
             order_by="idx asc",
         )
@@ -1187,7 +1203,7 @@ class TestVehicle(unittest.TestCase):
                 ("/files/test-technical.pdf", "Technical Inspection"),
             },
         )
-        _delete_test_record("Vehicle", vehicle.name)
+        _delete_test_record("Fleet Vehicle", vehicle.name)
         _delete_test_record("Operational Task", legacy_task.name)
         _delete_test_record("Company Classification", legacy_classification.name)
 
@@ -1209,7 +1225,7 @@ class TestVehicle(unittest.TestCase):
                 "Other Document",
             ],
         )
-        vehicle_meta = frappe.get_meta("Vehicle", cached=False)
+        vehicle_meta = frappe.get_meta("Fleet Vehicle", cached=False)
         for legacy_field in (
             "registration_document",
             "insurance_document",
@@ -1219,7 +1235,7 @@ class TestVehicle(unittest.TestCase):
             self.assertTrue(vehicle_meta.get_field(legacy_field).hidden, legacy_field)
 
     def test_vehicle_categories_cover_public_works_machinery(self):
-        meta = frappe.get_meta("Vehicle", cached=False)
+        meta = frappe.get_meta("Fleet Vehicle", cached=False)
         category = meta.get_field("vehicle_category")
         self.assertEqual(category.label, "Vehicle / Equipment Category")
         options = set(category.options.splitlines())
@@ -1253,7 +1269,7 @@ class TestVehicle(unittest.TestCase):
         self.assertIn("active: 1", model_js)
 
     def test_company_classification_is_optional_and_hidden_from_vehicle_workflow(self):
-        vehicle_field = frappe.get_meta("Vehicle", cached=False).get_field(
+        vehicle_field = frappe.get_meta("Fleet Vehicle", cached=False).get_field(
             "company_classification"
         )
         settings_field = frappe.get_meta("TP Settings", cached=False).get_field(
@@ -1283,7 +1299,7 @@ class TestVehicle(unittest.TestCase):
 
     def test_vehicle_license_plate_required(self):
         """Test that License Plate is required."""
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = self.company
         vehicle.vehicle_category = "Truck"
         with self.assertRaises(frappe.ValidationError):
@@ -1291,7 +1307,7 @@ class TestVehicle(unittest.TestCase):
 
     def test_vehicle_chassis_too_short(self):
         """Test that Chassis Number must be at least 10 characters."""
-        vehicle = frappe.new_doc("Vehicle")
+        vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = self.company
         vehicle.license_plate = "TEST-002"
         vehicle.vehicle_category = "Truck"

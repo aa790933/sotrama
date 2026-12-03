@@ -1,20 +1,20 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_months, today
+from frappe.utils import add_months, flt, today
 
-MAINTENANCE_SCHEDULE_STATUS_TRANSITIONS = {
+FLEET_MAINTENANCE_PLAN_STATUS_TRANSITIONS = {
     "Active": {"Paused", "Completed"},
     "Paused": {"Active", "Completed"},
     "Completed": set(),
 }
 
 
-class MaintenanceSchedule(Document):
+class FleetMaintenancePlan(Document):
     """
-    Maintenance Schedule — defines recurring preventive maintenance
-    for a vehicle. Supports both calendar-interval and mileage-interval
-    rules. Auto-generates the next occurrence on completion.
+    Fleet Maintenance Plan — defines recurring preventive maintenance
+    for a vehicle. Supports calendar, mileage, and operating-hour intervals.
+    Auto-generates the next occurrence on completion.
     """
 
     def validate(self):
@@ -35,7 +35,7 @@ class MaintenanceSchedule(Document):
             or previous.job_type != self.job_type
         )
         if not job_type_changed or frappe.flags.get(
-            "in_maintenance_schedule_generation"
+            "in_fleet_maintenance_plan_generation"
         ):
             return
 
@@ -48,7 +48,7 @@ class MaintenanceSchedule(Document):
     def _validate_status_transition(self):
         previous = self.get_doc_before_save()
         if self.docstatus == 0 and self.status != "Active":
-            frappe.throw(_("A new Maintenance Schedule must start in Active status."))
+            frappe.throw(_("A new Fleet Maintenance Plan must start in Active status."))
         status_changed = not previous or previous.status != self.status
         if not status_changed:
             return
@@ -56,10 +56,10 @@ class MaintenanceSchedule(Document):
             previous
             and previous.docstatus == 1
             and self.status
-            not in MAINTENANCE_SCHEDULE_STATUS_TRANSITIONS.get(previous.status, set())
+            not in FLEET_MAINTENANCE_PLAN_STATUS_TRANSITIONS.get(previous.status, set())
         ):
             frappe.throw(
-                _("Maintenance Schedule cannot change from {0} to {1}.").format(
+                _("Fleet Maintenance Plan cannot change from {0} to {1}.").format(
                     previous.status, self.status
                 )
             )
@@ -73,14 +73,30 @@ class MaintenanceSchedule(Document):
                     "Record the last service odometer before completing a mileage-based schedule."
                 )
             )
+        if (
+            self.status == "Completed"
+            and self.schedule_type == "Operating Hours"
+            and self.last_service_engine_hours is None
+        ):
+            frappe.throw(
+                _(
+                    "Record the last service engine hours before completing an operating-hours schedule."
+                )
+            )
 
     def _validate_system_managed_fields(self):
         previous = self.get_doc_before_save()
-        fields = ("next_schedule", "last_service_job_card")
+        fields = (
+            "next_schedule",
+            "last_service_job_card",
+            "last_service_engine_hours",
+            "next_due_engine_hours",
+        )
         if not previous:
             if any(
-                self.get(fieldname) for fieldname in fields
-            ) and not frappe.flags.get("in_maintenance_schedule_generation"):
+                self.get(fieldname)
+                for fieldname in ("next_schedule", "last_service_job_card")
+            ) and not frappe.flags.get("in_fleet_maintenance_plan_generation"):
                 frappe.throw(
                     _(
                         "Next Schedule and Last Service Job Card are managed by the maintenance workflow."
@@ -88,7 +104,13 @@ class MaintenanceSchedule(Document):
                 )
             return
         for fieldname in fields:
-            if self.get(fieldname) != previous.get(fieldname):
+            current_value = self.get(fieldname)
+            previous_value = previous.get(fieldname)
+            if fieldname in {"last_service_engine_hours", "next_due_engine_hours"}:
+                changed = flt(current_value) != flt(previous_value)
+            else:
+                changed = current_value != previous_value
+            if changed:
                 frappe.throw(
                     _("{0} is managed by the maintenance workflow.").format(
                         frappe.get_meta(self.doctype).get_label(fieldname)
@@ -103,7 +125,7 @@ class MaintenanceSchedule(Document):
             self._create_next_occurrence()
         self.add_comment(
             "Edit",
-            _("Maintenance Schedule status changed from {0} to {1}.").format(
+            _("Fleet Maintenance Plan status changed from {0} to {1}.").format(
                 previous.status, self.status
             ),
         )
@@ -119,15 +141,15 @@ class MaintenanceSchedule(Document):
         if vehicle_company:
             from sotrama.tp.settings import validate_company_access
 
-            validate_company_access(vehicle_company, "Vehicle")
+            validate_company_access(vehicle_company, "Fleet Vehicle")
         if self.company and vehicle_company and self.company != vehicle_company:
             frappe.throw(
-                _("Maintenance Schedule Company must match the Vehicle Company.")
+                _("Fleet Maintenance Plan Company must match the Vehicle Company.")
             )
         self.company = vehicle_company or self.company
         from sotrama.tp.settings import validate_company_access
 
-        validate_company_access(self.company, "Maintenance Schedule")
+        validate_company_access(self.company, "Fleet Maintenance Plan")
 
     def on_submit(self):
         self._create_next_occurrence()
@@ -135,13 +157,13 @@ class MaintenanceSchedule(Document):
     def on_cancel(self):
         """Release predecessor links when a generated successor is cancelled."""
         predecessors = frappe.get_all(
-            "Maintenance Schedule",
+            "Fleet Maintenance Plan",
             filters={"next_schedule": self.name},
             pluck="name",
             limit_page_length=0,
         )
         for predecessor in predecessors:
-            predecessor_doc = frappe.get_doc("Maintenance Schedule", predecessor)
+            predecessor_doc = frappe.get_doc("Fleet Maintenance Plan", predecessor)
             if predecessor_doc.company != self.company:
                 frappe.throw(
                     _("Cannot update a predecessor schedule from another Company."),
@@ -149,20 +171,20 @@ class MaintenanceSchedule(Document):
                 )
             from sotrama.tp.settings import validate_company_access
 
-            validate_company_access(predecessor_doc.company, "Maintenance Schedule")
+            validate_company_access(predecessor_doc.company, "Fleet Maintenance Plan")
             if not frappe.has_permission(
-                "Maintenance Schedule", "write", doc=predecessor_doc
+                "Fleet Maintenance Plan", "write", doc=predecessor_doc
             ):
                 frappe.throw(
-                    _("You do not have permission to update the predecessor Maintenance Schedule."),
+                    _("You do not have permission to update the predecessor Fleet Maintenance Plan."),
                     frappe.PermissionError,
                 )
             frappe.db.set_value(
-                "Maintenance Schedule", predecessor, "next_schedule", None
+                "Fleet Maintenance Plan", predecessor, "next_schedule", None
             )
             predecessor_doc.add_comment(
                 "Info",
-                _("Generated successor Maintenance Schedule {0} was cancelled.").format(
+                _("Generated successor Fleet Maintenance Plan {0} was cancelled.").format(
                     self.name
                 ),
             )
@@ -175,15 +197,15 @@ class MaintenanceSchedule(Document):
         from sotrama.tp.validation import validate_linked_document_read_permission
 
         validate_linked_document_read_permission(
-            "Maintenance Schedule", self.next_schedule
+            "Fleet Maintenance Plan", self.next_schedule
         )
         successor_docstatus = frappe.db.get_value(
-            "Maintenance Schedule", self.next_schedule, "docstatus"
+            "Fleet Maintenance Plan", self.next_schedule, "docstatus"
         )
         if successor_docstatus == 1:
             frappe.throw(
                 _(
-                    "Cancel the active successor Maintenance Schedule before cancelling this completed schedule."
+                    "Cancel the active successor Fleet Maintenance Plan before cancelling this completed schedule."
                 )
             )
 
@@ -202,9 +224,41 @@ class MaintenanceSchedule(Document):
             frappe.throw(
                 _("Interval KM must be greater than zero for a Mileage schedule.")
             )
+        if self.schedule_type == "Operating Hours" and (
+            self.interval_hours is None or self.interval_hours <= 0
+        ):
+            frappe.throw(
+                _(
+                    "Interval Engine Hours must be greater than zero for an Operating Hours schedule."
+                )
+            )
+        if self.schedule_type == "Operating Hours":
+            if self.last_service_engine_hours is None:
+                frappe.throw(
+                    _(
+                        "Enter the current engine-hour reading when creating an Operating Hours schedule."
+                    )
+                )
+            if self.last_service_engine_hours < 0:
+                frappe.throw(
+                    _("{0} cannot be negative.").format(
+                        frappe.get_meta(self.doctype).get_label(
+                            "last_service_engine_hours"
+                        )
+                    )
+                )
+            expected_due = self.last_service_engine_hours + self.interval_hours
+            if not self.next_due_engine_hours:
+                self.next_due_engine_hours = expected_due
+            elif self.next_due_engine_hours != expected_due:
+                frappe.throw(
+                    _(
+                        "Next Due Engine Hours must equal Last Service Engine Hours plus Interval Engine Hours."
+                    )
+                )
 
     def _create_next_occurrence(self):
-        """Generate the next Maintenance Schedule based on interval."""
+        """Generate the next Fleet Maintenance Plan based on interval."""
         if not self.vehicle or not self.job_type:
             return
 
@@ -213,19 +267,21 @@ class MaintenanceSchedule(Document):
             return
 
         if self.next_schedule and frappe.db.exists(
-            "Maintenance Schedule", self.next_schedule
+            "Fleet Maintenance Plan", self.next_schedule
         ):
             return
 
-        next_sched = frappe.new_doc("Maintenance Schedule")
+        next_sched = frappe.new_doc("Fleet Maintenance Plan")
         next_sched.vehicle = self.vehicle
         next_sched.company = self.company
         next_sched.schedule_type = self.schedule_type
         next_sched.job_type = self.job_type
         next_sched.interval_months = self.interval_months
         next_sched.interval_km = self.interval_km
+        next_sched.interval_hours = self.interval_hours
         next_sched.last_service_date = self.last_service_date
         next_sched.last_service_odometer = self.last_service_odometer
+        next_sched.last_service_engine_hours = self.last_service_engine_hours
         next_sched.last_service_job_card = self.last_service_job_card
 
         if self.schedule_type == "Calendar" and self.interval_months:
@@ -238,36 +294,44 @@ class MaintenanceSchedule(Document):
             and self.last_service_odometer is not None
         ):
             next_sched.next_due_odometer = self.last_service_odometer + self.interval_km
+        elif (
+            self.schedule_type == "Operating Hours"
+            and self.interval_hours
+            and self.last_service_engine_hours is not None
+        ):
+            next_sched.next_due_engine_hours = (
+                self.last_service_engine_hours + self.interval_hours
+            )
 
         next_sched.status = "Active"
         previous_generation_flag = frappe.flags.get(
-            "in_maintenance_schedule_generation"
+            "in_fleet_maintenance_plan_generation"
         )
-        frappe.flags.in_maintenance_schedule_generation = True
+        frappe.flags.in_fleet_maintenance_plan_generation = True
         try:
             next_sched.insert(ignore_permissions=True)
             next_sched.submit()
         finally:
-            frappe.flags.in_maintenance_schedule_generation = previous_generation_flag
+            frappe.flags.in_fleet_maintenance_plan_generation = previous_generation_flag
         self.db_set("next_schedule", next_sched.name)
 
 
 @frappe.whitelist(methods=["POST"])
-def update_maintenance_schedule_status(name, status):
+def update_fleet_maintenance_plan_status(name, status):
     """Apply a permission-checked operational transition to a submitted plan."""
-    schedule = frappe.get_doc("Maintenance Schedule", name)
+    schedule = frappe.get_doc("Fleet Maintenance Plan", name)
     schedule.check_permission("write")
     if schedule.docstatus != 1:
         frappe.throw(
-            _("Only submitted Maintenance Schedules can change operational status.")
+            _("Only submitted Fleet Maintenance Plans can change operational status.")
         )
     if schedule.status == status:
         return {"status": status, "next_schedule": schedule.next_schedule}
-    if status not in MAINTENANCE_SCHEDULE_STATUS_TRANSITIONS.get(
+    if status not in FLEET_MAINTENANCE_PLAN_STATUS_TRANSITIONS.get(
         schedule.status, set()
     ):
         frappe.throw(
-            _("Maintenance Schedule cannot change from {0} to {1}.").format(
+            _("Fleet Maintenance Plan cannot change from {0} to {1}.").format(
                 schedule.status, status
             )
         )
@@ -283,6 +347,16 @@ def update_maintenance_schedule_status(name, status):
                 "Record the last service odometer before completing a mileage-based schedule."
             )
         )
+    if (
+        status == "Completed"
+        and schedule.schedule_type == "Operating Hours"
+        and schedule.last_service_engine_hours is None
+    ):
+        frappe.throw(
+            _(
+                "Record the last service engine hours before completing an operating-hours schedule."
+            )
+        )
 
     schedule.db_set("status", status)
     schedule.reload()
@@ -290,7 +364,7 @@ def update_maintenance_schedule_status(name, status):
         schedule._create_next_occurrence()
     schedule.add_comment(
         "Edit",
-        _("Maintenance Schedule status changed from {0} to {1}.").format(
+        _("Fleet Maintenance Plan status changed from {0} to {1}.").format(
             previous_status, status
         ),
     )

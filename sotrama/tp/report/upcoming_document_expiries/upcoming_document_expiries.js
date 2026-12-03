@@ -14,9 +14,9 @@ frappe.query_reports["Upcoming Document Expiries"] = {
         },
         {
             fieldname: "vehicle",
-            label: __("Vehicle"),
+            label: __("Fleet Vehicle"),
             fieldtype: "Link",
-            options: "Vehicle",
+            options: "Fleet Vehicle",
             get_query() {
                 const company = frappe.query_report.get_filter_value("company");
                 const filters = [

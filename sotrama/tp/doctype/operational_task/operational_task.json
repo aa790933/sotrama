@@ -21,10 +21,10 @@
    "reqd": 1
   },
   {
-   "label": "Vehicle",
+   "label": "Fleet Vehicle",
    "fieldname": "vehicle",
    "fieldtype": "Link",
-   "options": "Vehicle",
+   "options": "Fleet Vehicle",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "reqd": 1
@@ -96,6 +96,49 @@
    "in_standard_filter": 1
   },
   {
+   "label": "Fleet Logistics Plan",
+   "fieldname": "logistics_plan",
+   "fieldtype": "Link",
+   "options": "Fleet Logistics Plan",
+   "in_standard_filter": 1
+  },
+  {
+   "label": "Planned Allocation",
+   "fieldname": "logistics_plan_allocation",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "label": "Planned Allocation",
+   "fieldname": "logistics_allocation_title",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "mandatory_depends_on": "eval:doc.logistics_plan"
+  },
+  {
+   "label": "Mission Order Reference",
+   "fieldname": "mission_order_reference",
+   "fieldtype": "Data"
+  },
+  {
+   "label": "Origin",
+   "fieldname": "origin",
+   "fieldtype": "Data",
+   "mandatory_depends_on": "eval:doc.task_type == 'Transport'"
+  },
+  {
+   "label": "Destination",
+   "fieldname": "destination",
+   "fieldtype": "Data",
+   "mandatory_depends_on": "eval:doc.task_type == 'Transport'"
+  },
+  {
+   "label": "Route Description",
+   "fieldname": "route_description",
+   "fieldtype": "Small Text"
+  },
+  {
    "label": "Company",
    "fieldname": "company",
    "fieldtype": "Link",
@@ -105,14 +148,21 @@
    "in_standard_filter": 1
   },
   {
-   "label": "Driver / Operator",
+   "label": "Chauffeur",
    "fieldname": "driver",
    "fieldtype": "Link",
-   "options": "Driver",
+   "options": "Fleet Driver",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "mandatory_depends_on": "eval:doc.task_type == 'Transport' && doc.transport_regulatory_status == 'Regulated'",
-   "description": "Assign a road driver for regulated transport, or an equipment operator when relevant."
+   "description": "Road driver or chauffeur assigned to the task. This is separate from the equipment operator."
+  },
+  {
+   "label": "Equipment Operator",
+   "fieldname": "equipment_operator",
+   "fieldtype": "Link",
+   "options": "Fleet Driver",
+   "description": "Operator of the assigned machine or equipment; distinct from the road chauffeur."
   },
   {
    "label": "Supervisor",
@@ -135,12 +185,14 @@
   {
    "label": "Start Date",
    "fieldname": "start_date",
-   "fieldtype": "Datetime"
+   "fieldtype": "Datetime",
+   "mandatory_depends_on": "eval:doc.status == 'In Progress' || doc.status == 'Completed'"
   },
   {
    "label": "End Date",
    "fieldname": "end_date",
-   "fieldtype": "Datetime"
+   "fieldtype": "Datetime",
+   "mandatory_depends_on": "eval:doc.status == 'Completed'"
   },
   {
    "label": "Planned Hours",
@@ -160,12 +212,30 @@
   {
    "label": "Start Odometer",
    "fieldname": "start_odometer",
-   "fieldtype": "Float"
+   "fieldtype": "Float",
+   "read_only": 1,
+   "description": "Automatically populated from the latest approved meter reading at the task start time."
   },
   {
    "label": "End Odometer",
    "fieldname": "end_odometer",
-   "fieldtype": "Float"
+   "fieldtype": "Float",
+   "mandatory_depends_on": "eval:doc.status == 'Completed' && doc.start_odometer != null",
+   "description": "Enter the actual meter reading at task completion; the approved start reading is populated from meter history."
+  },
+  {
+   "label": "Start Engine Hours",
+   "fieldname": "start_engine_hours",
+   "fieldtype": "Float",
+   "description": "Automatically populated from the latest approved meter reading at the task start time.",
+   "read_only": 1
+  },
+  {
+   "label": "End Engine Hours",
+   "fieldname": "end_engine_hours",
+   "fieldtype": "Float",
+   "description": "Enter the actual meter reading at task completion; the approved start reading is populated from meter history.",
+   "mandatory_depends_on": "eval:doc.status == 'Completed' && doc.start_engine_hours != null"
   },
   {
    "label": "Distance Covered (km)",
@@ -188,6 +258,32 @@
    "label": "Task Description",
    "fieldname": "task_description",
    "fieldtype": "Text Editor"
+  },
+  {
+   "label": "Service Performed",
+   "fieldname": "service_performed",
+   "fieldtype": "Text Editor",
+   "mandatory_depends_on": "eval:doc.status == 'Completed'"
+  },
+  {
+   "fieldtype": "Section Break",
+   "fieldname": "section_logistics_visa",
+   "label": "Logistics Approval"
+  },
+  {
+   "label": "Logistics Visa By",
+   "fieldname": "logistics_visa_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "permlevel": 0
+  },
+  {
+   "label": "Logistics Visa At",
+   "fieldname": "logistics_visa_at",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "permlevel": 0
   },
   {
    "fieldtype": "Column Break",
@@ -277,5 +373,5 @@
   }
  ],
  "icon": "clipboard-check",
- "description": "Operational Task records for Sotrama public-works fleet operations."
+ "description": "Operational Task records for construction and public-works fleet operations."
 }

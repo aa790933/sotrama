@@ -14,16 +14,16 @@
   {
    "hidden": 0,
    "label": "Fleet Operations",
-   "description": "Register vehicles and drivers, assign equipment and follow daily tasks and breakdowns.",
+   "description": "Register vehicles and drivers, plan logistics allocations, and follow daily tasks and breakdowns.",
    "icon": "truck",
-   "link_count": 4,
+   "link_count": 6,
    "onboard": 0,
    "type": "Card Break"
   },
   {
    "hidden": 0,
    "label": "Vehicles",
-   "link_to": "Vehicle",
+   "link_to": "Fleet Vehicle",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -31,7 +31,7 @@
   {
    "hidden": 0,
    "label": "Drivers",
-   "link_to": "Driver",
+   "link_to": "Fleet Driver",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -40,6 +40,22 @@
    "hidden": 0,
    "label": "Operational Tasks",
    "link_to": "Operational Task",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "label": "Fleet Logistics Plans",
+   "link_to": "Fleet Logistics Plan",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "label": "Vehicle Meter Readings",
+   "link_to": "Vehicle Meter Reading",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -71,8 +87,8 @@
   },
   {
    "hidden": 0,
-   "label": "Maintenance Schedules",
-   "link_to": "Maintenance Schedule",
+   "label": "Fleet Maintenance Plans",
+   "link_to": "Fleet Maintenance Plan",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"

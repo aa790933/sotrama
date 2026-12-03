@@ -1,6 +1,6 @@
 {
  "doctype": "DocType",
- "name": "Maintenance Schedule",
+ "name": "Fleet Maintenance Plan",
  "module": "TP",
  "fields": [
   {
@@ -14,10 +14,10 @@
    "label": "Schedule Configuration"
   },
   {
-   "label": "Vehicle",
+   "label": "Fleet Vehicle",
    "fieldname": "vehicle",
    "fieldtype": "Link",
-   "options": "Vehicle",
+   "options": "Fleet Vehicle",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "reqd": 1
@@ -35,7 +35,7 @@
    "label": "Schedule Type",
    "fieldname": "schedule_type",
    "fieldtype": "Select",
-   "options": "\nCalendar\nMileage",
+   "options": "\nCalendar\nMileage\nOperating Hours",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "reqd": 1
@@ -67,6 +67,14 @@
    "mandatory_depends_on": "eval:doc.schedule_type == 'Mileage'"
   },
   {
+   "label": "Interval Engine Hours",
+   "fieldname": "interval_hours",
+   "fieldtype": "Float",
+   "depends_on": "eval:doc.schedule_type == 'Operating Hours'",
+   "mandatory_depends_on": "eval:doc.schedule_type == 'Operating Hours'",
+   "description": "Operating-hour interval from the equipment hour meter."
+  },
+  {
    "fieldtype": "Tab Break",
    "fieldname": "tab_service_tracking",
    "label": "Service Tracking"
@@ -86,7 +94,17 @@
   {
    "label": "Last Service Odometer",
    "fieldname": "last_service_odometer",
-   "fieldtype": "Float"
+   "fieldtype": "Float",
+   "description": "Historical service reading used for schedule due calculations. The Vehicle's current meter is maintained from Vehicle Meter Reading."
+  },
+  {
+   "label": "Last Service Engine Hours",
+   "fieldname": "last_service_engine_hours",
+   "fieldtype": "Float",
+   "depends_on": "eval:doc.schedule_type == 'Operating Hours'",
+   "mandatory_depends_on": "eval:doc.schedule_type == 'Operating Hours'",
+   "read_only_depends_on": "eval:doc.docstatus == 1",
+   "description": "Historical service reading used for schedule due calculations. It does not overwrite the Vehicle's current engine hours."
   },
   {
    "label": "Last Service Job Card",
@@ -114,6 +132,14 @@
    "in_list_view": 1
   },
   {
+   "label": "Next Due Engine Hours",
+   "fieldname": "next_due_engine_hours",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "depends_on": "eval:doc.schedule_type == 'Operating Hours'",
+   "read_only": 1
+  },
+  {
    "label": "Status",
    "fieldname": "status",
    "fieldtype": "Select",
@@ -127,7 +153,7 @@
    "label": "Next Schedule",
    "fieldname": "next_schedule",
    "fieldtype": "Link",
-   "options": "Maintenance Schedule",
+   "options": "Fleet Maintenance Plan",
    "hidden": 1,
    "read_only": 1,
    "no_copy": 1,
@@ -151,7 +177,7 @@
  "is_submittable": 1,
  "track_changes": 1,
  "naming_rule": "Expression",
- "autoname": "SCH-.YYYY.-.####",
+ "autoname": "FMP-.YYYY.-.####",
  "permissions": [
   {
    "role": "System Manager",
@@ -202,5 +228,5 @@
   }
  ],
  "icon": "calendar-clock",
- "description": "Maintenance Schedule records for Sotrama public-works fleet operations."
+ "description": "Fleet Maintenance Plan records for construction and public-works fleet operations."
 }

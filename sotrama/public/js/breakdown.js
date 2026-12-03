@@ -15,7 +15,7 @@ frappe.ui.form.on('Breakdown Incident', {
     vehicle(frm) {
         if (!frm.doc.vehicle) return;
         const vehicle = frm.doc.vehicle;
-        return frappe.db.get_value('Vehicle', vehicle, [
+        return frappe.db.get_value('Fleet Vehicle', vehicle, [
             'company', 'primary_driver', 'current_location',
         ]).then(({ message }) => {
             if (!message || frm.doc.vehicle !== vehicle) return;

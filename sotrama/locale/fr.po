@@ -25,17 +25,104 @@ msgstr "Véhicules"
 msgid "Vehicle"
 msgstr "Véhicule"
 
+msgid "Fleet Vehicle"
+msgstr "Véhicule"
+
 msgid "Drivers"
 msgstr "Conducteurs"
 
 msgid "Driver"
 msgstr "Conducteur"
 
+msgid "Fleet Driver"
+msgstr "Conducteur du parc"
+
+msgid "Driving Licence Category"
+msgstr "Catégorie de permis de conduire"
+
+msgid "Equipment Identification"
+msgstr "Identification de l'équipement"
+
+msgid "Operational Assignment"
+msgstr "Affectation opérationnelle"
+
+msgid "Meters and Technical Data"
+msgstr "Compteurs et données techniques"
+
+msgid "Vehicle Documents and Renewals"
+msgstr "Documents et renouvellements du véhicule"
+
+msgid "Preventive Maintenance Definition"
+msgstr "Définition de la maintenance préventive"
+
+msgid "Notes and Instructions"
+msgstr "Notes et instructions"
+
+msgid "Sotrama | Controlled Fleet Asset Record"
+msgstr "Sotrama | Fiche contrôlée du parc"
+
+msgid "Sotrama | Preventive Maintenance Plan"
+msgstr "Sotrama | Plan de maintenance préventive"
+
+msgid "E.MNT.03"
+msgstr "E.MNT.03"
+
+msgid "Version 00"
+msgstr "Version 00"
+
+msgid "Technicien intervenant"
+msgstr "Technicien intervenant"
+
+msgid "Nom, date et signature : ______________________________"
+msgstr "Nom, date et signature : ______________________________"
+
+msgid "Responsable / utilisateur de l'équipement"
+msgstr "Responsable / utilisateur de l'équipement"
+
+msgid "Nom, date et visa : ______________________________"
+msgstr "Nom, date et visa : ______________________________"
+
 msgid "Operational Tasks"
 msgstr "Fiches d'exploitation"
 
 msgid "Operational Task"
-msgstr "Fiche d'exploitation"
+msgstr "T?che op?rationnelle"
+
+msgid "Only completed Operational Tasks can be submitted."
+msgstr "Seules les tâches opérationnelles terminées peuvent être soumises."
+
+msgid "Start Date is required when an Operational Task is In Progress or Completed."
+msgstr "La date de début est obligatoire lorsque la tâche opérationnelle est En cours ou Terminée."
+
+msgid "Start Date is required before completing an Operational Task."
+msgstr "La date de début est obligatoire avant de terminer une tâche opérationnelle."
+
+msgid "End Date is required before completing an Operational Task."
+msgstr "La date de fin est obligatoire avant de terminer une tâche opérationnelle."
+
+msgid "End Date must be after Start Date."
+msgstr "La date de fin doit être postérieure à la date de début."
+
+msgid "Actual Start Date cannot be in the future."
+msgstr "La date réelle de début ne peut pas être dans le futur."
+
+msgid "End Date can only be recorded when the task is Completed."
+msgstr "La date de fin ne peut être enregistrée que lorsque la tâche est terminée."
+
+msgid "End Date cannot be in the future for a completed task."
+msgstr "La date de fin d'une tâche terminée ne peut pas être dans le futur."
+
+msgid "An approved {0} reading must exist at task start before an end reading can be recorded."
+msgstr "Un relevé {0} approuvé doit exister au début de la tâche avant de saisir un relevé final."
+
+msgid "No approved {0} reading exists at or before the task start. Record a manual reading first."
+msgstr "Aucun relevé {0} approuvé n'existe à la date de début ou avant celle-ci. Enregistrez d'abord un relevé manuel."
+
+msgid "End {0} is required to complete this task."
+msgstr "Le relevé final {0} est obligatoire pour terminer cette tâche."
+
+msgid "End {0} cannot be less than the approved start reading."
+msgstr "Le relevé final {0} ne peut pas être inférieur au relevé initial approuvé."
 
 msgid "Breakdown Incidents"
 msgstr "Pannes et incidents"
@@ -52,11 +139,455 @@ msgstr "Fiches d'intervention"
 msgid "Maintenance Job Card"
 msgstr "Fiche d'intervention"
 
-msgid "Maintenance Schedules"
-msgstr "Plans de maintenance"
+msgid "The submitted Stock Entry must belong to the Job Card Company."
+msgstr "L'écriture de stock soumise doit appartenir à la société de la fiche d'intervention."
 
-msgid "Maintenance Schedule"
-msgstr "Plan de maintenance"
+msgid "Cancel Maintenance Job Card {0} before cancelling its Stock Entry."
+msgstr "Annulez la fiche d'intervention {0} avant d'annuler son écriture de stock."
+
+msgid "The Fleet Vehicle Company must have a default currency."
+msgstr "La société du parc doit définir une devise par défaut."
+
+msgid "The Maintenance Job Card Company must have a default currency."
+msgstr "La société de la fiche d'intervention doit définir une devise par défaut."
+
+msgid "Currency inherited from the owning Company."
+msgstr "Devise héritée de la société propriétaire."
+
+msgid "Currency inherited from the Job Card Company."
+msgstr "Devise héritée de la société de la fiche d'intervention."
+
+msgid "Purchase value in the Company currency; cannot be negative."
+msgstr "Valeur d'acquisition dans la devise de la société ; elle ne peut pas être négative."
+
+msgid "Estimated Rate"
+msgstr "Tarif estimatif"
+
+msgid "Estimated Amount"
+msgstr "Montant estimatif"
+
+msgid "Fleet Maintenance Plans"
+msgstr "Plans de maintenance du parc"
+
+msgid "Fleet Maintenance Plan"
+msgstr "Plan de maintenance du parc"
+
+msgid "Estimated Parts Cost"
+msgstr "Coût estimatif des pièces"
+
+msgid "Actual Parts Valuation"
+msgstr "Valorisation réelle des pièces"
+
+msgid "Costed Labour Amount"
+msgstr "Montant de main-d'œuvre chiffré"
+
+msgid "Other Recorded Costs"
+msgstr "Autres coûts enregistrés"
+
+msgid "Total Recorded Cost"
+msgstr "Coût total enregistré"
+
+msgid "Estimated Total Cost"
+msgstr "Coût total estimatif"
+
+msgid "Actual Parts Valuation & Costed Labour"
+msgstr "Valorisation réelle des pièces et main-d'œuvre chiffrée"
+
+msgid "Estimated Parts Cost (DZD)"
+msgstr "Coût estimatif des pièces (DZD)"
+
+msgid "Actual Parts Valuation (DZD)"
+msgstr "Valorisation réelle des pièces (DZD)"
+
+msgid "Costed Labour Amount (DZD)"
+msgstr "Montant de main-d'œuvre chiffré (DZD)"
+
+msgid "Other Recorded Costs (DZD)"
+msgstr "Autres coûts enregistrés (DZD)"
+
+msgid "Total Recorded Cost (DZD)"
+msgstr "Coût total enregistré (DZD)"
+
+msgid "Estimated Total Cost (DZD)"
+msgstr "Coût total estimatif (DZD)"
+
+msgid "Estimated Rate (DZD)"
+msgstr "Tarif estimatif (DZD)"
+
+msgid "Estimated Amount (DZD)"
+msgstr "Montant estimatif (DZD)"
+
+msgid "Actual outgoing stock value posted by the linked ERPNext Stock Entry."
+msgstr "Valeur réelle des sorties de stock comptabilisée par l'écriture de stock ERPNext liée."
+
+msgid "Hours multiplied by an optional costing rate; this is not a payroll posting."
+msgstr "Heures multipliées par un tarif de coût facultatif ; il ne s'agit pas d'une écriture de paie."
+
+msgid "Actual stock valuation plus costed labour and other recorded expenses."
+msgstr "Valorisation réelle du stock, main-d'œuvre chiffrée et autres dépenses enregistrées."
+
+msgid "Estimated parts, costed labour and other recorded costs."
+msgstr "Pièces estimées, main-d'œuvre chiffrée et autres coûts enregistrés."
+
+msgid "Optional estimated unit rate only. Actual cost is determined by ERPNext stock valuation."
+msgstr "Tarif unitaire estimatif facultatif uniquement. Le coût réel est déterminé par la valorisation du stock ERPNext."
+
+msgid "Quantity multiplied by the estimated rate; this is not the posted inventory cost."
+msgstr "Quantité multipliée par le tarif estimatif ; il ne s'agit pas du coût de stock comptabilisé."
+
+msgid "Select ERPNext stock Items and quantities. Optional rates are estimates only; actual parts cost is taken from the submitted Stock Entry valuation."
+msgstr "Sélectionnez les fiches article ERPNext et les quantités. Les tarifs facultatifs sont des estimations ; le coût réel des pièces provient de la valorisation de l'écriture de stock soumise."
+
+msgid "Select ERPNext Item stock records and quantities. Optional rates are estimates only; actual parts cost is taken from the submitted Stock Entry valuation."
+msgstr "Sélectionnez les fiches article ERPNext et les quantités. Les tarifs facultatifs sont des estimations ; le coût réel des pièces provient de la valorisation de l'écriture de stock soumise."
+
+msgid "Coût"
+msgstr "Coût"
+
+msgid "Devise"
+msgstr "Devise"
+
+msgid "Récapitulatif des coûts"
+msgstr "Récapitulatif des coûts"
+
+msgid "Fleet Management | Maintenance Job Card Record"
+msgstr "Gestion du parc | Fiche d'intervention de maintenance"
+
+msgid "Fleet Management | Controlled Fleet Asset Record"
+msgstr "Gestion du parc | Fiche contrôlée d'équipement"
+
+msgid "Fleet Management | Preventive Maintenance Plan"
+msgstr "Gestion du parc | Plan de maintenance préventive"
+
+msgid "Fleet Management | Vehicle Safety & Inspection Record"
+msgstr "Gestion du parc | Fiche de sécurité et d'inspection du véhicule"
+
+msgid "Fleet Logistics Plan"
+msgstr "Plan logistique du parc"
+
+msgid "Only a Draft Fleet Logistics Plan can be submitted."
+msgstr "Seul un plan logistique à l'état Brouillon peut être soumis."
+
+msgid "Add at least one fleet allocation before submitting the plan."
+msgstr "Ajoutez au moins une affectation de matériel avant de soumettre le plan."
+
+msgid "Company is required for a Fleet Logistics Plan."
+msgstr "La société est obligatoire pour un plan logistique du parc."
+
+msgid "Project is required when the Plan Type is Project."
+msgstr "Le projet est obligatoire lorsque le type de plan est Projet."
+
+msgid "Sign-off & Return to Service"
+msgstr "Visa et remise en service"
+
+msgid "Technician Sign-off By"
+msgstr "Visa du technicien par"
+
+msgid "Technician Sign-off At"
+msgstr "Visa du technicien le"
+
+msgid "Return to Service Status"
+msgstr "Statut de remise en service"
+
+msgid "Return to Service Approved By"
+msgstr "Remise en service approuvée par"
+
+msgid "Return to Service Approved At"
+msgstr "Remise en service approuvée le"
+
+msgid "Return to Service Notes"
+msgstr "Notes de remise en service"
+
+msgid "Approve Return to Service"
+msgstr "Approuver la remise en service"
+
+msgid "Approve this completed Job Card for Return to Service?"
+msgstr "Approuver cette fiche d'intervention terminée pour la remise en service ?"
+
+msgid "Only a Fleet Manager or System Manager can approve Return to Service."
+msgstr "Seul un gestionnaire de parc ou un gestionnaire système peut approuver la remise en service."
+
+msgid "The Maintenance Job Card must be Completed before Return to Service approval."
+msgstr "La fiche d'intervention doit être terminée avant l'approbation de la remise en service."
+
+msgid "Functional Test Result must be Satisfactory or Not Applicable before approval."
+msgstr "Le résultat du test fonctionnel doit être Satisfaisant ou Sans objet avant l'approbation."
+
+msgid "Technician sign-off is required before Return to Service approval."
+msgstr "Le visa du technicien est obligatoire avant l'approbation de la remise en service."
+
+msgid "Return to Service has already been approved."
+msgstr "La remise en service a déjà été approuvée."
+
+msgid "Technician sign-off is required before submitting the Job Card."
+msgstr "Le visa du technicien est obligatoire avant la soumission de la fiche d'intervention."
+
+msgid "Functional Test Result must be Satisfactory or Not Applicable before submission."
+msgstr "Le résultat du test fonctionnel doit être Satisfaisant ou Sans objet avant la soumission."
+
+msgid "A Fleet Manager must approve Return to Service before the Job Card is submitted."
+msgstr "Un gestionnaire de parc doit approuver la remise en service avant la soumission de la fiche."
+
+msgid "Return to Service Status is managed by the maintenance workflow."
+msgstr "Le statut de remise en service est géré par le processus de maintenance."
+
+msgid "Allocation Project must match the Fleet Logistics Plan Project."
+msgstr "Le projet de l'affectation doit correspondre au projet du plan logistique du parc."
+
+msgid "Plan Period End cannot be before Plan Period Start."
+msgstr "La fin de période ne peut pas précéder le début de période."
+
+msgid "Planned End must be after Planned Start."
+msgstr "La fin prévue doit être postérieure au début prévu."
+
+msgid "Fleet Vehicle {0} belongs to another Company."
+msgstr "Le véhicule du parc {0} appartient à une autre société."
+
+msgid "Fleet Vehicle {0} is {1} and cannot be allocated."
+msgstr "Le véhicule du parc {0} est {1} et ne peut pas être affecté."
+
+msgid "A submitted Operational Task must have a Completed allocation status."
+msgstr "Une tâche opérationnelle soumise doit avoir le statut d'affectation Terminé."
+
+msgid "A draft Operational Task must have a Planned allocation status."
+msgstr "Une tâche opérationnelle en brouillon doit avoir le statut d'affectation Prévu."
+
+msgid "Task Project must match the approved logistics allocation."
+msgstr "Le projet de la tâche doit correspondre à l'affectation logistique approuvée."
+
+msgid "Select the planned allocation for this Operational Task."
+msgstr "Sélectionnez l'affectation planifiée pour cette tâche opérationnelle."
+
+msgid "No available allocations remain in this Fleet Logistics Plan."
+msgstr "Aucune affectation disponible ne reste dans ce plan logistique du parc."
+
+msgid "Select Planned Allocation"
+msgstr "Sélectionner une affectation planifiée"
+
+msgid "The selected allocation does not belong to the selected Fleet Logistics Plan."
+msgstr "L'affectation sélectionnée n'appartient pas au plan logistique sélectionné."
+
+msgid "The planned allocation Fleet Vehicle must match the task Vehicle."
+msgstr "Le véhicule de l'affectation planifiée doit correspondre au véhicule de la tâche."
+
+msgid "Task Date must fall within the planned allocation dates."
+msgstr "La date de la tâche doit se situer dans la période de l'affectation planifiée."
+
+msgid "Mission Order Reference must match the selected Fleet Logistics Plan."
+msgstr "La référence de l'ordre de mission doit correspondre au plan logistique sélectionné."
+
+msgid "Task {0} must match the approved logistics allocation."
+msgstr "Le champ {0} de la tâche doit correspondre à l'affectation logistique approuvée."
+
+msgid "Fleet Logistics Plans"
+msgstr "Plans logistiques du parc"
+
+msgid "Fleet Logistics Plan Allocation"
+msgstr "Affectation du plan logistique"
+
+msgid "Allocation Title"
+msgstr "Intitulé de l'affectation"
+
+msgid "Planned Allocation"
+msgstr "Affectation planifiée"
+
+msgid "Plan Title"
+msgstr "Intitulé du plan"
+
+msgid "Period Start"
+msgstr "Début de période"
+
+msgid "Period End"
+msgstr "Fin de période"
+
+msgid "Plan Type"
+msgstr "Type de plan"
+
+msgid "Daily"
+msgstr "Quotidien"
+
+msgid "Weekly"
+msgstr "Hebdomadaire"
+
+msgid "Monthly"
+msgstr "Mensuel"
+
+msgid "Custom"
+msgstr "Personnalisé"
+
+msgid "Approved"
+msgstr "Approuvé"
+
+msgid "Mission Order Reference"
+msgstr "Référence de l'ordre de mission"
+
+msgid "Prepared By"
+msgstr "Préparé par"
+
+msgid "Prepared On"
+msgstr "Préparé le"
+
+msgid "Allocations"
+msgstr "Affectations"
+
+msgid "Chauffeur"
+msgstr "Chauffeur"
+
+msgid "Equipment Operator"
+msgstr "Conducteur d'engin"
+
+msgid "Planned Start"
+msgstr "Début prévu"
+
+msgid "Planned End"
+msgstr "Fin prévue"
+
+msgid "Origin"
+msgstr "Origine"
+
+msgid "Destination"
+msgstr "Destination"
+
+msgid "Service Description"
+msgstr "Description du service"
+
+msgid "Service Performed"
+msgstr "Service effectué"
+
+msgid "Logistics Approval"
+msgstr "Visa logistique"
+
+msgid "Logistics Visa By"
+msgstr "Visa logistique par"
+
+msgid "Logistics Visa At"
+msgstr "Visa logistique le"
+
+msgid "Planning Period"
+msgstr "Période de planification"
+
+msgid "Equipment and Personnel Allocation"
+msgstr "Affectation du matériel et du personnel"
+
+msgid "Approval and Notes"
+msgstr "Approbation et notes"
+
+msgid "Mission and Assignment"
+msgstr "Mission et affectation"
+
+msgid "Meter Readings"
+msgstr "Relevés des compteurs"
+
+msgid "Logistics Visa"
+msgstr "Visa logistique"
+
+msgid "Start Odometer (km)"
+msgstr "Compteur kilométrique initial (km)"
+
+msgid "End Odometer (km)"
+msgstr "Compteur kilométrique final (km)"
+
+msgid "Status and Notes"
+msgstr "Statut et notes"
+
+msgid "Fleet Management | Logistics Plan"
+msgstr "Gestion du parc | Plan logistique"
+
+msgid "Fleet Management | Operational Task Record"
+msgstr "Gestion du parc | Fiche de tâche opérationnelle"
+
+msgid "Route Description"
+msgstr "Description de l'itinéraire"
+
+msgid "Transport Kind"
+msgstr "Nature du transport"
+
+msgid "Cancel or complete the linked Operational Task {0} before cancelling this plan."
+msgstr "Annulez ou terminez la tâche opérationnelle liée {0} avant d'annuler ce plan."
+
+msgid "Cancel linked Operational Tasks before cancelling this plan: {0}"
+msgstr "Annulez les tâches opérationnelles liées avant d'annuler ce plan : {0}"
+
+msgid "Planned Start and Planned End are required for every allocation."
+msgstr "Le début et la fin prévus sont obligatoires pour chaque affectation."
+
+msgid "An allocation cannot start before the plan period."
+msgstr "Une affectation ne peut pas commencer avant la période du plan."
+
+msgid "An allocation cannot end after the plan period."
+msgstr "Une affectation ne peut pas se terminer après la période du plan."
+
+msgid "Project {0} belongs to another Company."
+msgstr "Le projet {0} appartient à une autre société."
+
+msgid "Cost Center {0} belongs to another Company."
+msgstr "Le centre de coûts {0} appartient à une autre société."
+
+msgid "An Operational Task can be linked only once per plan."
+msgstr "Une tâche opérationnelle ne peut être liée qu'une seule fois par plan."
+
+msgid "Operational Task {0} does not match this plan allocation."
+msgstr "La tâche opérationnelle {0} ne correspond pas à cette affectation du plan."
+
+msgid "A completed allocation must be linked to a submitted Operational Task."
+msgstr "Une affectation terminée doit être liée à une tâche opérationnelle soumise."
+
+msgid "A cancelled allocation must be linked to a cancelled Operational Task."
+msgstr "Une affectation annulée doit être liée à une tâche opérationnelle annulée."
+
+msgid "Fleet Vehicle {0} has overlapping allocations in this plan."
+msgstr "Le véhicule du parc {0} possède des affectations qui se chevauchent dans ce plan."
+
+msgid "Operational Task {0} must match exactly one allocation in Fleet Logistics Plan {1}."
+msgstr "La tâche opérationnelle {0} doit correspondre à une seule affectation du plan logistique {1}."
+
+msgid "A draft Fleet Logistics Plan must remain in Draft status."
+msgstr "Un plan logistique brouillon doit conserver le statut Brouillon."
+
+msgid "A submitted Fleet Logistics Plan must be Approved or Completed."
+msgstr "Un plan logistique soumis doit être Approuvé ou Terminé."
+
+msgid "A Fleet Logistics Plan can be Completed only when all allocations are completed."
+msgstr "Un plan logistique ne peut être terminé que lorsque toutes les affectations sont terminées."
+
+msgid "A plan with all allocations completed must have Completed status."
+msgstr "Un plan dont toutes les affectations sont terminées doit porter le statut Terminé."
+
+msgid "A Completed plan can return to Approved only when a linked task is cancelled."
+msgstr "Un plan terminé ne peut revenir au statut Approuvé que si une tâche liée est annulée."
+
+msgid "A cancelled Fleet Logistics Plan must have Cancelled status."
+msgstr "Un plan logistique annulé doit porter le statut Annulé."
+
+msgid "Record the service performed before submitting an Operational Task."
+msgstr "Renseignez le service effectué avant de soumettre une tâche opérationnelle."
+
+msgid "Select an approved Fleet Logistics Plan."
+msgstr "Sélectionnez un plan logistique approuvé."
+
+msgid "Fleet Logistics Plan Company must match the task Company."
+msgstr "La société du plan logistique doit correspondre à celle de la tâche."
+
+msgid "This task must match exactly one allocation for its Fleet Vehicle and Task Date in the selected plan."
+msgstr "Cette tâche doit correspondre à une seule affectation du véhicule et de la date de tâche dans le plan sélectionné."
+
+msgid "A completed Fleet Logistics Plan cannot accept another task."
+msgstr "Un plan logistique terminé ne peut pas accepter une autre tâche."
+
+msgid "The selected Fleet Logistics Plan allocation is Cancelled."
+msgstr "L'affectation sélectionnée du plan logistique est annulée."
+
+msgid "This logistics allocation is already linked to another task."
+msgstr "Cette affectation logistique est déjà liée à une autre tâche."
+
+msgid "Task Chauffeur must match the approved logistics allocation."
+msgstr "Le chauffeur de la tâche doit correspondre à l'affectation logistique approuvée."
+
+msgid "Task Equipment Operator must match the approved logistics allocation."
+msgstr "Le conducteur d'engin de la tâche doit correspondre à l'affectation logistique approuvée."
+
+msgid "Origin and Destination are required for a Transport task."
+msgstr "L'origine et la destination sont obligatoires pour une tâche de transport."
 
 msgid "Vehicle Inspections"
 msgstr "Contrôles des véhicules"
@@ -452,8 +983,8 @@ msgstr "Sortie de stock générée pour les pièces consommées lors de l'interv
 msgid "Add inventory items from ERPNext Item. On submission, the quantities are issued from the vehicle's configured parts warehouse and included in the parts cost."
 msgstr "Ajouter les articles depuis le référentiel de stock ERPNext. À la soumission, les quantités sont sorties du magasin de pièces configuré pour le véhicule et intégrées au coût des pièces."
 
-msgid "Add mechanics from Frappe HR Employee. Enter hours and hourly rate; each line contributes to the labour cost."
-msgstr "Ajouter les mécaniciens depuis le référentiel des salariés de Frappe HR. Saisir le nombre d'heures et le taux horaire ; chaque ligne contribue au coût de la main-d'œuvre."
+msgid "Add mechanics from Frappe HR Employee and record time spent. Hourly rate is optional; leave it blank for salaried employees when hours are recorded for the maintenance report only."
+msgstr "Ajouter les mécaniciens depuis le référentiel des salariés de Frappe HR et enregistrer le temps passé. Le taux horaire est facultatif ; laissez-le vide pour les salariés mensualisés lorsque les heures servent uniquement au rapport de maintenance."
 
 msgid "Record additional maintenance expenses such as towing, fuel, rental, tolls or permits."
 msgstr "Enregistrer les autres frais de maintenance, tels que le remorquage, le carburant, la location, les péages ou les autorisations."
@@ -461,7 +992,7 @@ msgstr "Enregistrer les autres frais de maintenance, tels que le remorquage, le 
 msgid "Maintenance Job Type records for Sotrama public-works fleet operations."
 msgstr "Types d'intervention de maintenance configurés pour le parc de travaux publics Sotrama."
 
-msgid "Maintenance Schedule records for Sotrama public-works fleet operations."
+msgid "Fleet Maintenance Plan records for Sotrama public-works fleet operations."
 msgstr "Plans de maintenance préventive des véhicules et engins du parc de travaux publics Sotrama."
 
 msgid "Last submitted job card applied to this maintenance plan."
@@ -655,6 +1186,12 @@ msgstr "Capacité du réservoir (L)"
 
 msgid "Current Odometer (km)"
 msgstr "Kilométrage actuel (km)"
+
+msgid "Current Engine Hours"
+msgstr "Heures moteur actuelles"
+
+msgid "Latest recorded engine operating hours for equipment maintained by hour meter."
+msgstr "Dernier relevé des heures de fonctionnement du moteur pour les équipements suivis au compteur horaire."
 
 msgid "Acquisition & Valuation"
 msgstr "Acquisition et valorisation"
@@ -1364,6 +1901,12 @@ msgstr "Périodicité (mois)"
 msgid "Interval KM"
 msgstr "Périodicité (km)"
 
+msgid "Interval Engine Hours"
+msgstr "Périodicité (heures moteur)"
+
+msgid "Operating-hour interval from the equipment hour meter."
+msgstr "Intervalle d'entretien basé sur le compteur horaire de l'équipement."
+
 msgid "Schedule Type"
 msgstr "Type de périodicité"
 
@@ -1373,17 +1916,29 @@ msgstr "Calendrier"
 msgid "Mileage"
 msgstr "Kilométrage"
 
+msgid "Operating Hours"
+msgstr "Heures de fonctionnement"
+
+msgid "Subcontracting"
+msgstr "Sous-traitance"
+
 msgid "Last Service Date"
 msgstr "Date du dernier entretien"
 
 msgid "Last Service Odometer"
 msgstr "Kilométrage au dernier entretien"
 
+msgid "Last Service Engine Hours"
+msgstr "Heures moteur au dernier entretien"
+
 msgid "Next Due Date"
 msgstr "Prochaine échéance"
 
 msgid "Next Due Odometer"
 msgstr "Prochain kilométrage d'entretien"
+
+msgid "Next Due Engine Hours"
+msgstr "Prochain seuil d'entretien en heures moteur"
 
 msgid "Company Registration Details"
 msgstr "Informations d'immatriculation de l'entreprise"
@@ -1459,6 +2014,9 @@ msgstr "Montant (DZD)"
 
 msgid "Applied Schedule Service Odometer"
 msgstr "Kilométrage du dernier entretien planifié"
+
+msgid "Applied Schedule Service Engine Hours"
+msgstr "Heures moteur du dernier entretien planifié"
 
 msgid "Apprentice (RA) Score"
 msgstr "Score des apprentis (RA)"
@@ -1703,7 +2261,7 @@ msgstr "Incident lié"
 msgid "Linked Job Card"
 msgstr "Fiche d'intervention liée"
 
-msgid "Linked Maintenance Schedule"
+msgid "Linked Fleet Maintenance Plan"
 msgstr "Plan de maintenance lié"
 
 msgid "Location"
@@ -1748,6 +2306,45 @@ msgstr "Kilométrage après intervention (km)"
 msgid "Odometer Before (km)"
 msgstr "Kilométrage avant intervention (km)"
 
+msgid "Engine Hours After"
+msgstr "Heures moteur après intervention"
+
+msgid "Engine Hours Before"
+msgstr "Heures moteur avant intervention"
+
+msgid "Start Engine Hours"
+msgstr "Heures moteur au début de l'opération"
+
+msgid "End Engine Hours"
+msgstr "Heures moteur à la fin de l'opération"
+
+msgid "Hour-meter reading at the start of the operation, when applicable."
+msgstr "Relevé du compteur horaire au début de l'opération, le cas échéant."
+
+msgid "Hour-meter reading at the end of the operation, when applicable."
+msgstr "Relevé du compteur horaire à la fin de l'opération, le cas échéant."
+
+msgid "Hour-meter reading when the equipment arrived."
+msgstr "Relevé du compteur horaire à l'arrivée de l'équipement."
+
+msgid "Hour-meter reading when the equipment left."
+msgstr "Relevé du compteur horaire au départ de l'équipement."
+
+msgid "Work Start Time"
+msgstr "Heure de début de l'intervention"
+
+msgid "Work End Time"
+msgstr "Heure de fin de l'intervention"
+
+msgid "Functional Test Result"
+msgstr "Résultat de l'essai de fonctionnement"
+
+msgid "Functional Test Notes"
+msgstr "Observations de l'essai de fonctionnement"
+
+msgid "Record the operating test result after the maintenance intervention."
+msgstr "Enregistrer le résultat de l'essai de fonctionnement après l'intervention de maintenance."
+
 msgid "Operational Defaults"
 msgstr "Paramètres opérationnels par défaut"
 
@@ -1778,7 +2375,7 @@ msgstr "Photo"
 msgid "Photos"
 msgstr "Photos"
 
-msgid "Preventive Maintenance Schedule"
+msgid "Preventive Fleet Maintenance Plan"
 msgstr "Plan de maintenance préventive"
 
 msgid "Previous Schedule Last Service Date"
@@ -1790,11 +2387,17 @@ msgstr "Fiche d'intervention du plan précédent"
 msgid "Previous Schedule Last Service Odometer"
 msgstr "Kilométrage du dernier entretien du plan précédent"
 
+msgid "Previous Schedule Last Service Engine Hours"
+msgstr "Heures moteur du dernier entretien du plan précédent"
+
 msgid "Previous Schedule Next Due Date"
 msgstr "Prochaine échéance du plan précédent"
 
 msgid "Previous Schedule Next Due Odometer"
 msgstr "Prochain kilométrage du plan précédent"
+
+msgid "Previous Schedule Next Due Engine Hours"
+msgstr "Prochain seuil en heures moteur du plan précédent"
 
 msgid "Previous Vehicle Status"
 msgstr "Statut précédent du véhicule"
@@ -2000,8 +2603,8 @@ msgstr "Ajouter une ligne"
 msgid "Add Mechanic (Employee)"
 msgstr "Ajouter un mécanicien (salarié)"
 
-msgid "Select an active Employee, then enter hours and hourly rate."
-msgstr "Sélectionnez un salarié actif, puis indiquez le nombre d'heures et le taux horaire."
+msgid "Select an active Employee and enter time spent. Hourly rate is optional."
+msgstr "Sélectionnez un salarié actif et indiquez le temps passé. Le taux horaire est facultatif."
 
 msgid "Add Other Cost"
 msgstr "Ajouter un autre frais"
@@ -2210,7 +2813,7 @@ msgstr "Un conducteur est obligatoire pour un transport réglementé."
 msgid "A new Breakdown Incident must start in Reported status."
 msgstr "Une nouvelle déclaration de panne doit commencer au statut Signalé."
 
-msgid "A new Maintenance Schedule must start in Active status."
+msgid "A new Fleet Maintenance Plan must start in Active status."
 msgstr "Un nouveau plan de maintenance doit commencer au statut Actif."
 
 msgid "A valid Company is required to search workshop Employees."
@@ -2405,6 +3008,18 @@ msgstr "Le conducteur du contrôle doit appartenir à la société du véhicule.
 msgid "Interval KM must be greater than zero for a Mileage schedule."
 msgstr "La périodicité en kilomètres doit être supérieure à zéro pour un plan basé sur le kilométrage."
 
+msgid "Interval Engine Hours must be greater than zero for an Operating Hours schedule."
+msgstr "La périodicité en heures moteur doit être supérieure à zéro pour un plan basé sur les heures de fonctionnement."
+
+msgid "Enter the current engine-hour reading when creating an Operating Hours schedule."
+msgstr "Saisissez le relevé actuel du compteur horaire lors de la création d'un plan basé sur les heures de fonctionnement."
+
+msgid "Next Due Engine Hours must equal Last Service Engine Hours plus Interval Engine Hours."
+msgstr "Le prochain seuil en heures moteur doit être égal au relevé du dernier entretien augmenté de la périodicité en heures moteur."
+
+msgid "Record the last service engine hours before completing an operating-hours schedule."
+msgstr "Renseignez les heures moteur du dernier entretien avant de terminer un plan basé sur les heures de fonctionnement."
+
 msgid "Interval Months must be greater than zero for a Calendar schedule."
 msgstr "La périodicité en mois doit être supérieure à zéro pour un plan calendaire."
 
@@ -2450,13 +3065,13 @@ msgstr "Maintenance à effectuer : {0} (véhicule : {1})\n{2}"
 msgid "Maintenance Job Card Company must match its Vehicle Company."
 msgstr "La société de la fiche d'intervention doit correspondre à celle du véhicule."
 
-msgid "Maintenance Schedule Company must match the Vehicle Company."
+msgid "Fleet Maintenance Plan Company must match the Vehicle Company."
 msgstr "La société du plan de maintenance doit correspondre à celle du véhicule."
 
-msgid "Maintenance Schedule cannot change from {0} to {1}."
+msgid "Fleet Maintenance Plan cannot change from {0} to {1}."
 msgstr "Le statut du plan de maintenance ne peut pas passer de {0} à {1}."
 
-msgid "Maintenance Schedule status changed from {0} to {1}."
+msgid "Fleet Maintenance Plan status changed from {0} to {1}."
 msgstr "Le statut du plan de maintenance est passé de {0} à {1}."
 
 msgid "Make Name is required"
@@ -2477,7 +3092,7 @@ msgstr "Seules les déclarations de panne validées peuvent changer de statut op
 msgid "Only submitted Driver records can change operational status."
 msgstr "Seuls les dossiers conducteurs validés peuvent changer de statut opérationnel."
 
-msgid "Only submitted Maintenance Schedules can change operational status."
+msgid "Only submitted Fleet Maintenance Plans can change operational status."
 msgstr "Seuls les plans de maintenance validés peuvent changer de statut opérationnel."
 
 msgid "Operational Task Company must match its Vehicle Company."
@@ -2609,7 +3224,7 @@ msgstr "Le conducteur du contrôle n'existe pas."
 msgid "The Inspection Supervisor must be an Active Employee."
 msgstr "Le responsable du contrôle doit être un salarié actif."
 
-msgid "The Maintenance Schedule must belong to the Job Card Company."
+msgid "The Fleet Maintenance Plan must belong to the Job Card Company."
 msgstr "Le plan de maintenance doit appartenir à la société de la fiche d'intervention."
 
 msgid "The Task Supervisor must be an Active Employee."
@@ -2683,6 +3298,18 @@ msgstr "certificat d'aptitude médicale"
 
 msgid "odometer {0} km (target {1} km)"
 msgstr "kilométrage {0} km (objectif {1} km)"
+
+msgid "engine hours {0} (target {1})"
+msgstr "heures moteur {0} (objectif {1})"
+
+msgid "End Engine Hours cannot be less than Start Engine Hours."
+msgstr "Les heures moteur à la fin ne peuvent pas être inférieures aux heures moteur au début."
+
+msgid "End Engine Hours are required when a completed task records Start Engine Hours."
+msgstr "Les heures moteur de fin sont obligatoires lorsqu'une tâche terminée comporte un relevé d'heures moteur au début."
+
+msgid "End Engine Hours ({0}) cannot be lower than the vehicle's current reading ({1})."
+msgstr "Les heures moteur finales ({0}) ne peuvent pas être inférieures au relevé actuel du véhicule ({1})."
 
 msgid "safety training certificate"
 msgstr "attestation de formation à la sécurité"
@@ -2828,7 +3455,7 @@ msgstr "Les champs de l'entrée de stock et de l'historique du planning sont gé
 msgid "Linked Breakdown Incident must belong to the same Company and Vehicle as this Job Card."
 msgstr "La déclaration de panne liée doit concerner la même société et le même véhicule que cette fiche d'intervention."
 
-msgid "Select an active Maintenance Schedule matching this Vehicle and Job Type."
+msgid "Select an active Fleet Maintenance Plan matching this Vehicle and Job Type."
 msgstr "Sélectionnez un plan de maintenance actif correspondant à ce véhicule et à ce type d'intervention."
 
 msgid "More than one active schedule exists for this Vehicle and Job Type. Select the schedule to complete."
@@ -2839,6 +3466,24 @@ msgstr "Le kilométrage après intervention ({0}) ne peut pas être inférieur a
 
 msgid "Odometer After ({0}) cannot be lower than the vehicle's current reading ({1})."
 msgstr "Le kilométrage après intervention ({0}) ne peut pas être inférieur au relevé actuel du véhicule ({1})."
+
+msgid "Engine Hours After ({0}) cannot be less than Engine Hours Before ({1})."
+msgstr "Les heures moteur après intervention ({0}) ne peuvent pas être inférieures aux heures moteur avant intervention ({1})."
+
+msgid "Optional costing rate. Leave blank for salaried employees when labour hours are recorded for the maintenance report only."
+msgstr "Taux de coût facultatif. Laisser vide pour les salariés mensualisés lorsque les heures de main-d'œuvre sont enregistrées uniquement pour le rapport de maintenance."
+
+msgid "Engine Hours After is required for an Operating Hours maintenance schedule."
+msgstr "Les heures moteur après intervention sont obligatoires pour un plan de maintenance basé sur les heures de fonctionnement."
+
+msgid "Engine Hours After ({0}) cannot be lower than the vehicle's current reading ({1})."
+msgstr "Les heures moteur après intervention ({0}) ne peuvent pas être inférieures au relevé actuel du véhicule ({1})."
+
+msgid "Current Engine Hours cannot be negative."
+msgstr "Les heures moteur actuelles ne peuvent pas être négatives."
+
+msgid "{0} cannot be negative."
+msgstr "{0} ne peut pas être négatif."
 
 msgid "Employee {0} on labour row {1} does not exist in the Job Card Company."
 msgstr "Le salarié {0} de la ligne de main-d'œuvre {1} n'appartient pas à la société de la fiche d'intervention."
@@ -2855,13 +3500,13 @@ msgstr "Renseignez le kilométrage du dernier entretien avant de terminer un pla
 msgid "Next Schedule and Last Service Job Card are managed by the maintenance workflow."
 msgstr "Le planning suivant et la dernière fiche d'intervention sont gérés par le processus de maintenance."
 
-msgid "Cancel the active successor Maintenance Schedule before cancelling this completed schedule."
+msgid "Cancel the active successor Fleet Maintenance Plan before cancelling this completed schedule."
 msgstr "Annulez le plan de maintenance successeur actif avant d'annuler ce plan terminé."
 
-msgid "You do not have permission to update the predecessor Maintenance Schedule."
+msgid "You do not have permission to update the predecessor Fleet Maintenance Plan."
 msgstr "Vous ne disposez pas des droits nécessaires pour modifier le plan de maintenance précédent."
 
-msgid "Generated successor Maintenance Schedule {0} was cancelled."
+msgid "Generated successor Fleet Maintenance Plan {0} was cancelled."
 msgstr "Le plan de maintenance successeur généré {0} a été annulé."
 
 msgid "Cannot update a predecessor schedule from another Company."
@@ -3176,6 +3821,156 @@ msgstr "m²"
 msgid "m³"
 msgstr "m³"
 
+msgid "Accepted Quantity"
+msgstr "Quantité acceptée"
+
+msgid "Accepted Warehouse"
+msgstr "Entrepôt d'acceptation"
+
+msgid "Asset Custody and Location Transfer"
+msgstr "Transfert de localisation et de garde des immobilisations"
+
+msgid "Asset Movement"
+msgstr "Mouvement d'immobilisation"
+
+msgid "Asset Name"
+msgstr "Désignation de l'immobilisation"
+
+msgid "Assets"
+msgstr "Immobilisations"
+
+msgid "Basic Rate (as per Stock UOM)"
+msgstr "Prix de base (selon l'unité de stock)"
+
+msgid "Batch No"
+msgstr "N° de lot"
+
+msgid "E.LOG.03 | Fixed Asset Movement Voucher"
+msgstr "E.LOG.03 | Bon de mouvement des immobilisations"
+
+msgid "E.LOG.03 | Material Transfer Voucher"
+msgstr "E.LOG.03 | Bon de transfert de matériel"
+
+msgid "E.LOG.04 | Goods Receipt Voucher"
+msgstr "E.LOG.04 | Bon de réception"
+
+msgid "E.LOG.05 | Material Issue Voucher"
+msgstr "E.LOG.05 | Bon de sortie de matériel"
+
+msgid "From Employee"
+msgstr "Employé cédant"
+
+msgid "Grand Total"
+msgstr "Total général"
+
+msgid "Issue Details"
+msgstr "Détails de sortie"
+
+msgid "Issued Items"
+msgstr "Articles sortis"
+
+msgid "Item Code"
+msgstr "Code article"
+
+msgid "Items"
+msgstr "Articles"
+
+msgid "Posting Date"
+msgstr "Date comptable"
+
+msgid "Posting Time"
+msgstr "Heure comptable"
+
+msgid "Purchase Order"
+msgstr "Commande d'achat"
+
+msgid "Purchase Receipt"
+msgstr "Réception d'achat"
+
+msgid "Purpose"
+msgstr "Objet"
+
+msgid "Quality Inspection"
+msgstr "Contrôle qualité"
+
+msgid "Receipt Totals"
+msgstr "Totaux de réception"
+
+msgid "Received Items"
+msgstr "Articles réceptionnés"
+
+msgid "Received Quantity"
+msgstr "Quantité reçue"
+
+msgid "Reference Document"
+msgstr "Document de référence"
+
+msgid "Reference Document Type"
+msgstr "Type de document de référence"
+
+msgid "Rejected Quantity"
+msgstr "Quantité rejetée"
+
+msgid "Rejected Warehouse"
+msgstr "Entrepôt des articles rejetés"
+
+msgid "Source Location"
+msgstr "Emplacement source"
+
+msgid "Source Warehouse"
+msgstr "Entrepôt source"
+
+msgid "Stock Entry Type"
+msgstr "Type d'écriture de stock"
+
+msgid "Supplier Delivery Note"
+msgstr "Bon de livraison fournisseur"
+
+msgid "Supplier Name"
+msgstr "Nom du fournisseur"
+
+msgid "Supplier and Receipt Details"
+msgstr "Fournisseur et détails de réception"
+
+msgid "Target Location"
+msgstr "Emplacement cible"
+
+msgid "Target Warehouse"
+msgstr "Entrepôt cible"
+
+msgid "To Employee"
+msgstr "Employé destinataire"
+
+msgid "Total Amount"
+msgstr "Montant total"
+
+msgid "Total Incoming Value (Receipt)"
+msgstr "Valeur totale entrante (réception)"
+
+msgid "Total Outgoing Value (Consumption)"
+msgstr "Valeur totale sortante (consommation)"
+
+msgid "Total Quantity"
+msgstr "Quantité totale"
+
+msgid "Total Value Difference (Incoming - Outgoing)"
+msgstr "Écart total de valeur (entrant - sortant)"
+
+msgid "Transaction Date"
+msgstr "Date de transaction"
+
+msgid "Transfer Details"
+msgstr "Détails du transfert"
+
+msgid "Transferred Items"
+msgstr "Articles transférés"
+
+msgid "Valuation"
+msgstr "Valorisation"
+
+msgid "Valuation and Authorization"
+msgstr "Valorisation et visa"
+
 msgid "t"
 msgstr "t"
 
@@ -3218,158 +4013,432 @@ msgstr "Configuration initialisée"
 msgid "Internal marker used to recover an interrupted first-time Sotrama setup."
 msgstr "Marqueur interne utilisé pour récupérer une installation Sotrama interrompue pour la première fois."
 
-msgid "A new Risk Opportunity must start in Draft status."
-msgstr "Une nouvelle Risque Opportunité doit commencer au statut Brouillon."
+msgid "Vehicle Meter Readings"
+msgstr "Relevés des compteurs des véhicules"
 
-msgid "Action Plan"
-msgstr "Plan d'Action"
+msgid "Vehicle Meter Reading"
+msgstr "Relevé de compteur du véhicule"
 
-msgid "Approved"
-msgstr "Approuvé"
+msgid "Entry Type"
+msgstr "Type de saisie"
 
-msgid "Chef de Parc"
-msgstr "Chef de Parc"
+msgid "Meter Reading"
+msgstr "Relevé de compteur"
 
-msgid "Deadline"
-msgstr "Date limite"
+msgid "Meter Type"
+msgstr "Type de compteur"
 
-msgid "Deadline is in the past. Please review urgency."
-msgstr "La date limite est passée. Veuillez réévaluer l'urgence."
+msgid "Odometer readings are in kilometres; Engine Hours are operating hours."
+msgstr "Les relevés kilométriques sont en kilomètres ; les heures moteur sont des heures de fonctionnement."
 
-msgid "Description du Risque / Opportunité"
-msgstr "Description du Risque / Opportunité"
+msgid "Reading"
+msgstr "Valeur relevée"
 
-msgid "Description of the risk or opportunity identified"
-msgstr "Description du risque ou de l'opportunité identifié"
+msgid "Enter the value shown on the selected physical meter."
+msgstr "Saisissez la valeur affichée sur le compteur physique sélectionné."
 
-msgid "Directeur Général\n\n\nSignature:_________________"
-msgstr "Directeur général\n\n\nSignature:_________________"
+msgid "Reading Date and Time"
+msgstr "Date et heure du relevé"
 
-msgid "Document Reference"
-msgstr "Référence du document"
+msgid "For corrections, the original timestamp is filled from Correction Of and can be adjusted before submission."
+msgstr "Pour une correction, l'horodatage d'origine est repris du relevé corrigé et peut être ajusté avant validation."
 
-msgid "Délai"
-msgstr "Délai"
+msgid "Source Type"
+msgstr "Type de source"
 
-msgid "E.MNG.11"
-msgstr "E.MNG.11"
+msgid "Source DocType"
+msgstr "Type de document source"
 
-msgid "Enregistrement (Preuves)"
-msgstr "Enregistrement (Preuves)"
+msgid "Source Document"
+msgstr "Document source"
 
-msgid "Evaluation"
-msgstr "Évaluation"
+msgid "Correction Of"
+msgstr "Relevé corrigé"
 
-msgid "Evaluation & Action"
-msgstr "Évaluation & Action"
+msgid "Reason and Evidence"
+msgstr "Motif et justificatif"
 
-msgid "Evidence Record"
-msgstr "Enregistrement des preuves"
+msgid "Entry Reason"
+msgstr "Motif de saisie"
 
-msgid "ISO 9001:2015 Risk & Opportunity Register per E.MNG.11"
-msgstr "Registre des risques et opportunités ISO 9001:2015 selon E.MNG.11"
+msgid "Correction Reason"
+msgstr "Motif de correction"
 
-msgid "Important"
-msgstr "Important"
+msgid "Approval and Audit"
+msgstr "Validation et traçabilité"
 
-msgid "Invalid responsible role: {0}"
-msgstr "Rôle responsable invalide : {0}"
+msgid "Recorded By"
+msgstr "Saisi par"
 
-msgid "Managed by workflow. Do not edit manually."
-msgstr "Géré par le workflow. Ne pas modifier manuellement."
+msgid "Approved By"
+msgstr "Validé par"
 
-msgid "Moderate"
-msgstr "Modéré"
+msgid "Approved On"
+msgstr "Validé le"
 
-msgid "Pilote du processus\n\n\nSignature:_________________"
-msgstr "Pilote de processus\n\n\nSignature:_________________"
+msgid "Superseded By"
+msgstr "Remplacé par"
 
-msgid "Plan d'Action"
-msgstr "Plan d'Action"
+msgid "Source Key"
+msgstr "Clé de source"
 
-msgid "Planned actions to address the risk or leverage the opportunity"
-msgstr "Actions prévues pour traiter le risque ou saisir l'opportunité"
+msgid "Odometer"
+msgstr "Compteur kilométrique"
 
-msgid "Préparé par"
-msgstr "Préparé par"
+msgid "Engine Hours"
+msgstr "Heures moteur"
 
-msgid "REGISTRE DES RISQUES ET OPPORTUNITÉS"
-msgstr "REGISTRE DES RISQUES ET OPPORTUNITÉS"
+msgid "Opening Reading"
+msgstr "Relevé initial"
 
-msgid "RH"
-msgstr "RH"
+msgid "Manual Reading"
+msgstr "Relevé manuel"
 
-msgid "Resp. Achats"
-msgstr "Resp. Achats"
+msgid "Manual Correction"
+msgstr "Correction manuelle"
 
-msgid "Resp. Maintenance"
-msgstr "Resp. Maintenance"
+msgid "Current Odometer"
+msgstr "Compteur kilométrique actuel"
 
-msgid "Resp. Maintenance & Chef de Parc"
-msgstr "Resp. Maintenance & Chef de Parc"
+msgid "Latest approved odometer reading. Enter an opening value before submitting the Vehicle; later values come from Vehicle Meter Reading."
+msgstr "Dernier relevé kilométrique validé. Saisissez une valeur initiale avant de valider le véhicule ; les valeurs suivantes proviennent des relevés de compteur."
 
-msgid "Responsable"
-msgstr "Le responsable"
+msgid "Latest approved engine-hour reading. Enter an opening value before submitting the Vehicle; later values come from Vehicle Meter Reading."
+msgstr "Dernier relevé d'heures moteur validé. Saisissez une valeur initiale avant de valider le véhicule ; les valeurs suivantes proviennent des relevés de compteur."
 
-msgid "Responsable\n\n\nSignature:_________________"
-msgstr "Le responsable\n\n\nSignature:_________________"
+msgid "Opening meter reading captured when the Vehicle was submitted."
+msgstr "Relevé initial du compteur enregistré lors de la validation du véhicule."
 
-msgid "Responsibility & Evidence"
-msgstr "Responsabilité et preuves"
+msgid "This source already has a different {0} reading. Submit a controlled correction instead."
+msgstr "Cette source possède déjà un relevé {0} différent. Soumettez plutôt une correction contrôlée."
 
-msgid "Responsible"
-msgstr "Responsable"
+msgid "This meter reading source is created by its submitted Fleet document."
+msgstr "Cette source de relevé est créée par le document du parc validé correspondant."
 
-msgid "Risk Description"
-msgstr "Description du risque"
+msgid "Select the approved meter reading being corrected."
+msgstr "Sélectionnez le relevé validé à corriger."
 
-msgid "Risk Details"
-msgstr "Détails du risque"
+msgid "A manual reading cannot reference another source document."
+msgstr "Un relevé manuel ne peut pas référencer un autre document source."
 
-msgid "Risk Information"
-msgstr "Informations sur le risque"
+msgid "Select a Vehicle for this meter reading."
+msgstr "Sélectionnez un véhicule pour ce relevé de compteur."
 
-msgid "Risk Opportunity"
-msgstr "Risque Opportunité"
+msgid "Meter readings can only be recorded for a submitted Vehicle."
+msgstr "Les relevés de compteur ne peuvent être enregistrés que pour un véhicule validé."
 
-msgid "Risk Opportunity Workflow"
-msgstr "Workflow Risque Opportunité"
+msgid "Meter reading Company must match its Vehicle Company."
+msgstr "La société du relevé doit correspondre à celle du véhicule."
 
-msgid "Role responsible for action per E.MNG.11"
-msgstr "Rôle responsable de l'action selon E.MNG.11"
+msgid "A meter reading source must be submitted."
+msgstr "Le document source du relevé doit être validé."
 
-msgid "Révision: V00"
-msgstr "Révision: V00"
+msgid "Meter reading source must belong to the selected Vehicle Company."
+msgstr "La source du relevé doit appartenir à la société du véhicule sélectionné."
 
-msgid "SOTRAMA"
-msgstr "SOTRAMA"
+msgid "Only Fleet Managers and System Managers can enter or correct meter readings."
+msgstr "Seuls les responsables du parc et les administrateurs système peuvent saisir ou corriger les relevés de compteur."
 
-msgid "Severity evaluation per E.MNG.11"
-msgstr "Évaluation de la gravité selon E.MNG.11"
+msgid "Enter the reason for this manual meter reading."
+msgstr "Saisissez le motif de ce relevé manuel."
 
-msgid "Status is managed by the workflow."
-msgstr "Le statut est géré par le workflow."
+msgid "Enter the reason for correcting this meter reading."
+msgstr "Saisissez le motif de correction de ce relevé de compteur."
 
-msgid "Statut"
-msgstr "Statut"
+msgid "The correction must contain a different meter reading."
+msgstr "La correction doit contenir une valeur de compteur différente."
 
-msgid "Supporting documents or records (inventories, programs, lists, etc.)"
-msgstr "Documents ou pièces justificatives (inventaires, programmes, listes, etc.)"
+msgid "The meter reading source document does not exist."
+msgstr "Le document source du relevé de compteur n'existe pas."
 
-msgid "Target date for action completion"
-msgstr "Date cible pour l'achèvement de l'action"
+msgid "The correction source must match the reading being corrected."
+msgstr "La source de correction doit correspondre au relevé corrigé."
 
-msgid "Tous les Responsables"
-msgstr "Tous les Responsables"
+msgid "Meter reading cannot be negative or empty."
+msgstr "La valeur du compteur ne peut être ni négative ni vide."
 
-msgid "Under Review"
-msgstr "En cours d'examen"
+msgid "Reading Date and Time is required."
+msgstr "La date et l'heure du relevé sont obligatoires."
 
-msgid "Workflow Status"
-msgstr "Statut du workflow"
+msgid "A meter reading cannot be dated in the future."
+msgstr "Un relevé de compteur ne peut pas être daté dans le futur."
 
-msgid "{0} is managed by the workflow."
-msgstr "{0} est géré par le workflow."
+msgid "Approved meter readings cannot be cancelled. Submit a replacement correction with a reason instead."
+msgstr "Les relevés de compteur validés ne peuvent pas être annulés. Soumettez plutôt une correction de remplacement motivée."
 
-msgid "Évaluation"
-msgstr "Évaluation"
+msgid "Submitted meter readings are permanent audit records."
+msgstr "Les relevés de compteur validés constituent des enregistrements d'audit permanents."
+
+msgid "Submitted meter readings are immutable. Submit a correction instead."
+msgstr "Les relevés de compteur validés sont immuables. Soumettez plutôt une correction."
+
+msgid "Only an active reading for the same Vehicle and meter can be corrected."
+msgstr "Seul un relevé actif du même véhicule et du même compteur peut être corrigé."
+
+msgid "Reading {0} cannot be lower than the previous reading {1}."
+msgstr "Le relevé {0} ne peut pas être inférieur au relevé précédent {1}."
+
+msgid "Reading {0} cannot be higher than the next reading {1}."
+msgstr "Le relevé {0} ne peut pas être supérieur au relevé suivant {1}."
+
+msgid "{0} is updated only by the Vehicle Meter Reading workflow."
+msgstr "{0} est mis à jour uniquement par le processus des relevés de compteur."
+
+msgid "Select a valid meter type."
+msgstr "Sélectionnez un type de compteur valide."
+
+msgid "The meter reading source type is invalid."
+msgstr "Le type de source du relevé de compteur est invalide."
+
+msgid "The meter reading source document is incomplete."
+msgstr "Le document source du relevé de compteur est incomplet."
+
+msgid "Select a valid meter reading source type."
+msgstr "Sélectionnez un type de source de relevé valide."
+
+msgid "Select a valid meter reading entry type."
+msgstr "Sélectionnez un type de saisie de relevé valide."
+
+msgid "Vehicle is required for a meter reading."
+msgstr "Le véhicule est obligatoire pour un relevé de compteur."
+
+msgid "The submitted Vehicle and Company no longer match this reading."
+msgstr "Le véhicule validé et la société ne correspondent plus à ce relevé."
+
+msgid "Approval and replacement fields are managed by the meter workflow."
+msgstr "Les champs de validation et de remplacement sont gérés par le processus des compteurs."
+
+msgid "Recorded By is set automatically and cannot be changed."
+msgstr "Le champ Saisi par est renseigné automatiquement et ne peut pas être modifié."
+
+msgid "Historical service reading used for schedule due calculations. The Vehicle's current meter is maintained from Vehicle Meter Reading."
+msgstr "Relevé historique utilisé pour calculer les échéances du plan. Le compteur actuel du véhicule est géré à partir des relevés de compteur."
+
+msgid "Historical service reading used for schedule due calculations. It does not overwrite the Vehicle's current engine hours."
+msgstr "Relevé historique utilisé pour calculer les échéances du plan. Il ne remplace pas les heures moteur actuelles du véhicule."
+
+msgid "Opening meter snapshot created during upgrade; the original reading date was unavailable."
+msgstr "Relevé initial du compteur créé lors de la mise à niveau ; la date du relevé d'origine n'était pas disponible."
+
+# French source labels used by the E.MNT.03 print format.
+
+msgid "Compteur horaire après (h)"
+msgstr "Compteur horaire après (h)"
+
+msgid "Compteur horaire avant (h)"
+msgstr "Compteur horaire avant (h)"
+
+msgid "Compteur kilométrique après (km)"
+msgstr "Compteur kilométrique après (km)"
+
+msgid "Compteur kilométrique avant (km)"
+msgstr "Compteur kilométrique avant (km)"
+
+msgid "Conducteur / Opérateur"
+msgstr "Conducteur / Opérateur"
+
+msgid "Constat, diagnostic et travaux réalisés"
+msgstr "Constat, diagnostic et travaux réalisés"
+
+msgid "Coût (DZD)"
+msgstr "Coût (DZD)"
+
+msgid "Coût total"
+msgstr "Coût total"
+
+msgid "Date de clôture"
+msgstr "Date de clôture"
+
+msgid "Date de l'intervention"
+msgstr "Date de l'intervention"
+
+msgid "Demande / constat"
+msgstr "Demande / constat"
+
+msgid "Diagnostic"
+msgstr "Diagnostic"
+
+msgid "Document contrôlé | E.MNT.03 | Version 00"
+msgstr "Document contrôlé | E.MNT.03 | Version 00"
+
+msgid "Durée d'immobilisation (h)"
+msgstr "Durée d'immobilisation (h)"
+
+msgid "Désignation"
+msgstr "Désignation"
+
+msgid "Désignation de l'équipement"
+msgstr "Désignation de l'équipement"
+
+msgid "Détail des frais"
+msgstr "Détail des frais"
+
+msgid "E.MNT.03\nVersion 00"
+msgstr "E.MNT.03\nVersion 00"
+
+msgid "Essai de fonctionnement après intervention"
+msgstr "Essai de fonctionnement après intervention"
+
+msgid "FICHE D'INTERVENTION DE MAINTENANCE"
+msgstr "FICHE D'INTERVENTION DE MAINTENANCE"
+
+msgid "Heure de début"
+msgstr "Heure de début"
+
+msgid "Heure de fin"
+msgstr "Heure de fin"
+
+msgid "Identification de l'intervention"
+msgstr "Identification de l'intervention"
+
+msgid "Immatriculation"
+msgstr "Immatriculation"
+
+msgid "Intervention effectuée"
+msgstr "Intervention effectuée"
+
+msgid "Main-d'œuvre"
+msgstr "Main-d'œuvre"
+
+msgid "Marque / Modèle"
+msgstr "Marque / Modèle"
+
+msgid "Nature de l'intervention"
+msgstr "Nature de l'intervention"
+
+msgid "Observations"
+msgstr "Observations"
+
+msgid "Pied de page"
+msgstr "Pied de page"
+
+msgid "Pièces de rechange et fournitures"
+msgstr "Pièces de rechange et fournitures"
+
+msgid "Pièces et fournitures"
+msgstr "Pièces et fournitures"
+
+msgid "Pièces utilisées"
+msgstr "Pièces utilisées"
+
+msgid "Plan de maintenance"
+msgstr "Plan de maintenance"
+
+msgid "Quantité"
+msgstr "Quantité"
+
+msgid "Responsable / utilisateur de l'équipement\nNom, date et visa : ______________________________"
+msgstr "Responsable / utilisateur de l'équipement\nNom, date et visa : ______________________________"
+
+msgid "Récapitulatif des coûts (DZD)"
+msgstr "Récapitulatif des coûts (DZD)"
+
+msgid "Référence"
+msgstr "Référence"
+
+msgid "Résultat de l'essai"
+msgstr "Résultat de l'essai"
+
+msgid "Résultat détaillé / réserves"
+msgstr "Résultat détaillé / réserves"
+
+msgid "Société"
+msgstr "Société"
+
+msgid "Sous-traitance et autres frais"
+msgstr "Sous-traitance et autres frais"
+
+msgid "Sous-traitant / Atelier"
+msgstr "Sous-traitant / Atelier"
+
+msgid "Technicien"
+msgstr "Technicien"
+
+msgid "Technicien intervenant\nNom, date et signature : ______________________________"
+msgstr "Technicien intervenant\nNom, date et signature : ______________________________"
+
+msgid "Techniciens et temps passé"
+msgstr "Techniciens et temps passé"
+
+msgid "Techniciens intervenants"
+msgstr "Techniciens intervenants"
+
+msgid "Temps (h)"
+msgstr "Temps (h)"
+
+msgid "Temps de travail et relevés des compteurs"
+msgstr "Temps de travail et relevés des compteurs"
+
+msgid "Titre"
+msgstr "Titre"
+
+msgid "Travaux réalisés"
+msgstr "Travaux réalisés"
+
+msgid "Type de maintenance"
+msgstr "Type de maintenance"
+
+msgid "Unité"
+msgstr "Unité"
+
+msgid "Visa responsable"
+msgstr "Visa responsable"
+
+msgid "Visa technicien"
+msgstr "Visa technicien"
+
+msgid "Visas et signatures"
+msgstr "Visas et signatures"
+
+# French translations for meter history and maintenance workflow strings.
+
+msgid "Event Order"
+msgstr "Ordre de l’événement"
+
+msgid "Immutable history of vehicle odometer and equipment engine-hour readings."
+msgstr "Historique immuable des relevés kilométriques des véhicules et des heures de fonctionnement des engins."
+
+msgid "Not Applicable"
+msgstr "Sans objet"
+
+msgid "Not Performed"
+msgstr "Non effectué"
+
+msgid "Optional photo or document supporting the recorded reading or correction."
+msgstr "Photo ou document facultatif à l’appui du relevé ou de sa correction."
+
+msgid "Satisfactory"
+msgstr "Satisfaisant"
+
+msgid "This source is linked to a non-active meter reading record."
+msgstr "Cette source est liée à un relevé de compteur inactif."
+
+msgid "Unsatisfactory"
+msgstr "Insatisfaisant"
+
+msgid "Work Execution & Functional Test"
+msgstr "Exécution des travaux et essai de fonctionnement"
+
+msgid "Engine Hours After cannot be less than Engine Hours Before"
+msgstr "Les heures moteur après intervention ne peuvent pas être inférieures aux heures moteur avant intervention."
+
+msgid "Defaults to the current time for manual readings and to the original timestamp for corrections; both can be adjusted before submission."
+msgstr "Par défaut, la date et l'heure actuelles sont utilisées pour les relevés manuels et l'horodatage du relevé d'origine pour les corrections ; ces deux valeurs peuvent être modifiées avant validation."
+
+msgid "Date et heure d’approbation"
+msgstr "Date et heure d’approbation"
+
+msgid "Date et heure du visa technicien"
+msgstr "Date et heure du visa technicien"
+
+msgid "Observations de remise en service"
+msgstr "Observations de remise en service"
+
+msgid "Responsable / utilisateur de léquipement"
+msgstr "Responsable / utilisateur de léquipement"
+
+msgid "Statut de remise en service"
+msgstr "Statut de remise en service"
+
+msgid "Date et heure d'approbation"
+msgstr "Date et heure d'approbation"

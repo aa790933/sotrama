@@ -23,15 +23,16 @@
    "label": "Category",
    "fieldname": "category",
    "fieldtype": "Select",
-   "options": "\nToll\nFuel\nRental\nTowing\nPermit\nOther",
+   "options": "\nSubcontracting\nToll\nFuel\nRental\nTowing\nPermit\nOther",
    "in_list_view": 1
   },
   {
-   "label": "Amount (DZD)",
+   "label": "Amount",
    "fieldname": "amount",
    "fieldtype": "Currency",
    "in_list_view": 1,
-   "reqd": 1
+   "reqd": 1,
+   "options": "currency"
   },
   {
    "label": "Date",
@@ -48,5 +49,5 @@
  "istable": 1,
  "links": [],
  "icon": "receipt",
- "description": "Job Card Other Cost records for Sotrama public-works fleet operations."
+ "description": "Job Card Other Cost records for construction and public-works fleet operations."
 }

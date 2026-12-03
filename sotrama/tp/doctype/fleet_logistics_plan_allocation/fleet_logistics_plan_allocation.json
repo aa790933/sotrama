@@ -1,0 +1,110 @@
+{
+ "doctype": "DocType",
+ "name": "Fleet Logistics Plan Allocation",
+ "module": "TP",
+ "fields": [
+  {
+   "label": "Allocation Title",
+   "fieldname": "allocation_title",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Fleet Vehicle",
+   "fieldname": "fleet_vehicle",
+   "fieldtype": "Link",
+   "options": "Fleet Vehicle",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Chauffeur",
+   "fieldname": "chauffeur",
+   "fieldtype": "Link",
+   "options": "Fleet Driver",
+   "in_list_view": 1
+  },
+  {
+   "label": "Equipment Operator",
+   "fieldname": "equipment_operator",
+   "fieldtype": "Link",
+   "options": "Fleet Driver",
+   "in_list_view": 1
+  },
+  {
+   "label": "Project",
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "options": "Project",
+   "in_list_view": 1
+  },
+  {
+   "label": "Cost Center",
+   "fieldname": "cost_center",
+   "fieldtype": "Link",
+   "options": "Cost Center"
+  },
+  {
+   "label": "Planned Start",
+   "fieldname": "planned_start",
+   "fieldtype": "Datetime",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Planned End",
+   "fieldname": "planned_end",
+   "fieldtype": "Datetime",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Origin",
+   "fieldname": "origin",
+   "fieldtype": "Data"
+  },
+  {
+   "label": "Destination",
+   "fieldname": "destination",
+   "fieldtype": "Data"
+  },
+  {
+   "label": "Service Description",
+   "fieldname": "service_description",
+   "fieldtype": "Small Text"
+  },
+  {
+   "label": "Operational Task",
+   "fieldname": "operational_task",
+   "fieldtype": "Link",
+   "options": "Operational Task",
+   "allow_on_submit": 1,
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "label": "Status",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "options": "\nPlanned\nCompleted\nCancelled",
+   "default": "Planned",
+   "allow_on_submit": 1,
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "label": "Notes",
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "allow_on_submit": 1
+  }
+ ],
+ "istable": 1,
+ "editable_grid": 1,
+ "allow_rename": 0,
+ "track_changes": 0,
+ "description": "Equipment, people, schedule and task assignment rows within a Fleet Logistics Plan.",
+ "title_field": "allocation_title",
+ "search_fields": "allocation_title,fleet_vehicle,planned_start,planned_end"
+}

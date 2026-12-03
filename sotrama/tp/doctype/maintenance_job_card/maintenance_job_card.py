@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, getdate
+from frappe.utils import flt, get_datetime, getdate, now_datetime, today
 
 
 class MaintenanceJobCard(Document):
@@ -19,13 +19,15 @@ class MaintenanceJobCard(Document):
         validate_company_access(self.company, "Maintenance Job Card")
         self._validate_breakdown_links()
         self._validate_odometer()
+        self._validate_engine_hours()
         self._validate_driver_at_time()
         self._validate_labour_lines()
         self._validate_other_costs()
+        self._validate_system_managed_fields()
+        self._revalidate_completion_signoffs()
         self._calculate_totals()
         self._validate_maintenance_schedule()
         self._validate_job_type()
-        self._validate_system_managed_fields()
 
     def _validate_job_type(self):
         if not self.job_type:
@@ -48,7 +50,7 @@ class MaintenanceJobCard(Document):
 
         if self.maintenance_schedule:
             schedule = frappe.db.get_value(
-                "Maintenance Schedule",
+                "Fleet Maintenance Plan",
                 self.maintenance_schedule,
                 ["job_type", "status", "docstatus"],
                 as_dict=True,
@@ -65,7 +67,7 @@ class MaintenanceJobCard(Document):
 
     def on_submit(self):
         self._post_stock_entries()
-        self._update_vehicle_odometer()
+        self._record_vehicle_meter_readings()
         self._generate_next_schedule()
 
     def on_cancel(self):
@@ -77,11 +79,26 @@ class MaintenanceJobCard(Document):
             frappe.throw(
                 _("Set the Maintenance Job Card status to Completed before submitting.")
             )
+        if not self.technician_signoff_by or not self.technician_signoff_at:
+            frappe.throw(_("Technician sign-off is required before submitting the Job Card."))
+        if self.functional_test_result not in {"Satisfactory", "Not Applicable"}:
+            frappe.throw(
+                _("Functional Test Result must be Satisfactory or Not Applicable before submission.")
+            )
+        if (
+            self.return_to_service_status != "Approved"
+            or not self.return_to_service_approved_by
+            or not self.return_to_service_approved_at
+        ):
+            frappe.throw(
+                _("A Fleet Manager must approve Return to Service before the Job Card is submitted.")
+            )
         self._check_parts_available()
 
     def _validate_system_managed_fields(self):
         fields = (
             "stock_entry",
+            "total_parts_cost",
             "linked_maintenance_schedule",
             "previous_schedule_last_service_date",
             "previous_schedule_last_service_odometer",
@@ -89,12 +106,23 @@ class MaintenanceJobCard(Document):
             "previous_schedule_next_due_date",
             "previous_schedule_next_due_odometer",
             "applied_schedule_last_service_odometer",
+            "previous_schedule_last_service_engine_hours",
+            "previous_schedule_next_due_engine_hours",
+            "applied_schedule_last_service_engine_hours",
             "linked_breakdown",
             "linked_breakdown_incident",
+            "technician_signoff_by",
+            "technician_signoff_at",
+            "return_to_service_approved_by",
+            "return_to_service_approved_at",
         )
+        approval_fields = {"return_to_service_approved_by", "return_to_service_approved_at"}
         previous = self.get_doc_before_save()
         if not previous:
-            if any(self.get(fieldname) for fieldname in fields):
+            if (
+                self.return_to_service_status not in (None, "Pending")
+                or any(self.get(fieldname) for fieldname in fields)
+            ):
                 allowed_breakdown_link = (
                     frappe.flags.get("in_breakdown_job_card_creation")
                     and self.linked_breakdown_incident
@@ -114,12 +142,20 @@ class MaintenanceJobCard(Document):
                 )
             return
         for fieldname in fields:
+            if fieldname in approval_fields and frappe.flags.get(
+                "in_return_to_service_approval"
+            ):
+                continue
             current_value = self.get(fieldname)
             previous_value = previous.get(fieldname)
             if fieldname in {
+                "total_parts_cost",
                 "previous_schedule_last_service_odometer",
                 "previous_schedule_next_due_odometer",
                 "applied_schedule_last_service_odometer",
+                "previous_schedule_last_service_engine_hours",
+                "previous_schedule_next_due_engine_hours",
+                "applied_schedule_last_service_engine_hours",
             }:
                 # Frappe's Float fields can materialize an unset database NULL
                 # as 0 on a fresh document. Treat only that empty-value pair as
@@ -133,6 +169,100 @@ class MaintenanceJobCard(Document):
                         frappe.get_meta(self.doctype).get_label(fieldname)
                     )
                 )
+        if (
+            previous.return_to_service_status != self.return_to_service_status
+            and not frappe.flags.get("in_return_to_service_approval")
+        ):
+            frappe.throw(_("Return to Service Status is managed by the maintenance workflow."))
+
+    @staticmethod
+    def _normalize_signoff_child_rows(rows):
+        metadata_fields = {
+            "name",
+            "parent",
+            "parenttype",
+            "parentfield",
+            "parentname",
+            "idx",
+            "creation",
+            "modified",
+            "modified_by",
+            "owner",
+            "docstatus",
+        }
+        return [
+            {
+                key: value
+                for key, value in (
+                    row.as_dict() if hasattr(row, "as_dict") else dict(row)
+                ).items()
+                if key not in metadata_fields
+            }
+            for row in rows or []
+        ]
+
+    def _revalidate_completion_signoffs(self):
+        previous = self.get_doc_before_save()
+        if self.docstatus != 0:
+            return
+
+        if self.status == "Completed" and (not previous or previous.status != "Completed"):
+            self.technician_signoff_by = frappe.session.user
+            self.technician_signoff_at = now_datetime()
+            return
+
+        if not previous or previous.status != "Completed":
+            return
+
+        tracked_fields = (
+            "status",
+            "job_date",
+            "completion_date",
+            "vehicle",
+            "job_nature",
+            "job_type",
+            "maintenance_schedule",
+            "supplier",
+            "driver_at_time",
+            "project",
+            "cost_center",
+            "reported_issue",
+            "diagnosis",
+            "work_performed",
+            "odometer_before",
+            "odometer_after",
+            "engine_hours_before",
+            "engine_hours_after",
+            "work_start_time",
+            "work_end_time",
+            "functional_test_result",
+            "functional_test_notes",
+            "parts_used",
+            "labour_lines",
+            "other_costs",
+            "photos",
+            "notes",
+        )
+        child_table_fields = {"parts_used", "labour_lines", "other_costs", "photos"}
+        work_changed = False
+        for fieldname in tracked_fields:
+            current_value = self.get(fieldname)
+            previous_value = previous.get(fieldname)
+            if fieldname in child_table_fields:
+                current_value = self._normalize_signoff_child_rows(current_value)
+                previous_value = self._normalize_signoff_child_rows(previous_value)
+            if current_value != previous_value:
+                work_changed = True
+                break
+        if not work_changed:
+            return
+
+        self.status = "In Progress"
+        self.technician_signoff_by = None
+        self.technician_signoff_at = None
+        self.return_to_service_status = "Pending"
+        self.return_to_service_approved_by = None
+        self.return_to_service_approved_at = None
 
     def _validate_breakdown_links(self):
         """Keep any breakdown reference within this Job Card's Vehicle and Company."""
@@ -195,7 +325,7 @@ class MaintenanceJobCard(Document):
         if vehicle_company:
             from sotrama.tp.settings import validate_company_access
 
-            validate_company_access(vehicle_company, "Vehicle")
+            validate_company_access(vehicle_company, "Fleet Vehicle")
         if self.company and vehicle_company and self.company != vehicle_company:
             frappe.throw(
                 _("Maintenance Job Card Company must match its Vehicle Company.")
@@ -203,6 +333,14 @@ class MaintenanceJobCard(Document):
         self.company = (
             vehicle_company or self.company or get_tp_setting("default_company")
         )
+        if self.company:
+            self.currency = frappe.db.get_value(
+                "Company", self.company, "default_currency"
+            )
+            if not self.currency:
+                frappe.throw(
+                    _("The Maintenance Job Card Company must have a default currency.")
+                )
         self.cost_center = (
             self.cost_center
             or (vehicle.cost_center if vehicle else None)
@@ -249,24 +387,31 @@ class MaintenanceJobCard(Document):
             from sotrama.tp.validation import validate_linked_document_read_permission
 
             validate_linked_document_read_permission(
-                "Maintenance Schedule", self.maintenance_schedule
+                "Fleet Maintenance Plan", self.maintenance_schedule
             )
             schedule = frappe.db.get_value(
-                "Maintenance Schedule",
+                "Fleet Maintenance Plan",
                 self.maintenance_schedule,
-                ["vehicle", "job_type", "status", "docstatus", "company"],
+                [
+                    "vehicle",
+                    "job_type",
+                    "schedule_type",
+                    "status",
+                    "docstatus",
+                    "company",
+                ],
                 as_dict=True,
             )
             if not schedule:
                 frappe.throw(
                     _(
-                        "Select an active Maintenance Schedule matching this Vehicle and Job Type."
+                        "Select an active Fleet Maintenance Plan matching this Vehicle and Job Type."
                     )
                 )
             if schedule.company:
                 from sotrama.tp.settings import validate_company_access
 
-                validate_company_access(schedule.company, "Maintenance Schedule")
+                validate_company_access(schedule.company, "Fleet Maintenance Plan")
             if any(
                 (
                     schedule.vehicle != self.vehicle,
@@ -278,13 +423,22 @@ class MaintenanceJobCard(Document):
             ):
                 frappe.throw(
                     _(
-                        "Select an active Maintenance Schedule matching this Vehicle and Job Type."
+                        "Select an active Fleet Maintenance Plan matching this Vehicle and Job Type."
+                    )
+                )
+            if (
+                schedule.schedule_type == "Operating Hours"
+                and self.engine_hours_after is None
+            ):
+                frappe.throw(
+                    _(
+                        "Engine Hours After is required for an Operating Hours maintenance schedule."
                     )
                 )
             return
 
         schedules = frappe.get_list(
-            "Maintenance Schedule",
+            "Fleet Maintenance Plan",
             filters=schedule_filters,
             fields=["name", "company"],
             order_by="creation desc",
@@ -301,39 +455,57 @@ class MaintenanceJobCard(Document):
 
             schedule = schedules[0]
             validate_linked_document_read_permission(
-                "Maintenance Schedule", schedule.name
+                "Fleet Maintenance Plan", schedule.name
             )
             if schedule.company:
                 from sotrama.tp.settings import validate_company_access
 
-                validate_company_access(schedule.company, "Maintenance Schedule")
+                validate_company_access(schedule.company, "Fleet Maintenance Plan")
             if schedule.company != self.company:
                 frappe.throw(
-                    _("The Maintenance Schedule must belong to the Job Card Company.")
+                    _("The Fleet Maintenance Plan must belong to the Job Card Company.")
                 )
             self.maintenance_schedule = schedule.name
 
     def _validate_odometer(self):
+        for fieldname in ("odometer_before", "odometer_after"):
+            value = self.get(fieldname)
+            if value not in (None, "") and flt(value) < 0:
+                frappe.throw(
+                    _("{0} cannot be negative.").format(
+                        frappe.get_meta(self.doctype).get_label(fieldname)
+                    )
+                )
         if (
-            self.odometer_before is not None
-            and self.odometer_after is not None
-            and self.odometer_after < self.odometer_before
+            self.odometer_before not in (None, "")
+            and self.odometer_after not in (None, "")
+            and flt(self.odometer_after) < flt(self.odometer_before)
         ):
             frappe.throw(
                 _(
                     "Odometer After ({0}) cannot be less than Odometer Before ({1})"
                 ).format(self.odometer_after, self.odometer_before)
             )
-        if self.vehicle and self.odometer_after is not None:
-            current_odometer = (
-                frappe.db.get_value("Vehicle", self.vehicle, "current_odometer") or 0
-            )
-            if self.odometer_after < current_odometer:
+
+    def _validate_engine_hours(self):
+        for fieldname in ("engine_hours_before", "engine_hours_after"):
+            value = self.get(fieldname)
+            if value not in (None, "") and flt(value) < 0:
                 frappe.throw(
-                    _(
-                        "Odometer After ({0}) cannot be lower than the vehicle's current reading ({1})."
-                    ).format(self.odometer_after, current_odometer)
+                    _("{0} cannot be negative.").format(
+                        frappe.get_meta(self.doctype).get_label(fieldname)
+                    )
                 )
+        if (
+            self.engine_hours_before not in (None, "")
+            and self.engine_hours_after not in (None, "")
+            and flt(self.engine_hours_after) < flt(self.engine_hours_before)
+        ):
+            frappe.throw(
+                _(
+                    "Engine Hours After ({0}) cannot be less than Engine Hours Before ({1})."
+                ).format(self.engine_hours_after, self.engine_hours_before)
+            )
 
     def _validate_labour_lines(self):
         """Keep workshop labour linked to Employees in the work order's Company."""
@@ -389,26 +561,26 @@ class MaintenanceJobCard(Document):
             return
         from sotrama.tp.validation import validate_linked_document_read_permission
 
-        validate_linked_document_read_permission("Driver", self.driver_at_time)
+        validate_linked_document_read_permission("Fleet Driver", self.driver_at_time)
         driver = frappe.db.get_value(
-            "Driver", self.driver_at_time, ["company"], as_dict=True
+            "Fleet Driver", self.driver_at_time, ["company"], as_dict=True
         )
         if not driver:
             frappe.throw(_("The Driver at Time of Issue does not exist."))
         if driver.company:
             from sotrama.tp.settings import validate_company_access
 
-            validate_company_access(driver.company, "Driver")
+            validate_company_access(driver.company, "Fleet Driver")
         if self.company and driver.company and driver.company != self.company:
             frappe.throw(
                 _("Driver at Time of Issue must belong to the Job Card Company.")
             )
 
     def _calculate_totals(self):
-        total_parts = 0
+        estimated_parts = 0
         for row in self.parts_used or []:
             row.amount = (row.quantity or 0) * (row.rate or 0)
-            total_parts += row.amount
+            estimated_parts += row.amount
 
         total_labour = 0
         for row in self.labour_lines or []:
@@ -419,10 +591,13 @@ class MaintenanceJobCard(Document):
         for row in self.other_costs or []:
             total_other += row.amount or 0
 
-        self.total_parts_cost = total_parts
+        actual_parts = flt(self.total_parts_cost) if self.docstatus == 1 else 0
+        self.estimated_parts_cost = estimated_parts
+        self.total_parts_cost = actual_parts
         self.total_labour_cost = total_labour
         self.total_other_cost = total_other
-        self.total_cost = total_parts + total_labour + total_other
+        self.estimated_total_cost = estimated_parts + total_labour + total_other
+        self.total_cost = actual_parts + total_labour + total_other
 
     def _check_parts_available(self):
         for row in self.parts_used or []:
@@ -467,7 +642,7 @@ class MaintenanceJobCard(Document):
         if not self.parts_used:
             return
 
-        vehicle = frappe.get_doc("Vehicle", self.vehicle)
+        vehicle = frappe.get_doc("Fleet Vehicle", self.vehicle)
         company = self.company or vehicle.company
         if not company:
             frappe.throw(
@@ -542,7 +717,29 @@ class MaintenanceJobCard(Document):
 
         stock_entry.insert(ignore_permissions=True)
         stock_entry.submit()
-        self.db_set("stock_entry", stock_entry.name)
+        self._apply_stock_entry_valuation(stock_entry)
+
+    def _apply_stock_entry_valuation(self, stock_entry):
+        """Use ERPNext's posted outgoing stock valuation as the actual parts cost."""
+        if stock_entry.docstatus != 1 or stock_entry.company != self.company:
+            frappe.throw(
+                _("The submitted Stock Entry must belong to the Job Card Company.")
+            )
+
+        self.stock_entry = stock_entry.name
+        self.total_parts_cost = flt(stock_entry.total_outgoing_value)
+        self.total_cost = (
+            self.total_parts_cost
+            + flt(self.total_labour_cost)
+            + flt(self.total_other_cost)
+        )
+        self.db_set(
+            {
+                "stock_entry": self.stock_entry,
+                "total_parts_cost": self.total_parts_cost,
+                "total_cost": self.total_cost,
+            }
+        )
 
     def _cancel_stock_entry(self):
         """Cancel the linked stock issue together with its maintenance job card."""
@@ -555,20 +752,42 @@ class MaintenanceJobCard(Document):
         if stock_entry.docstatus == 1:
             stock_entry.cancel()
 
-    def _update_vehicle_odometer(self):
-        """Update the linked Vehicle's current odometer."""
-        if self.vehicle and self.odometer_after is not None:
-            current_odometer = (
-                frappe.db.get_value("Vehicle", self.vehicle, "current_odometer") or 0
+    def _record_vehicle_meter_readings(self):
+        """Append final workshop readings to the immutable vehicle meter history."""
+        if not self.vehicle:
+            return
+        from sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading import (
+            record_vehicle_meter_reading,
+        )
+
+        reading_date = self.completion_date or self.job_date
+        if self.work_end_time:
+            reading_datetime = get_datetime(f"{reading_date} {self.work_end_time}")
+        elif getdate(reading_date) == getdate(today()):
+            reading_datetime = now_datetime()
+        else:
+            reading_datetime = get_datetime(f"{reading_date} 23:59:59")
+        for meter_type, fieldname in (
+            ("Odometer", "odometer_after"),
+            ("Engine Hours", "engine_hours_after"),
+        ):
+            value = self.get(fieldname)
+            if value is None:
+                continue
+            record_vehicle_meter_reading(
+                vehicle=self.vehicle,
+                company=self.company,
+                meter_type=meter_type,
+                reading=value,
+                reading_datetime=reading_datetime,
+                source_type="Maintenance Job Card",
+                source_doctype=self.doctype,
+                source_document=self.name,
             )
-            if self.odometer_after > current_odometer:
-                frappe.db.set_value(
-                    "Vehicle", self.vehicle, "current_odometer", self.odometer_after
-                )
 
     def _generate_next_schedule(self):
         """
-        If this job is a scheduled service, create the next Maintenance Schedule
+        If this job is a scheduled service, create the next Fleet Maintenance Plan
         occurrence based on the job type interval.
         """
         if (
@@ -579,21 +798,35 @@ class MaintenanceJobCard(Document):
             return
 
         if self.maintenance_schedule:
-            sched = frappe.get_doc("Maintenance Schedule", self.maintenance_schedule)
+            sched = frappe.get_doc("Fleet Maintenance Plan", self.maintenance_schedule)
             self.linked_maintenance_schedule = sched.name
             self.previous_schedule_last_service_date = sched.last_service_date
             self.previous_schedule_last_service_odometer = sched.last_service_odometer
+            self.previous_schedule_last_service_engine_hours = (
+                sched.last_service_engine_hours
+            )
             self.previous_schedule_last_service_job_card = sched.last_service_job_card
             self.previous_schedule_next_due_date = sched.next_due_date
             self.previous_schedule_next_due_odometer = sched.next_due_odometer
+            self.previous_schedule_next_due_engine_hours = (
+                sched.next_due_engine_hours
+            )
             service_odometer = self.odometer_after
             if service_odometer is None:
                 service_odometer = frappe.db.get_value(
-                    "Vehicle", self.vehicle, "current_odometer"
+                    "Fleet Vehicle", self.vehicle, "current_odometer"
                 )
             if service_odometer is None:
                 service_odometer = sched.last_service_odometer
             self.applied_schedule_last_service_odometer = service_odometer
+            service_engine_hours = self.engine_hours_after
+            if service_engine_hours is None:
+                service_engine_hours = frappe.db.get_value(
+                    "Fleet Vehicle", self.vehicle, "current_engine_hours"
+                )
+            if service_engine_hours is None:
+                service_engine_hours = sched.last_service_engine_hours
+            self.applied_schedule_last_service_engine_hours = service_engine_hours
             self.db_set(
                 {
                     "linked_maintenance_schedule": self.linked_maintenance_schedule,
@@ -603,10 +836,14 @@ class MaintenanceJobCard(Document):
                     "previous_schedule_next_due_date": self.previous_schedule_next_due_date,
                     "previous_schedule_next_due_odometer": self.previous_schedule_next_due_odometer,
                     "applied_schedule_last_service_odometer": self.applied_schedule_last_service_odometer,
+                    "previous_schedule_last_service_engine_hours": self.previous_schedule_last_service_engine_hours,
+                    "previous_schedule_next_due_engine_hours": self.previous_schedule_next_due_engine_hours,
+                    "applied_schedule_last_service_engine_hours": self.applied_schedule_last_service_engine_hours,
                 }
             )
             sched.last_service_date = self.job_date
             sched.last_service_odometer = service_odometer
+            sched.last_service_engine_hours = service_engine_hours
             sched.last_service_job_card = self.name
 
             # Calculate next due based on mileage interval
@@ -622,27 +859,37 @@ class MaintenanceJobCard(Document):
                 sched.next_due_date = add_months(
                     self.job_date or frappe.utils.today(), sched.interval_months
                 )
+            elif (
+                sched.schedule_type == "Operating Hours"
+                and sched.interval_hours
+                and service_engine_hours is not None
+            ):
+                sched.next_due_engine_hours = (
+                    service_engine_hours + sched.interval_hours
+                )
 
             frappe.db.set_value(
-                "Maintenance Schedule",
+                "Fleet Maintenance Plan",
                 sched.name,
                 {
                     "last_service_date": self.job_date,
                     "last_service_odometer": service_odometer,
                     "last_service_job_card": self.name,
                     "next_due_odometer": sched.next_due_odometer,
+                    "last_service_engine_hours": service_engine_hours,
+                    "next_due_engine_hours": sched.next_due_engine_hours,
                     "next_due_date": sched.next_due_date,
                 },
             )
 
     def _restore_schedule_on_cancel(self):
         if not self.linked_maintenance_schedule or not frappe.db.exists(
-            "Maintenance Schedule", self.linked_maintenance_schedule
+            "Fleet Maintenance Plan", self.linked_maintenance_schedule
         ):
             return
 
         schedule = frappe.get_doc(
-            "Maintenance Schedule", self.linked_maintenance_schedule
+            "Fleet Maintenance Plan", self.linked_maintenance_schedule
         )
         # Do not overwrite a newer service's schedule update.
         if schedule.last_service_job_card == self.name:
@@ -653,6 +900,8 @@ class MaintenanceJobCard(Document):
                     "last_service_job_card": self.previous_schedule_last_service_job_card,
                     "next_due_date": self.previous_schedule_next_due_date,
                     "next_due_odometer": self.previous_schedule_next_due_odometer,
+                    "last_service_engine_hours": self.previous_schedule_last_service_engine_hours,
+                    "next_due_engine_hours": self.previous_schedule_next_due_engine_hours,
                 }
             )
 
@@ -686,7 +935,7 @@ def _validate_workshop_employee_lookup_access(company, target_doctype):
 
     validate_company_access(company, target_doctype)
     validate_company_access(company, "Employee")
-    validate_company_access(company, "Vehicle")
+    validate_company_access(company, "Fleet Vehicle")
 
 
 @frappe.whitelist()
@@ -749,3 +998,51 @@ def get_workshop_employee_name(
             _("Select an active Employee belonging to Company {0}.").format(company)
         )
     return employee_name
+
+
+def validate_stock_entry_cancellation(doc, method=None):
+    """Require cancellation through the owning Maintenance Job Card."""
+    job_card = frappe.db.get_value(
+        "Maintenance Job Card",
+        {"stock_entry": doc.name, "docstatus": 1},
+        "name",
+    )
+    if job_card:
+        frappe.throw(
+            _(
+                "Cancel Maintenance Job Card {0} before cancelling its Stock Entry."
+            ).format(job_card)
+        )
+
+
+@frappe.whitelist()
+def approve_return_to_service(job_card_name):
+    """Record the Fleet Manager's independent release approval for a completed job."""
+    doc = frappe.get_doc("Maintenance Job Card", job_card_name)
+    doc.check_permission("write")
+    if not (frappe.has_role("Fleet Manager") or frappe.has_role("System Manager")):
+        frappe.throw(
+            _("Only a Fleet Manager or System Manager can approve Return to Service."),
+            frappe.PermissionError,
+        )
+    if doc.docstatus != 0 or doc.status != "Completed":
+        frappe.throw(_("The Maintenance Job Card must be Completed before Return to Service approval."))
+    if doc.functional_test_result not in {"Satisfactory", "Not Applicable"}:
+        frappe.throw(
+            _("Functional Test Result must be Satisfactory or Not Applicable before approval.")
+        )
+    if not doc.technician_signoff_by or not doc.technician_signoff_at:
+        frappe.throw(_("Technician sign-off is required before Return to Service approval."))
+    if doc.return_to_service_status == "Approved":
+        frappe.throw(_("Return to Service has already been approved."))
+
+    doc.return_to_service_status = "Approved"
+    doc.return_to_service_approved_by = frappe.session.user
+    doc.return_to_service_approved_at = now_datetime()
+    previous_flag = frappe.flags.get("in_return_to_service_approval")
+    frappe.flags.in_return_to_service_approval = True
+    try:
+        doc.save()
+    finally:
+        frappe.flags.in_return_to_service_approval = previous_flag
+    return doc.name
