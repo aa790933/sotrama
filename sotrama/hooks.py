@@ -88,6 +88,7 @@ doctype_js = {
     "Operational Task": "public/js/operational_task.js",
     "Driver": "public/js/driver.js",
     "Maintenance Schedule": "public/js/maintenance_schedule.js",
+    "Vehicle Meter Reading": "public/js/vehicle_meter_reading.js",
     "TP Settings": "public/js/tp_settings.js",
     "Company Classification": "public/js/company_classification.js",
 }

@@ -173,18 +173,18 @@ class TestVehicleMeterReading(unittest.TestCase):
         self.assertEqual(len(readings), 2)
         self.assertTrue(all(row.entry_reason for row in readings))
 
-    def test_correction_form_fetches_source_fields_and_allows_evidence_after_submit(self):
+    def test_correction_form_populates_source_fields_and_allows_evidence_after_submit(self):
         meta = frappe.get_meta("Vehicle Meter Reading", cached=False)
         self.assertEqual(meta.get_field("vehicle").fetch_from, "correction_of.vehicle")
         self.assertEqual(
             meta.get_field("meter_type").fetch_from, "correction_of.meter_type"
         )
-        self.assertEqual(
-            meta.get_field("reading_datetime").fetch_from,
-            "correction_of.reading_datetime",
-        )
+        self.assertFalse(meta.get_field("reading_datetime").fetch_from)
         self.assertEqual(meta.get_field("company").fetch_from, "vehicle.company")
         self.assertTrue(meta.get_field("evidence").allow_on_submit)
+
+        doctype_js = frappe.get_hooks("doctype_js", app_name="sotrama")
+        self.assertIn("Vehicle Meter Reading", doctype_js)
 
     def test_manual_reading_updates_vehicle_cache_and_cannot_be_cancelled_or_edited(
         self,

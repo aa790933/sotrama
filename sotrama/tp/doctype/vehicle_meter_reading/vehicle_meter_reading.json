@@ -55,10 +55,8 @@
    "fieldname": "reading_datetime",
    "fieldtype": "Datetime",
    "reqd": 1,
-   "default": "Now",
-   "fetch_from": "correction_of.reading_datetime",
    "in_list_view": 1,
-   "description": "For corrections, the original timestamp is filled from Correction Of and can be adjusted before submission.",
+   "description": "Defaults to the current time for manual readings and to the original timestamp for corrections; both can be adjusted before submission.",
    "read_only_depends_on": "eval:doc.source_type && doc.source_type != 'Manual Reading' && doc.source_type != 'Manual Correction'"
   },
   {
