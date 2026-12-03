@@ -570,7 +570,7 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
         created_todo.insert.assert_called_once_with(ignore_permissions=True)
         self.assertIn("2600", created_todo.description)
         self.assertIn("2500", created_todo.description)
-        self.assertIn("engine-hours:", created_todo.description)
+        self.assertIn("engine hours 2600", created_todo.description)
         set_value.assert_not_called()
 
     def test_maintenance_due_scheduler_closes_obsolete_and_cancelled_vehicle_alerts(

@@ -1175,7 +1175,10 @@ class TestMaintenanceIntegration(unittest.TestCase):
         schedule._validate_interval()
         self.assertEqual(schedule.next_due_engine_hours, 1500)
         schedule.status = "Completed"
-        schedule._validate_status_transition()
+        previous = frappe._dict(docstatus=1, status="Active")
+        schedule.docstatus = 1
+        with patch.object(schedule, "get_doc_before_save", return_value=previous):
+            schedule._validate_status_transition()
 
     def test_submitted_operating_hours_schedule_readings_are_system_managed(self):
         from sotrama.tp.doctype.maintenance_schedule.maintenance_schedule import (

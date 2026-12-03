@@ -24,6 +24,7 @@
    "fieldname": "company",
    "fieldtype": "Link",
    "options": "Company",
+   "reqd": 1,
    "read_only": 1,
    "fetch_from": "vehicle.company",
    "in_standard_filter": 1

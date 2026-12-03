@@ -699,7 +699,10 @@ class TestSotramaSetup(unittest.TestCase):
         )
         self.assertEqual(
             app_hooks["never_skip_patches"],
-            ["sotrama.patches.v1_4.initial_data_cleanup"],
+            [
+                "sotrama.patches.v1_4.initial_data_cleanup",
+                "sotrama.patches.v1_5.initial_meter_readings",
+            ],
         )
         patches = (
             Path(frappe.get_app_path("sotrama")).joinpath("patches.txt").read_text()

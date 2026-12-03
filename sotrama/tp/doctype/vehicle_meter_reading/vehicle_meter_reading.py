@@ -206,6 +206,10 @@ class VehicleMeterReading(Document):
             if self.reading_datetime in (None, ""):
                 self.reading_datetime = now_datetime()
             self.event_order = self.name
+        elif self.source_type in SOURCE_TYPE_DOCTYPES:
+            # System-generated readings already received their source metadata above.
+            # Do not route them through the manual-entry validation branch.
+            pass
         else:
             frappe.throw(_("Select a valid meter reading source type."))
 
