@@ -18,6 +18,12 @@ class TestRiskOpportunity(unittest.TestCase):
 	def setUpClass(cls):
 		cls.company = _get_test_company()
 
+		# Employee.gender is a required Link and a fresh site ships no Gender records.
+		if not frappe.db.exists("Gender", "Male"):
+			frappe.get_doc({"doctype": "Gender", "gender": "Male"}).insert(
+				ignore_permissions=True
+			)
+
 		# Create a test employee for responsible field testing
 		cls.employee = frappe.get_doc({
 			"doctype": "Employee",
