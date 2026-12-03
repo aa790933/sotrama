@@ -1180,4 +1180,28 @@ jobs:
 
       - name: Run Sotrama server-side integration tests
         working-directory: /home/runner/frappe-bench
-        run: bench --site test_site run-tests --app sotrama
+        run: |
+          set -o pipefail
+          bench --site test_site run-tests --app sotrama 2>&1 | tee /tmp/sotrama-tests.log
+
+      - name: Publish Sotrama test failure details
+        if: failure()
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          log = Path("/tmp/sotrama-tests.log")
+          lines = log.read_text(errors="replace").splitlines() if log.exists() else []
+          markers = (
+              "FAIL:",
+              "ERROR:",
+              "Traceback (most recent call last)",
+              "FAILED (",
+              "AssertionError",
+              "Error: ",
+              "  File \"",
+          )
+          picked = [line for line in lines if line.lstrip().startswith(markers) or line.startswith(markers)]
+          for line in (picked or lines)[-80:]:
+              print(f"::error:: {line.strip()[:900]}")
+          PY
