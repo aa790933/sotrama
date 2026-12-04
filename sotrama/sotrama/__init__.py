@@ -1,1 +1,1 @@
-﻿"""Algerian localization module for Sotrama."""
+"""Algerian localization module for Sotrama."""
