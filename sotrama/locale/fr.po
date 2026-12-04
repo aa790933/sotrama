@@ -4488,8 +4488,8 @@ msgstr "Description du Risque / Opportunité"
 msgid "Description of the risk or opportunity identified"
 msgstr "Description du risque ou de l'opportunité identifié"
 
-msgid "Directeur Général\n\n\n\nSignature:_________________"
-msgstr "Directeur Général\n\n\n\nSignature:_________________"
+msgid "Directeur Général\\n\\n\\nSignature:_________________"
+msgstr "Directeur Général\\n\\n\\nSignature:_________________"
 
 msgid "Document Reference"
 msgstr "Référence du document"
@@ -4569,8 +4569,8 @@ msgstr "Enregistrements des tâches opérationnelles pour les opérations de con
 msgid "Operator of the assigned machine or equipment; distinct from the road chauffeur."
 msgstr "Opérateur de la machine ou de l'équipement assigné ; distinct du chauffeur routier."
 
-msgid "Pilote du processus\n\n\n\nSignature:_________________"
-msgstr "Pilote du processus\n\n\n\nSignature:_________________"
+msgid "Pilote du processus\\n\\n\\nSignature:_________________"
+msgstr "Pilote du processus\\n\\n\\nSignature:_________________"
 
 msgid "Plan d'Action"
 msgstr "Plan d'Action"
@@ -4608,8 +4608,8 @@ msgstr "Resp. Maintenance & Chef de Parc"
 msgid "Responsable"
 msgstr "Responsable"
 
-msgid "Responsable\n\n\n\nSignature:_________________"
-msgstr "Responsable\n\n\n\nSignature:_________________"
+msgid "Responsable\\n\\n\\nSignature:_________________"
+msgstr "Responsable\\n\\n\\nSignature:_________________"
 
 msgid "Responsibility & Evidence"
 msgstr "Responsabilité et preuves"
