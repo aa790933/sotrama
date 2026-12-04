@@ -1004,6 +1004,9 @@ jobs:
                   for key in ("label", "text"):
                       message = value.get(key)
                       if isinstance(message, str) and message:
+                          # Truncate at first literal backslash-n (from JSON \n escape
+                          # which json.loads() converts to backslash+n, not actual newline)
+                          message = message.split('\\n')[0].strip()
                           catalog.add(
                               message,
                               locations=[(str(source_path.relative_to(app_path)), 1)],
