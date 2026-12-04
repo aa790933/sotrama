@@ -396,7 +396,7 @@ class TestVehicleMeterReading(unittest.TestCase):
         task.vehicle = self.vehicle_name
         task.company = self.company
         task.task_type = "Earthmoving"
-        task.status = "Draft"
+        task.status = "Planned"
         task.service_performed = "Completed the assigned earthmoving work."
         task.start_date = task_start
         task.end_date = now_datetime().replace(microsecond=0)
@@ -406,6 +406,13 @@ class TestVehicleMeterReading(unittest.TestCase):
         self.created_tasks.append(task.name)
         # Frappe 16.63.0 validates system-managed meter fields during insert();
         # set them after insert via db_set, matching ERPNext test patterns.
+        task.db_set(
+            {
+                "status": "In Progress",
+                "start_odometer": 100,
+                "start_engine_hours": 500,
+            }
+        )
         task.db_set(
             {
                 "status": "Completed",
