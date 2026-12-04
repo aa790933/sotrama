@@ -1001,7 +1001,7 @@ def validate_stock_entry_cancellation(doc, method=None):
         )
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def approve_return_to_service(job_card_name):
     """Record the Fleet Manager's independent release approval for a completed job."""
     doc = frappe.get_doc("Maintenance Job Card", job_card_name)

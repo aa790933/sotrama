@@ -17,7 +17,7 @@ class SotramaSettings(Document):
             sync_company_fields()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_missing_public_works_designations():
     """Explicitly add missing BTPH job titles from the Settings form."""
     frappe.only_for(SOTRAMA_SETTINGS_ROLES)

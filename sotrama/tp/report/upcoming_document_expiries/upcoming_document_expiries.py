@@ -4,6 +4,9 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, date_diff, getdate, today
 
+from sotrama.tp.doctype.vehicle_document.vehicle_document import (
+    get_vehicle_document_status,
+)
 from sotrama.tp.settings import get_tp_setting
 
 
@@ -64,7 +67,7 @@ def get_data(filters):
     }
     documents = frappe.get_all(
         "Vehicle Document",
-        fields=["parent", "document_type", "expiry_date", "status"],
+        fields=["parent", "document_type", "expiry_date"],
         filters=document_filters,
         order_by="expiry_date asc, parent asc",
         limit_page_length=0,
@@ -77,9 +80,8 @@ def get_data(filters):
         if not vehicle:
             continue
 
-        expiry_date = getdate(document.expiry_date)
-        days_remaining = date_diff(expiry_date, current_date)
-        status = _("Expired") if days_remaining < 0 else _("Expiring Soon")
+        days_remaining = date_diff(getdate(document.expiry_date), current_date)
+        status = _(get_vehicle_document_status(document.expiry_date, alert_days, current_date))
         result.append(
             {
                 "vehicle": vehicle.name,
