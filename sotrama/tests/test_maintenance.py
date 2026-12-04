@@ -1,11 +1,11 @@
 import json
-import unittest
 
 # Frappe integration tests for Sotrama maintenance behavior.
 import uuid
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, now_datetime, today
 
 from sotrama.tests.helpers import (
@@ -15,7 +15,7 @@ from sotrama.tests.helpers import (
 )
 
 
-class TestMaintenanceJobCard(unittest.TestCase):
+class TestMaintenanceJobCard(IntegrationTestCase):
     """Test Maintenance Job Card cost calculations."""
 
     def setUp(self):
@@ -420,7 +420,7 @@ class TestMaintenanceJobCard(unittest.TestCase):
             ),
             self.assertRaises(frappe.ValidationError),
         ):
-            job_card._check_parts_available()
+            job_card._validated_part_rows()
 
     def test_job_card_odometer_validation(self):
         """Test that Odometer After cannot be less than Odometer Before."""
@@ -452,7 +452,7 @@ class TestMaintenanceJobCard(unittest.TestCase):
         self.assertEqual(job_card.total_labour_cost, 0)
 
 
-class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
+class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
     def setUp(self):
         frappe.set_user("Administrator")
         self.company = _get_test_company()
@@ -817,7 +817,7 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
         job_card._validate_maintenance_schedule()
 
 
-class TestMaintenanceIntegration(unittest.TestCase):
+class TestMaintenanceIntegration(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_maintenance_job_card_can_select_a_specific_plan(self):
