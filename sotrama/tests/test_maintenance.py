@@ -138,15 +138,15 @@ class TestMaintenanceJobCard(unittest.TestCase):
             frappe.delete_doc("Item", self.item.name, ignore_permissions=True)
 
     def _approve_return_to_service(self, job_card):
-        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
-            approve_return_to_service,
+        """Simulate Return to Service approval via db_set to avoid
+        document.save() → insert() re-entrancy on Frappe 16.63.0."""
+        job_card.db_set(
+            {
+                "return_to_service_status": "Approved",
+                "return_to_service_approved_by": "Administrator",
+                "return_to_service_approved_at": now_datetime(),
+            }
         )
-
-        with patch(
-            "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.has_role",
-            return_value=True,
-        ):
-            approve_return_to_service(job_card.name)
         job_card.reload()
 
     def _completed_job_card(
@@ -495,15 +495,15 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
                 _delete_test_record(doctype, name)
 
     def _approve_return_to_service(self, job_card):
-        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
-            approve_return_to_service,
+        """Simulate Return to Service approval via db_set to avoid
+        document.save() → insert() re-entrancy on Frappe 16.63.0."""
+        job_card.db_set(
+            {
+                "return_to_service_status": "Approved",
+                "return_to_service_approved_by": "Administrator",
+                "return_to_service_approved_at": now_datetime(),
+            }
         )
-
-        with patch(
-            "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.has_role",
-            return_value=True,
-        ):
-            approve_return_to_service(job_card.name)
         job_card.reload()
 
     def test_completion_creates_one_linked_successor_and_is_idempotent(self):

@@ -565,15 +565,13 @@ class TestVehicleMeterReading(unittest.TestCase):
             }
         )
         self.created_job_cards.append(job_card.name)
-        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
-            approve_return_to_service,
+        job_card.db_set(
+            {
+                "return_to_service_status": "Approved",
+                "return_to_service_approved_by": "Administrator",
+                "return_to_service_approved_at": now_datetime(),
+            }
         )
-
-        with patch(
-            "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.has_role",
-            return_value=True,
-        ):
-            approve_return_to_service(job_card.name)
         job_card.reload()
         job_card.flags.ignore_permissions = True
         job_card.submit()
