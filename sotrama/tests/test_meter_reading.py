@@ -13,6 +13,7 @@ from sotrama.tests.helpers import _delete_test_record, _get_test_company
 
 class TestVehicleMeterReading(unittest.TestCase):
     def setUp(self):
+        frappe.set_user("Administrator")
         self.company = _get_test_company()
         self.vehicle = frappe.new_doc("Fleet Vehicle")
         self.vehicle.company = self.company

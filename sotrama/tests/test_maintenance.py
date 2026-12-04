@@ -447,6 +447,7 @@ class TestMaintenanceJobCard(unittest.TestCase):
 
 class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
     def setUp(self):
+        frappe.set_user("Administrator")
         self.company = _get_test_company()
         self.vehicle = frappe.new_doc("Fleet Vehicle")
         self.vehicle.company = self.company
