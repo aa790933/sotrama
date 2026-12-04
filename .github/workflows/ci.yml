@@ -192,7 +192,7 @@ jobs:
           assert "Only HR Manager and System Manager" in employee_link["description"]
           assert "set_df_property('employee', 'read_only'" in Path("sotrama/public/js/driver.js").read_text(encoding="utf-8")
           driver_controller = Path("sotrama/tp/doctype/fleet_driver/fleet_driver.py").read_text(encoding="utf-8")
-          assert 'frappe.only_for(["System Manager", "HR Manager"])' in driver_controller
+          assert "frappe.only_for(DRIVER_EMPLOYEE_ROLES)" in driver_controller
           inspection_js = Path("sotrama/public/js/inspection.js").read_text(encoding="utf-8")
           assert "frm.perm?.[0]?.create" in inspection_js
           assert "frm.perm?.[0]?.write" in inspection_js
