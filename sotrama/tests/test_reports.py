@@ -108,7 +108,7 @@ class TestFleetReports(unittest.TestCase):
             patch.object(
                 frappe,
                 "get_list",
-                side_effect=[[visible_vehicle], [], []],
+                side_effect=[[visible_vehicle], [], [], []],
             ),
             patch.object(frappe.db, "get_default", return_value="DZD"),
         ):

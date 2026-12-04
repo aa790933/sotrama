@@ -749,6 +749,8 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
             task_type="Transport",
             transport_kind="Goods Transport",
             transport_basis="Own-Account Transport",
+            origin="Algiers",
+            destination="Oran",
             transport_regulatory_status="To Be Confirmed",
         )
         with self.assertRaises(frappe.ValidationError):
@@ -764,6 +766,8 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
         task.transport_kind = "Goods Transport"
         task.transport_basis = "Own-Account Transport"
         task.transport_regulatory_status = "Regulated"
+        task.origin = "Algiers"
+        task.destination = "Oran"
         task.driver = "DRV-001"
         task.transport_authority_reference = "DECISION-001"
         task.transport_authority_decision_date = "2026-10-01"
@@ -789,6 +793,8 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
         incomplete_task.transport_kind = "Goods Transport"
         incomplete_task.transport_basis = "Own-Account Transport"
         incomplete_task.transport_regulatory_status = "Officially Confirmed Not Subject"
+        incomplete_task.origin = "Algiers"
+        incomplete_task.destination = "Oran"
         incomplete_task.transport_authority_reference = "DECISION-002"
         incomplete_task.transport_authority_decision_date = "2026-10-01"
         incomplete_task.transport_authority_evidence = None
@@ -802,6 +808,8 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
         task.transport_kind = "Goods Transport"
         task.transport_basis = "Own-Account Transport"
         task.transport_regulatory_status = "Officially Confirmed Not Subject"
+        task.origin = "Algiers"
+        task.destination = "Oran"
         task.transport_authority_reference = "DECISION-002"
         task.transport_authority_decision_date = "2026-10-01"
         task.transport_authority_evidence = "/private/files/authority-decision.pdf"
@@ -830,6 +838,8 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
         task.transport_kind = "Goods Transport"
         task.transport_basis = "Own-Account Transport"
         task.transport_regulatory_status = "Officially Confirmed Not Subject"
+        task.origin = "Algiers"
+        task.destination = "Oran"
         task.transport_authority_reference = "DECISION-003"
         task.transport_authority_decision_date = "2026-10-01"
         task.transport_authority_evidence = "/private/files/authority-decision.pdf"

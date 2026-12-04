@@ -195,8 +195,8 @@ class TestMaintenanceJobCard(unittest.TestCase):
 
         with (
             patch(
-                "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.has_role",
-                return_value=True,
+                "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.get_roles",
+                return_value=["Fleet Manager"],
             ),
             self.assertRaisesRegex(
                 frappe.ValidationError,
@@ -214,8 +214,8 @@ class TestMaintenanceJobCard(unittest.TestCase):
 
         with (
             patch(
-                "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.has_role",
-                return_value=False,
+                "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.get_roles",
+                return_value=[],
             ),
             self.assertRaises(frappe.PermissionError),
         ):
@@ -658,9 +658,12 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
     ):
         job_card = frappe.new_doc("Maintenance Job Card")
         job_card.previous_schedule_last_service_odometer = 0
+        # Mirror a previously saved card whose workflow columns are still NULL;
+        # only the Float history fields may be normalised on a later save.
         previous = frappe._dict(
             {
                 "stock_entry": None,
+                "total_parts_cost": None,
                 "linked_maintenance_schedule": None,
                 "previous_schedule_last_service_date": None,
                 "previous_schedule_last_service_odometer": None,
@@ -668,8 +671,16 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
                 "previous_schedule_next_due_date": None,
                 "previous_schedule_next_due_odometer": None,
                 "applied_schedule_last_service_odometer": None,
+                "previous_schedule_last_service_engine_hours": None,
+                "previous_schedule_next_due_engine_hours": None,
+                "applied_schedule_last_service_engine_hours": None,
                 "linked_breakdown": None,
                 "linked_breakdown_incident": None,
+                "technician_signoff_by": None,
+                "technician_signoff_at": None,
+                "return_to_service_status": job_card.return_to_service_status,
+                "return_to_service_approved_by": None,
+                "return_to_service_approved_at": None,
             }
         )
         with patch.object(job_card, "get_doc_before_save", return_value=previous):

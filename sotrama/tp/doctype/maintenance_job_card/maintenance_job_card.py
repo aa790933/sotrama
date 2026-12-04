@@ -1020,7 +1020,7 @@ def approve_return_to_service(job_card_name):
     """Record the Fleet Manager's independent release approval for a completed job."""
     doc = frappe.get_doc("Maintenance Job Card", job_card_name)
     doc.check_permission("write")
-    if not (frappe.has_role("Fleet Manager") or frappe.has_role("System Manager")):
+    if not ({"Fleet Manager", "System Manager"} & set(frappe.get_roles())):
         frappe.throw(
             _("Only a Fleet Manager or System Manager can approve Return to Service."),
             frappe.PermissionError,

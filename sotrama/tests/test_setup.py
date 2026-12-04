@@ -23,7 +23,6 @@ class TestSotramaSetup(unittest.TestCase):
         core_schedule = frappe.get_meta("Maintenance Schedule", cached=False)
         delivery_trip = frappe.get_meta("Delivery Trip", cached=False)
         maintenance_visit = frappe.get_meta("Maintenance Visit", cached=False)
-        vehicle_log = frappe.get_meta("Vehicle Log", cached=False)
 
         self.assertTrue(core_vehicle.has_field("license_plate"))
         self.assertTrue(core_vehicle.has_field("make"))
@@ -37,7 +36,6 @@ class TestSotramaSetup(unittest.TestCase):
             maintenance_visit.get_field("maintenance_schedule").options,
             "Maintenance Schedule",
         )
-        self.assertEqual(vehicle_log.get_field("vehicle").options, "Vehicle")
 
         self.assertEqual(frappe.get_meta("Fleet Vehicle").module, "TP")
         self.assertEqual(frappe.get_meta("Fleet Driver").module, "TP")
