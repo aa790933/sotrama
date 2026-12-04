@@ -85,9 +85,9 @@ jobs:
           assert project["project"]["requires-python"] == ">=3.14,<3.15"
           frappe_dependencies = project["tool"]["bench"]["frappe-dependencies"]
           expected_dependencies = {
-              "frappe": ">=16.62.2,<17.0.0",
+              "frappe": ">=16.63.0,<17.0.0",
               "erpnext": ">=16.62.0,<17.0.0",
-              "hrms": ">=16.60.1,<17.0.0",
+              "hrms": ">=16.60.2,<17.0.0",
           }
           assert frappe_dependencies == expected_dependencies
 
@@ -890,7 +890,7 @@ jobs:
           PY
 
   frappe-integration:
-    name: Frappe 16.62.2 / ERPNext 16.62.0 / HRMS 16.60.1
+    name: Frappe 16.63.0 / ERPNext 16.62.0 / HRMS 16.60.2
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -953,9 +953,9 @@ jobs:
           python -m pip install --upgrade pip frappe-bench
           npm install --global yarn@1.22.22
 
-      - name: Initialize Bench with Frappe 16.62.2
+      - name: Initialize Bench with Frappe 16.63.0
         run: |
-          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.62.2 --python "$(which python)" ~/frappe-bench
+          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.63.0 --python "$(which python)" ~/frappe-bench
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
@@ -963,7 +963,7 @@ jobs:
         working-directory: /home/runner/frappe-bench
         run: |
           bench get-app --skip-assets --branch v16.62.0 erpnext
-          bench get-app --skip-assets --branch v16.60.1 hrms
+          bench get-app --skip-assets --branch v16.60.2 hrms
           bench get-app --skip-assets sotrama "$GITHUB_WORKSPACE"
           bench setup requirements --dev
 
