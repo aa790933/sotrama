@@ -4442,3 +4442,18 @@ msgstr "Statut de remise en service"
 
 msgid "Date et heure d'approbation"
 msgstr "Date et heure d'approbation"
+
+msgid "Vehicle Make records for construction and public-works fleet operations."
+msgstr "Registres des marques de véhicules pour les opérations de construction et de travaux publics."
+
+msgid "Vehicle Model records for construction and public-works fleet operations."
+msgstr "Registres des modèles de véhicules pour les opérations de construction et de travaux publics."
+
+msgid "Vehicle records for construction and public-works fleet operations."
+msgstr "Registres des véhicules pour les opérations de construction et de travaux publics."
+
+msgid "Workflow Status"
+msgstr "Statut du flux de travail"
+
+msgid "Évaluation"
+msgstr "Évaluation"
