@@ -1042,9 +1042,28 @@ jobs:
                   if len(traceback_block) >= 300:
                       traceback_block = None
 
+          def compact(block):
+              """Keep frames and the exception; drop the verbose per-frame locals."""
+              kept = []
+              for index, line in enumerate(block):
+                  stripped = line.strip()
+                  if line.startswith("Traceback (most recent call last)"):
+                      kept.append(line)
+                  elif stripped.startswith('File "') and ", line " in stripped:
+                      kept.append(stripped)
+                      if index + 1 < len(block):
+                          kept.append("    " + block[index + 1].strip())
+                  elif stripped and not line.startswith((" ", "\t")):
+                      kept.append(stripped)
+              return "\n".join(kept) or "\n".join(block)
+
           blocks = blocks or [lines[-40:]]
           for block in blocks[:10]:
-              print(f"::error::{escape_command_value(chr(10).join(block))[:60000]}")
+              text = compact(block)
+              # GitHub stores at most 4096 characters per annotation.
+              if len(text) > 3900:
+                  text = text[:900] + "\n...\n" + text[-2900:]
+              print(f"::error::{escape_command_value(text)}")
           if len(blocks) > 10:
               print(f"::warning::{len(blocks) - 10} further failure blocks are omitted from annotations.")
           PY

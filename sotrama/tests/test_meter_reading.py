@@ -421,7 +421,7 @@ class TestVehicleMeterReading(unittest.TestCase):
             }
         )
         task.flags.ignore_permissions = True
-        task._submit()
+        task.submit()
 
         source_readings = frappe.get_all(
             "Vehicle Meter Reading",
