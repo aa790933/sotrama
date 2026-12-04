@@ -524,6 +524,38 @@ class OperationalTask(Document):
             if self.get(driver_field):
                 validate_active_driver(self.get(driver_field), self.company)
 
+    def _record_vehicle_meter_readings(self):
+        """Append actual end readings to the immutable vehicle meter history."""
+        if not self.vehicle:
+            return
+        from sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading import (
+            record_vehicle_meter_reading,
+        )
+
+        if self.end_date:
+            reading_datetime = get_datetime(self.end_date)
+        elif getdate(self.task_date) == getdate(today()):
+            reading_datetime = now_datetime()
+        else:
+            reading_datetime = get_datetime(f"{self.task_date} 23:59:59")
+        for meter_type, fieldname in (
+            ("Odometer", "end_odometer"),
+            ("Engine Hours", "end_engine_hours"),
+        ):
+            value = self.get(fieldname)
+            if value is None:
+                continue
+            record_vehicle_meter_reading(
+                vehicle=self.vehicle,
+                company=self.company,
+                meter_type=meter_type,
+                reading=value,
+                reading_datetime=reading_datetime,
+                source_type="Operational Task",
+                source_doctype=self.doctype,
+                source_document=self.name,
+            )
+
 
 @frappe.whitelist()
 def get_logistics_plan_allocations(plan_name):
@@ -564,35 +596,3 @@ def get_logistics_plan_allocations(plan_name):
         "mission_order_reference": plan.mission_order_reference,
         "allocations": allocations,
     }
-
-    def _record_vehicle_meter_readings(self):
-        """Append actual end readings to the immutable vehicle meter history."""
-        if not self.vehicle:
-            return
-        from sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading import (
-            record_vehicle_meter_reading,
-        )
-
-        if self.end_date:
-            reading_datetime = get_datetime(self.end_date)
-        elif getdate(self.task_date) == getdate(today()):
-            reading_datetime = now_datetime()
-        else:
-            reading_datetime = get_datetime(f"{self.task_date} 23:59:59")
-        for meter_type, fieldname in (
-            ("Odometer", "end_odometer"),
-            ("Engine Hours", "end_engine_hours"),
-        ):
-            value = self.get(fieldname)
-            if value is None:
-                continue
-            record_vehicle_meter_reading(
-                vehicle=self.vehicle,
-                company=self.company,
-                meter_type=meter_type,
-                reading=value,
-                reading_datetime=reading_datetime,
-                source_type="Operational Task",
-                source_doctype=self.doctype,
-                source_document=self.name,
-            )
