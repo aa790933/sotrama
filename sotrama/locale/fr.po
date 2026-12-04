@@ -4670,3 +4670,9 @@ msgstr "Enregistrements des documents de véhicule pour les opérations de const
 
 msgid "Vehicle Inspection records for construction and public-works fleet operations."
 msgstr "Enregistrements des inspections de véhicule pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Directeur Général"
+msgstr "Directeur Général"
+
+msgid "Pilote du processus"
+msgstr "Pilote du processus"
