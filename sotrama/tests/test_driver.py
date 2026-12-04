@@ -1446,16 +1446,16 @@ class TestDriverEmployeeCompanyPermission(unittest.TestCase):
         self.company = _get_test_company()
 
     def tearDown(self):
-        for driver in frappe.get_all("Driver", filters={"driver_name": ["like", "Test Driver%"]}):
-            _delete_test_record("Driver", driver.name)
+        for driver in frappe.get_all("Fleet Driver", filters={"driver_name": ["like", "Test Driver%"]}):
+            _delete_test_record("Fleet Driver", driver.name)
 
     def test_employee_link_blocks_when_no_company_user_permission(
         self,
     ):
         """Fleet Manager without Company User Permission on Employee cannot link Driver to Employee."""
-        from sotrama.tp.doctype.driver.driver import Driver
+        from sotrama.tp.doctype.fleet_driver.fleet_driver import FleetDriver as Driver
 
-        driver = frappe.new_doc("Driver")
+        driver = frappe.new_doc("Fleet Driver")
         driver.driver_name = "Test Driver Employee Permission"
         driver.company = self.company
         driver.license_number = "TEST-LIC-001"
@@ -1502,9 +1502,9 @@ class TestDriverEmployeeCompanyPermission(unittest.TestCase):
         self,
     ):
         """Fleet Manager WITH Company User Permission on Employee can link Driver to Employee."""
-        from sotrama.tp.doctype.driver.driver import Driver
+        from sotrama.tp.doctype.fleet_driver.fleet_driver import FleetDriver as Driver
 
-        driver = frappe.new_doc("Driver")
+        driver = frappe.new_doc("Fleet Driver")
         driver.driver_name = "Test Driver Employee Permission OK"
         driver.company = self.company
         driver.license_number = "TEST-LIC-002"
@@ -1534,7 +1534,7 @@ class TestDriverEmployeeCompanyPermission(unittest.TestCase):
                         company=self.company,
                         status="Active",
                     )
-                if doctype == "Driver":
+                if doctype == "Fleet Driver":
                     return None
                 return None
 

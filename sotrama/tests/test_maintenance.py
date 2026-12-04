@@ -854,7 +854,7 @@ class TestMaintenanceIntegration(unittest.TestCase):
         self.assertFalse(part_meta.get_field("rate").reqd)
         self.assertEqual(part_meta.get_field("rate").options, "currency")
         self.assertEqual(part_meta.get_field("amount").options, "currency")
-        self.assertIn("estimated rate only", part_meta.get_field("rate").description)
+        self.assertIn("estimated unit rate only", part_meta.get_field("rate").description)
         self.assertTrue(card_meta.get_field("estimated_parts_cost").read_only)
         self.assertTrue(card_meta.get_field("estimated_total_cost").read_only)
         self.assertIn("Stock Entry", card_meta.get_field("total_parts_cost").description)

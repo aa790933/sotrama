@@ -148,7 +148,7 @@
    "in_standard_filter": 1
   },
   {
-   "label": "Chauffeur",
+   "label": "Driver / Operator",
    "fieldname": "driver",
    "fieldtype": "Link",
    "options": "Fleet Driver",
