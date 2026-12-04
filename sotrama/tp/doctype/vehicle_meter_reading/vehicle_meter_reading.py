@@ -106,10 +106,7 @@ def record_vehicle_meter_reading(
     source_doc = frappe.get_doc(source_doctype, source_document)
     if source_doc.docstatus != 1:
         frappe.throw(_("A meter reading source must be submitted."))
-    if source_doctype == "Fleet Vehicle":
-        source_vehicle = source_doc.name
-    else:
-        source_vehicle = source_doc.get("vehicle")
+    source_vehicle = source_doc.name if source_doctype == "Fleet Vehicle" else source_doc.get("vehicle")
     if source_vehicle != vehicle or source_doc.get("company") != vehicle_doc.company:
         frappe.throw(
             _("Meter reading source must belong to the selected Vehicle Company.")

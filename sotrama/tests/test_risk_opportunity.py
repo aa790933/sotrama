@@ -397,6 +397,7 @@ class TestRiskOpportunityWorkflow(unittest.TestCase):
 
 		with self._acting_as(self.fleet_manager):
 			self._apply_workflow(risk, "Close")
+
 		self.assertEqual(self._status(risk), "Closed")
 		self.assertEqual(self._docstatus(risk), 1)
 
@@ -410,9 +411,9 @@ class TestRiskOpportunityPermissions(unittest.TestCase):
 	def test_permission_fleet_manager_rw(self):
 		"""Test Fleet Manager can create, read, write, submit."""
 		with patch("frappe.get_roles", return_value=["Fleet Manager"]), \
-		     patch("frappe.has_permission", return_value=True), \
-		     patch("sotrama.tp.settings.validate_company_access"), \
-		     patch("frappe.permissions.has_user_permission", return_value=True):
+				patch("frappe.has_permission", return_value=True), \
+				patch("sotrama.tp.settings.validate_company_access"), \
+				patch("frappe.permissions.has_user_permission", return_value=True):
 
 			from sotrama.permissions import enforce_fleet_company_user_permissions
 
@@ -431,8 +432,8 @@ class TestRiskOpportunityPermissions(unittest.TestCase):
 	def test_permission_workshop_read_only(self):
 		"""Test Workshop can read/write/submit but not create/delete per DocType permissions."""
 		with patch("frappe.get_roles", return_value=["Workshop"]), \
-		     patch("frappe.has_permission", return_value=True), \
-		     patch("frappe.permissions.has_user_permission", return_value=True):
+				patch("frappe.has_permission", return_value=True), \
+				patch("frappe.permissions.has_user_permission", return_value=True):
 
 			from sotrama.permissions import enforce_fleet_company_user_permissions
 
@@ -455,8 +456,8 @@ class TestRiskOpportunityPermissions(unittest.TestCase):
 	def test_permission_hr_manager_read(self):
 		"""Test HR Manager can read."""
 		with patch("frappe.get_roles", return_value=["HR Manager"]), \
-		     patch("frappe.has_permission", return_value=True), \
-		     patch("frappe.permissions.has_user_permission", return_value=True):
+				patch("frappe.has_permission", return_value=True), \
+				patch("frappe.permissions.has_user_permission", return_value=True):
 
 			from sotrama.permissions import enforce_fleet_company_user_permissions
 
@@ -488,7 +489,6 @@ class TestRiskOpportunityListView(unittest.TestCase):
 		})
 		overdue_risk.insert(ignore_permissions=True)
 		self.addCleanup(_delete_test_record, "Risk Opportunity", overdue_risk.name)
-
 
 		# Create current risk
 		current_risk = frappe.get_doc({

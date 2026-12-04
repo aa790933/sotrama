@@ -2,7 +2,7 @@
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
-
+from frappe.permissions import get_user_permissions
 from sotrama.roles import APP_ROLES, HR_FILE_ROLES
 
 COMPANY_SCOPED_FLEET_DOCTYPES = {
@@ -1708,9 +1708,6 @@ def driver_compliance_record_query_conditions(user=None):
     if user == "Administrator" or "System Manager" in frappe.get_roles(user):
         return None
     return "1=0"
-
-
-from frappe.permissions import get_user_permissions
 
 
 def risk_opportunity_query_conditions(user=None):

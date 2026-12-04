@@ -239,14 +239,12 @@ class OperationalTask(Document):
             and get_datetime(self.end_date) < get_datetime(self.start_date)
         ):
             frappe.throw(_("End Date cannot be before Start Date"))
-        if self.status in {"In Progress", "Completed"} and self.start_date:
-            if get_datetime(self.start_date) > now_datetime():
-                frappe.throw(_("Actual Start Date cannot be in the future."))
+        if self.status in {"In Progress", "Completed"} and self.start_date and get_datetime(self.start_date) > now_datetime():
+            frappe.throw(_("Actual Start Date cannot be in the future."))
         if self.status == "In Progress" and self.end_date:
             frappe.throw(_("End Date can only be recorded when the task is Completed."))
-        if self.status == "Completed" and self.end_date:
-            if get_datetime(self.end_date) > now_datetime():
-                frappe.throw(_("End Date cannot be in the future for a completed task."))
+        if self.status == "Completed" and self.end_date and get_datetime(self.end_date) > now_datetime():
+            frappe.throw(_("End Date cannot be in the future for a completed task."))
 
     def _calculate_actuals(self):
         for fieldname in ("start_odometer", "end_odometer"):

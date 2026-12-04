@@ -2031,10 +2031,10 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         )
 
         expected_hooks = {
-            **{
-                doctype: "sotrama.permissions.sotrama_child_table_query_conditions"
-                for doctype in COMPANY_SCOPED_FLEET_CHILD_TABLES
-            },
+            **dict.fromkeys(
+                COMPANY_SCOPED_FLEET_CHILD_TABLES,
+                "sotrama.permissions.sotrama_child_table_query_conditions",
+            ),
             "Driver Compliance Record": "sotrama.permissions.driver_compliance_record_query_conditions",
             "TP Company Defaults": "sotrama.permissions.tp_company_defaults_query_conditions",
         }
