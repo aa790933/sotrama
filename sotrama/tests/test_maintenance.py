@@ -6,7 +6,7 @@ import uuid
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import add_days, getdate, today
+from frappe.utils import add_days, getdate, now_datetime, today
 
 from sotrama.tests.helpers import (
     _delete_test_record,
@@ -697,6 +697,8 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
         job_card.maintenance_schedule = self.schedule.name
         job_card.status = "Completed"
         job_card.functional_test_result = "Not Applicable"
+        job_card.technician_signoff_by = "Administrator"
+        job_card.technician_signoff_at = now_datetime()
         job_card.insert(ignore_permissions=True)
         self.created_job_cards.append(job_card.name)
         self._approve_return_to_service(job_card)

@@ -553,6 +553,8 @@ class TestVehicleMeterReading(unittest.TestCase):
         job_card.job_nature = "Repair"
         job_card.status = "Completed"
         job_card.functional_test_result = "Satisfactory"
+        job_card.technician_signoff_by = "Administrator"
+        job_card.technician_signoff_at = now_datetime()
         job_card.odometer_after = 120
         job_card.engine_hours_after = 520
         job_card.insert(ignore_permissions=True)
