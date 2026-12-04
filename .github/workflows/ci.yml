@@ -1012,14 +1012,39 @@ jobs:
           python - <<'PY'
           from pathlib import Path
 
-          log = Path("/tmp/sotrama-tests.log")
-          lines = log.read_text(errors="replace").splitlines() if log.exists() else []
-          picked = []
-          for index, line in enumerate(lines):
-              if "Traceback (most recent call last)" in line:
-                  picked.extend(lines[index : index + 22])
-              elif line.startswith(("FAIL:", "ERROR:", "FAILED (")):
-                  picked.append(line)
-          for line in (picked or lines[-50:])[:80]:
-              print(f"::error:: {line.strip()[:900]}")
+
+          def escape_command_value(value):
+              """Escape a workflow-command payload; newlines must survive as %0A."""
+              return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+          log_path = Path("/tmp/sotrama-tests.log")
+          lines = log_path.read_text(errors="replace").splitlines() if log_path.exists() else []
+          if not lines:
+              print("::error::The Sotrama test log was not produced; the test step failed before running tests.")
+              raise SystemExit(0)
+
+          # GitHub keeps only 10 annotations per step, so publish one complete
+          # traceback per annotation instead of one line per annotation.
+          blocks = []
+          traceback_block = None
+          for line in lines:
+              if line.startswith("Traceback (most recent call last)"):
+                  traceback_block = [line]
+                  blocks.append(traceback_block)
+                  continue
+              if line.startswith(("FAIL:", "ERROR:", "FAILED (")):
+                  traceback_block = None
+                  blocks.append([line])
+                  continue
+              if traceback_block is not None:
+                  traceback_block.append(line)
+                  if len(traceback_block) >= 80:
+                      traceback_block = None
+
+          blocks = blocks or [lines[-40:]]
+          for block in blocks[:10]:
+              print(f"::error::{escape_command_value(chr(10).join(block))[:60000]}")
+          if len(blocks) > 10:
+              print(f"::warning::{len(blocks) - 10} further failure blocks are omitted from annotations.")
           PY
