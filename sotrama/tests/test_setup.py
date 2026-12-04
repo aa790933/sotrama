@@ -787,6 +787,21 @@ class TestSotramaSetup(unittest.TestCase):
         )
         self.assertIsInstance(hooks.get("filters_config"), list)
 
+    def test_global_search_hook_uses_frappe_entry_shape_and_real_doctypes(self):
+        hook = frappe.get_hooks("global_search_doctypes", app_name="sotrama")
+        self.assertIsInstance(hook, dict)
+        self.assertEqual(set(hook), {"Default"})
+        self.assertTrue(hook["Default"])
+        for entry in hook["Default"]:
+            with self.subTest(doctype=entry):
+                self.assertIsInstance(entry, dict)
+                meta = frappe.get_meta(entry["doctype"], cached=False)
+                self.assertFalse(meta.istable)
+                self.assertTrue(
+                    meta.show_name_in_global_search or meta.get_global_search_fields(),
+                    f"{entry['doctype']} would be filtered out of global search",
+                )
+
     def test_app_lifecycle_hooks_are_import_paths(self):
         app_hooks = frappe.get_hooks(app_name="sotrama")
         self.assertEqual(

@@ -54,6 +54,46 @@ jobs:
                   )
           PY
 
+      - name: Verify global search hook targets installed DocTypes
+        run: |
+          python - <<'PY'
+          import ast
+          import json
+          from pathlib import Path
+
+          hooks = ast.parse(Path("sotrama/hooks.py").read_text(encoding="utf-8"))
+          search_hook = next(
+              node.value
+              for node in hooks.body
+              if isinstance(node, ast.Assign)
+              and any(
+                  isinstance(target, ast.Name) and target.id == "global_search_doctypes"
+                  for target in node.targets
+              )
+          )
+          entries = ast.literal_eval(search_hook)
+          assert isinstance(entries, dict), "global_search_doctypes is a domain -> entries mapping"
+          assert set(entries) == {"Default"}, "Frappe reads this hook per active Domain plus Default"
+
+          records = {}
+          for path in Path("sotrama").rglob("*.json"):
+              data = json.loads(path.read_text(encoding="utf-8"))
+              if isinstance(data, dict) and data.get("doctype") == "DocType":
+                  records[data["name"]] = data
+
+          for entry in entries["Default"]:
+              assert isinstance(entry, dict) and entry.get("doctype"), (
+                  f"Frappe expects doctype entries, found {entry!r}"
+              )
+              record = records.get(entry["doctype"])
+              assert record is not None, f"Global search hook names a missing DocType: {entry['doctype']}"
+              assert not record.get("istable"), f"Child table cannot be a global search document: {entry['doctype']}"
+              assert record.get("show_name_in_global_search") == 1 or any(
+                  field.get("in_global_search") for field in record.get("fields", [])
+              ), f"{entry['doctype']} exposes no global search fields"
+          print(f"Global search hook covers {len(entries['Default'])} DocTypes")
+          PY
+
       - name: Check and test Desk and Report scripts
         run: |
           for script in $(find sotrama -type f -name '*.js'); do

@@ -1,6 +1,7 @@
 {
  "doctype": "DocType",
  "name": "Fleet Driver",
+ "show_name_in_global_search": 1,
  "module": "TP",
  "fields": [
   {
