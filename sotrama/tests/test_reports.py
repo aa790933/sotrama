@@ -1,14 +1,14 @@
 import json
-import unittest
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from sotrama.tests.helpers import _sotrama_package_path
 
 
-class TestFleetReports(unittest.TestCase):
+class TestFleetReports(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_fleet_report_company_filters_use_permission_scoped_link_lookup(self):

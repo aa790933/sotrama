@@ -1,10 +1,9 @@
-import unittest
-
 # Frappe integration tests for Sotrama driver behavior.
 import uuid
 from unittest.mock import Mock, patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from sotrama.tests.helpers import (
@@ -14,7 +13,7 @@ from sotrama.tests.helpers import (
 )
 
 
-class TestDriver(unittest.TestCase):
+class TestDriver(IntegrationTestCase):
     """Test Driver doctype validation."""
 
     def test_off_road_operator_can_be_recorded_without_road_licence(self):
@@ -39,7 +38,7 @@ class TestDriver(unittest.TestCase):
         frappe.delete_doc("Fleet Driver", driver.name, ignore_on_trash=True)
 
 
-class TestDriverStatusWorkflow(unittest.TestCase):
+class TestDriverStatusWorkflow(IntegrationTestCase):
     def setUp(self):
         self.company = _get_test_company()
         self.driver = frappe.new_doc("Fleet Driver")
@@ -84,7 +83,7 @@ class TestDriverStatusWorkflow(unittest.TestCase):
         )
 
 
-class TestDriverFileMetadataPrivacy(unittest.TestCase):
+class TestDriverFileMetadataPrivacy(IntegrationTestCase):
     def test_duplicate_file_rows_sharing_driver_content_hash_remain_hr_only(self):
         from sotrama.permissions import (
             _secure_duplicate_driver_file_rows,
@@ -583,7 +582,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
         get_attachments.assert_not_called()
 
 
-class TestDriverIntegration(unittest.TestCase):
+class TestDriverIntegration(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_driver_employee_link_remains_available_and_optional_by_default(self):
@@ -1439,7 +1438,7 @@ class TestDriverIntegration(unittest.TestCase):
         self.assertEqual(remove_shares.call_count, 2)
 
 
-class TestDriverEmployeeCompanyPermission(unittest.TestCase):
+class TestDriverEmployeeCompanyPermission(IntegrationTestCase):
     """Test Company User Permission enforcement on Employee read in Driver._validate_employee_link."""
 
     def setUp(self):

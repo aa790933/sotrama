@@ -3,18 +3,18 @@
 import ast
 import json
 import re
-import unittest
 from pathlib import Path
 from unittest.mock import Mock, call, patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 
 from sotrama.tests.helpers import (
     _sotrama_package_path,
 )
 
 
-class TestSotramaSetup(unittest.TestCase):
+class TestSotramaSetup(IntegrationTestCase):
     """Protect against incompatible hook value shapes across installed apps."""
 
     def test_fleet_doctypes_do_not_replace_erpnext_core_doctypes(self):
@@ -2064,7 +2064,7 @@ class TestSotramaSetup(unittest.TestCase):
         self.assertEqual(len(set(icons.values())), len(icons), icons)
 
 
-class TestSotramaCustomFields(unittest.TestCase):
+class TestSotramaCustomFields(IntegrationTestCase):
     """Verify optional Company fields are opt-in and never overwrite site fields."""
 
     def test_company_fields_are_opt_in_and_reuse_erpnext_tax_id(self):

@@ -1,9 +1,9 @@
-import unittest
 from contextlib import contextmanager
 from unittest.mock import patch
 
 import frappe
 from frappe.model.workflow import apply_workflow
+from frappe.tests import IntegrationTestCase
 
 from sotrama.tests.helpers import (
     _delete_test_record,
@@ -11,11 +11,12 @@ from sotrama.tests.helpers import (
 )
 
 
-class TestRiskOpportunity(unittest.TestCase):
+class TestRiskOpportunity(IntegrationTestCase):
 	"""Test Risk Opportunity DocType, Workflow, and Permissions."""
 
 	@classmethod
 	def setUpClass(cls):
+		super().setUpClass()
 		cls.company = _get_test_company()
 
 		# Employee.gender is a required Link and a fresh site ships no Gender records.
@@ -198,11 +199,12 @@ class TestRiskOpportunity(unittest.TestCase):
 		_delete_test_record("Risk Opportunity", risk.name)
 
 
-class TestRiskOpportunityWorkflow(unittest.TestCase):
+class TestRiskOpportunityWorkflow(IntegrationTestCase):
 	"""Test Risk Opportunity Workflow transitions through Frappe's workflow engine."""
 
 	@classmethod
 	def setUpClass(cls):
+		super().setUpClass()
 		cls.company = _get_test_company()
 
 		# Create test users for different roles
@@ -402,7 +404,7 @@ class TestRiskOpportunityWorkflow(unittest.TestCase):
 		self.assertEqual(self._docstatus(risk), 1)
 
 
-class TestRiskOpportunityPermissions(unittest.TestCase):
+class TestRiskOpportunityPermissions(IntegrationTestCase):
 	"""Test role-based permissions for Risk Opportunity."""
 
 	def setUp(self):
@@ -470,7 +472,7 @@ class TestRiskOpportunityPermissions(unittest.TestCase):
 			enforce_fleet_company_user_permissions(doc, user="hr@test.example.com", ptype="read")
 
 
-class TestRiskOpportunityListView(unittest.TestCase):
+class TestRiskOpportunityListView(IntegrationTestCase):
 	"""Test List View behavior including overdue highlighting."""
 
 	def setUp(self):
@@ -517,7 +519,7 @@ class TestRiskOpportunityListView(unittest.TestCase):
 		_delete_test_record("Risk Opportunity", current_risk.name)
 
 
-class TestRiskOpportunityPrintFormat(unittest.TestCase):
+class TestRiskOpportunityPrintFormat(IntegrationTestCase):
 	"""Test Print Format rendering."""
 
 	def setUp(self):
@@ -551,7 +553,3 @@ class TestRiskOpportunityPrintFormat(unittest.TestCase):
 		self.assertIn("Directeur Général", html)
 
 		_delete_test_record("Risk Opportunity", risk.name)
-
-
-if __name__ == "__main__":
-	unittest.main()

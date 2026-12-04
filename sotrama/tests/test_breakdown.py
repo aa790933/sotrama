@@ -1,10 +1,9 @@
-import unittest
-
 # Frappe integration tests for Sotrama breakdown behavior.
 import uuid
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from sotrama.tests.helpers import (
@@ -13,7 +12,7 @@ from sotrama.tests.helpers import (
 )
 
 
-class TestBreakdownIncident(unittest.TestCase):
+class TestBreakdownIncident(IntegrationTestCase):
     """Test Breakdown Incident validation and workflow."""
 
     def setUp(self):
@@ -328,7 +327,7 @@ class TestBreakdownIncident(unittest.TestCase):
         )
 
 
-class TestBreakdownIntegration(unittest.TestCase):
+class TestBreakdownIntegration(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_breakdown_workflow_fields_are_locked_after_submit(self):

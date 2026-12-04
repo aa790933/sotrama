@@ -1,17 +1,17 @@
 """Integration tests for immutable Vehicle Meter Reading history."""
 
-import unittest
 import uuid
 from datetime import timedelta
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, get_datetime, getdate, now_datetime, today
 
 from sotrama.tests.helpers import _delete_test_record, _get_test_company
 
 
-class TestVehicleMeterReading(unittest.TestCase):
+class TestVehicleMeterReading(IntegrationTestCase):
     def setUp(self):
         frappe.set_user("Administrator")
         self.company = _get_test_company()

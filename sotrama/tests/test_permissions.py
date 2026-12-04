@@ -1,15 +1,15 @@
 import json
-import unittest
 from unittest.mock import Mock, patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 
 from sotrama.tests.helpers import _sotrama_package_path
 
 # Frappe integration tests for Sotrama permissions behavior.
 
 
-class TestTpSettingsFieldPermissions(unittest.TestCase):
+class TestTpSettingsFieldPermissions(IntegrationTestCase):
     """Single-value RPCs must not bypass TP Settings field permlevels."""
 
     def test_single_value_and_value_endpoints_enforce_tp_settings_permlevels(self):
@@ -616,7 +616,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
             prevent_unsafe_fleet_docsharing(share)
 
 
-class TestFleetLinkedDocumentPermissions(unittest.TestCase):
+class TestFleetLinkedDocumentPermissions(IntegrationTestCase):
     def test_linked_document_access_checks_the_exact_target_record(self):
         from sotrama.tp.validation import validate_linked_document_read_permission
 
@@ -874,7 +874,7 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
         self.assertIn("docstatus: 1", task_js)
 
 
-class TestFleetSystemManagedFields(unittest.TestCase):
+class TestFleetSystemManagedFields(IntegrationTestCase):
     """Protect controller-owned values from direct document/API writes."""
 
     def test_driver_incident_count_cannot_be_set_or_changed_by_users(self):
@@ -1101,7 +1101,7 @@ class TestFleetSystemManagedFields(unittest.TestCase):
         validate_driver.assert_called_once_with("DRIVER-A", "COMPANY-A")
 
 
-class TestFleetPermissionsIntegration(unittest.TestCase):
+class TestFleetPermissionsIntegration(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_company_classification_company_link_uses_user_permission_scoped_lookup(
@@ -1966,7 +1966,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
                 )
 
 
-class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
+class TestFleetChildTableAndAttachmentSecurity(IntegrationTestCase):
     def test_meter_reading_document_permission_requires_vehicle_read_access(self):
         from sotrama.permissions import vehicle_meter_reading_has_permission
 

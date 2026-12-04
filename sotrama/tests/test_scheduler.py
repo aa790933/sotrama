@@ -1,14 +1,14 @@
 # Frappe integration tests for Sotrama scheduler behavior.
 
-import unittest
 from unittest.mock import Mock, patch
 from unittest.mock import call as mock_call
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 
-class TestFleetSchedulerPrivacy(unittest.TestCase):
+class TestFleetSchedulerPrivacy(IntegrationTestCase):
     """Scheduler alerts must respect document access and field privacy."""
 
     def test_vehicle_document_status_uses_the_configured_expiry_window(self):

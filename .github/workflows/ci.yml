@@ -30,10 +30,10 @@ jobs:
         run: python -m pip install --upgrade pip build 'flit_core>=3.12,<4' ruff
 
       - name: Lint
-        run: ruff check sotrama
+        run: ruff check sotrama tests
 
       - name: Compile Python
-        run: python -m compileall -q sotrama
+        run: python -m compileall -q sotrama tests
 
       - name: Verify Frappe v16 server message calls
         run: |
@@ -53,6 +53,9 @@ jobs:
                       f"{path}:{node.lineno}: Frappe v16 msgprint takes its message as the first positional argument"
                   )
           PY
+
+      - name: Verify Frappe metadata and hook conventions
+        run: python -m unittest -v sotrama.tests.test_conventions
 
       - name: Verify global search hook targets installed DocTypes
         run: |

@@ -1,11 +1,11 @@
 # Frappe integration tests for Sotrama vehicle behavior.
 
-import unittest
 import uuid
 from unittest.mock import call as mock_call
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from sotrama.tests.helpers import (
@@ -15,7 +15,7 @@ from sotrama.tests.helpers import (
 )
 
 
-class TestVehicle(unittest.TestCase):
+class TestVehicle(IntegrationTestCase):
     """Test Vehicle doctype validation and lifecycle."""
 
     def setUp(self):
