@@ -157,13 +157,20 @@ class TestMaintenanceJobCard(unittest.TestCase):
         job_card.completion_date = today()
         job_card.vehicle = self.vehicle.name
         job_card.job_nature = "Repair"
-        job_card.status = "Completed"
+        job_card.status = "Draft"
         job_card.functional_test_result = functional_test_result
         if include_part:
             job_card.append(
                 "parts_used", {"item": self.item.name, "quantity": 1}
             )
         job_card.insert(ignore_permissions=True)
+        job_card.db_set(
+            {
+                "status": "Completed",
+                "technician_signoff_by": "Administrator",
+                "technician_signoff_at": now_datetime(),
+            }
+        )
         self.created_job_cards.append(job_card.name)
         return job_card
 
@@ -696,11 +703,16 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
         job_card.job_nature = "Scheduled Service"
         job_card.job_type = self.job_type.name
         job_card.maintenance_schedule = self.schedule.name
-        job_card.status = "Completed"
+        job_card.status = "Draft"
         job_card.functional_test_result = "Not Applicable"
-        job_card.technician_signoff_by = "Administrator"
-        job_card.technician_signoff_at = now_datetime()
         job_card.insert(ignore_permissions=True)
+        job_card.db_set(
+            {
+                "status": "Completed",
+                "technician_signoff_by": "Administrator",
+                "technician_signoff_at": now_datetime(),
+            }
+        )
         self.created_job_cards.append(job_card.name)
         self._approve_return_to_service(job_card)
         job_card.submit()
@@ -743,11 +755,18 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
         job_card.job_nature = "Scheduled Service"
         job_card.job_type = self.job_type.name
         job_card.maintenance_schedule = self.schedule.name
-        job_card.status = "Completed"
+        job_card.status = "Draft"
         job_card.functional_test_result = "Not Applicable"
         job_card.engine_hours_before = 1240
         job_card.engine_hours_after = 1250
         job_card.insert(ignore_permissions=True)
+        job_card.db_set(
+            {
+                "status": "Completed",
+                "technician_signoff_by": "Administrator",
+                "technician_signoff_at": now_datetime(),
+            }
+        )
         self.created_job_cards.append(job_card.name)
         self._approve_return_to_service(job_card)
         job_card.submit()

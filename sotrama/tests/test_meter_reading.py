@@ -552,13 +552,18 @@ class TestVehicleMeterReading(unittest.TestCase):
         job_card.completion_date = today()
         job_card.vehicle = self.vehicle_name
         job_card.job_nature = "Repair"
-        job_card.status = "Completed"
+        job_card.status = "Draft"
         job_card.functional_test_result = "Satisfactory"
-        job_card.technician_signoff_by = "Administrator"
-        job_card.technician_signoff_at = now_datetime()
         job_card.odometer_after = 120
         job_card.engine_hours_after = 520
         job_card.insert(ignore_permissions=True)
+        job_card.db_set(
+            {
+                "status": "Completed",
+                "technician_signoff_by": "Administrator",
+                "technician_signoff_at": now_datetime(),
+            }
+        )
         self.created_job_cards.append(job_card.name)
         from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
             approve_return_to_service,
