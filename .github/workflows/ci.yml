@@ -864,11 +864,11 @@ jobs:
               assert "sotrama/tp/print_format/fleet_vehicle_profile/fleet_vehicle_profile.json" in names
               assert "sotrama/tp/print_format/fleet_maintenance_plan/fleet_maintenance_plan.json" in names
               assert "sotrama/tp/print_format/e_log_01_logistics_plan/e_log_01_logistics_plan.json" in names
-              assert "sotrama/tp/print_format/e_log_02_operational_task/e_log_02_operational_task_record.json" in names
-              assert "sotrama/tp/print_format/e_log_03_stock_transfer/e_log_03_stock_transfer_voucher.json" in names
-              assert "sotrama/tp/print_format/e_log_03_asset_movement/e_log_03_asset_movement_voucher.json" in names
-              assert "sotrama/tp/print_format/e_log_04_goods_receipt/e_log_04_goods_receipt_voucher.json" in names
-              assert "sotrama/tp/print_format/e_log_05_material_issue/e_log_05_material_issue_voucher.json" in names
+              assert "sotrama/tp/print_format/e_log_02_operational_task_record/e_log_02_operational_task_record.json" in names
+              assert "sotrama/tp/print_format/e_log_03_stock_transfer_voucher/e_log_03_stock_transfer_voucher.json" in names
+              assert "sotrama/tp/print_format/e_log_03_asset_movement_voucher/e_log_03_asset_movement_voucher.json" in names
+              assert "sotrama/tp/print_format/e_log_04_goods_receipt_voucher/e_log_04_goods_receipt_voucher.json" in names
+              assert "sotrama/tp/print_format/e_log_05_material_issue_voucher/e_log_05_material_issue_voucher.json" in names
               assert not any(name.startswith("sotrama/tp/doctype/vehicle/") for name in names)
               assert not any(name.startswith("sotrama/tp/doctype/driver/") for name in names)
               assert not any(name.startswith("sotrama/tp/doctype/maintenance_schedule/") for name in names)
@@ -1039,7 +1039,7 @@ jobs:
                   continue
               if traceback_block is not None:
                   traceback_block.append(line)
-                  if len(traceback_block) >= 80:
+                  if len(traceback_block) >= 300:
                       traceback_block = None
 
           blocks = blocks or [lines[-40:]]
