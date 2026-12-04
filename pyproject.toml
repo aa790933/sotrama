@@ -45,7 +45,3 @@ ignore = [
     "T201",  # print statement (used in patches/scripts)
     "PTH118",  # os.path usage (legacy code)
 ]
-
-[tool.frappe.testing.function_type_validation]
-max_module_depth = 0
-skip_namespaces = ["sotrama", "frappe.model.document"]
