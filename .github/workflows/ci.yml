@@ -1026,11 +1026,46 @@ jobs:
                   for child in value:
                       add_print_format_strings(child, source_path)
 
-          for source_path in app_path.rglob("print_format/**/*.json"):
-              definition = json.loads(source_path.read_text(encoding="utf-8-sig"))
-              format_data = definition.get("format_data")
-              if format_data:
-                  add_print_format_strings(json.loads(format_data), source_path)
+          for source_path in app_path.rglob("**/*.json"):
+              if "print_format" in str(source_path):
+                  definition = json.loads(source_path.read_text(encoding="utf-8-sig"))
+                  format_data = definition.get("format_data")
+                  if format_data:
+                      add_print_format_strings(json.loads(format_data), source_path)
+              else:
+                  definition = json.loads(source_path.read_text(encoding="utf-8-sig"))
+                  if isinstance(definition, dict):
+                      # Extract from DocType definition
+                      if definition.get("doctype") == "DocType":
+                          if definition.get("description"):
+                              catalog.add(
+                                  definition["description"],
+                                  locations=[(str(source_path.relative_to(app_path)), 1)],
+                              )
+                              added.add(definition["description"])
+                          for field in definition.get("fields", []):
+                              if isinstance(field, dict):
+                                  label = field.get("label")
+                                  if label:
+                                      catalog.add(
+                                          label,
+                                          locations=[(str(source_path.relative_to(app_path)), 1)],
+                                      )
+                                      added.add(label)
+                                  if field.get("description"):
+                                      catalog.add(
+                                          field["description"],
+                                          locations=[(str(source_path.relative_to(app_path)), 1)],
+                                      )
+                                      added.add(field["description"])
+                                  if field.get("fieldtype") == "Select" and field.get("options"):
+                                      for option in field["options"].splitlines():
+                                          if option and option not in non_translatable_options:
+                                              catalog.add(
+                                                  option,
+                                                  locations=[(str(source_path.relative_to(app_path)), 1)],
+                                              )
+                                              added.add(option)
 
           for source_path in app_path.rglob("*.py"):
               tree = ast.parse(
