@@ -8,7 +8,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, get_datetime, getdate, now_datetime, today
 
-from sotrama.tests.helpers import _delete_test_record, _get_test_company
+from sotrama.tests.helpers import _get_test_company
 
 
 class TestVehicleMeterReading(IntegrationTestCase):
@@ -28,18 +28,6 @@ class TestVehicleMeterReading(IntegrationTestCase):
         self.created_tasks = []
         self.created_job_cards = []
         self.created_inspections = []
-
-    def tearDown(self):
-        for task_name in self.created_tasks:
-            _delete_test_record("Operational Task", task_name)
-        for job_card_name in self.created_job_cards:
-            _delete_test_record("Maintenance Job Card", job_card_name)
-        for inspection_name in self.created_inspections:
-            _delete_test_record("Vehicle Inspection", inspection_name)
-        if frappe.db.table_exists("Vehicle Meter Reading"):
-            frappe.db.delete("Vehicle Meter Reading", {"vehicle": self.vehicle_name})
-        if frappe.db.exists("Fleet Vehicle", self.vehicle_name):
-            _delete_test_record("Fleet Vehicle", self.vehicle_name)
 
     def _manual_reading(self, meter_type, reading, reading_datetime=None):
         doc = frappe.new_doc("Vehicle Meter Reading")
@@ -130,19 +118,15 @@ class TestVehicleMeterReading(IntegrationTestCase):
         vehicle.insert(ignore_permissions=True)
         vehicle.flags.ignore_permissions = True
         vehicle.submit()
-        try:
-            values = frappe.get_all(
-                "Vehicle Meter Reading",
-                filters={"vehicle": vehicle.name, "docstatus": 1},
-                fields=["meter_type", "reading"],
-            )
-            self.assertEqual(
-                {row.meter_type: row.reading for row in values},
-                {"Odometer": 0, "Engine Hours": 0},
-            )
-        finally:
-            frappe.db.delete("Vehicle Meter Reading", {"vehicle": vehicle.name})
-            _delete_test_record("Fleet Vehicle", vehicle.name)
+        values = frappe.get_all(
+            "Vehicle Meter Reading",
+            filters={"vehicle": vehicle.name, "docstatus": 1},
+            fields=["meter_type", "reading"],
+        )
+        self.assertEqual(
+            {row.meter_type: row.reading for row in values},
+            {"Odometer": 0, "Engine Hours": 0},
+        )
 
     def test_upgrade_snapshot_patch_is_idempotent(self):
         from sotrama.patches.v1_5.initial_meter_readings import execute

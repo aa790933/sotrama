@@ -5,10 +5,7 @@ import frappe
 from frappe.model.workflow import apply_workflow
 from frappe.tests import IntegrationTestCase
 
-from sotrama.tests.helpers import (
-    _delete_test_record,
-    _get_test_company,
-)
+from sotrama.tests.helpers import _get_test_company
 
 
 class TestRiskOpportunity(IntegrationTestCase):
@@ -38,12 +35,6 @@ class TestRiskOpportunity(IntegrationTestCase):
 		}).insert(ignore_permissions=True)
 
 	@classmethod
-	def tearDownClass(cls):
-		"""Clean up test employee."""
-		if frappe.db.exists("Employee", {"first_name": "Test", "last_name": "Employee"}):
-			emp = frappe.get_all("Employee", filters={"first_name": "Test", "last_name": "Employee"}, pluck="name")
-			for e in emp:
-				frappe.delete_doc("Employee", e, ignore_permissions=True)
 
 	def setUp(self):
 		"""Create test dependencies."""
@@ -66,8 +57,6 @@ class TestRiskOpportunity(IntegrationTestCase):
 		self.assertEqual(risk.status, "Draft")
 		self.assertEqual(risk.company, self.company)
 		self.assertTrue(risk.name.startswith("RISK-"))
-
-		_delete_test_record("Risk Opportunity", risk.name)
 
 	def test_risk_requires_description_and_evaluation(self):
 		"""Test that risk_description and evaluation are required."""
@@ -122,7 +111,6 @@ class TestRiskOpportunity(IntegrationTestCase):
 			})
 			risk.insert(ignore_permissions=True)
 			self.assertEqual(risk.responsible, role)
-			_delete_test_record("Risk Opportunity", risk.name)
 
 	def test_status_protected_by_workflow(self):
 		"""Test that status field cannot be changed directly (system managed)."""
@@ -138,8 +126,6 @@ class TestRiskOpportunity(IntegrationTestCase):
 		risk.status = "Approved"
 		with self.assertRaises(frappe.ValidationError):
 			risk.save(ignore_permissions=True)
-
-		_delete_test_record("Risk Opportunity", risk.name)
 
 	def test_company_scoping_enforced(self):
 		"""Test that the controller rejects a Company the user cannot access."""
@@ -184,7 +170,6 @@ class TestRiskOpportunity(IntegrationTestCase):
 			})
 			# Should not raise, just show msgprint
 			risk.insert(ignore_permissions=True)
-			self.addCleanup(_delete_test_record, "Risk Opportunity", risk.name)
 			self.assertEqual(risk.status, "Draft")
 
 			# Verify warning message was shown
@@ -195,9 +180,6 @@ class TestRiskOpportunity(IntegrationTestCase):
 			]
 			self.assertEqual(len(warnings), 1)
 			self.assertEqual(warnings[0].kwargs["indicator"], "orange")
-
-		_delete_test_record("Risk Opportunity", risk.name)
-
 
 class TestRiskOpportunityWorkflow(IntegrationTestCase):
 	"""Test Risk Opportunity Workflow transitions through Frappe's workflow engine."""
@@ -213,17 +195,6 @@ class TestRiskOpportunityWorkflow(IntegrationTestCase):
 		cls.workshop_user = cls._create_test_user("workshop_user", "Workshop")
 
 	@classmethod
-	def tearDownClass(cls):
-		"""Clean up test users."""
-		frappe.set_user("Administrator")
-		test_users = [
-			"fleet_manager@test.example.com",
-			"hr_manager@test.example.com",
-			"workshop_user@test.example.com",
-		]
-		for email in test_users:
-			if frappe.db.exists("User", email):
-				frappe.delete_doc("User", email, ignore_permissions=True, force=True)
 
 	@classmethod
 	def _create_test_user(cls, username, role):
@@ -276,7 +247,6 @@ class TestRiskOpportunityWorkflow(IntegrationTestCase):
 			"company": self.company,
 		})
 		risk.insert(ignore_permissions=True)
-		self.addCleanup(_delete_test_record, "Risk Opportunity", risk.name)
 		return risk
 
 	def _apply_workflow(self, risk, action):
@@ -403,7 +373,6 @@ class TestRiskOpportunityWorkflow(IntegrationTestCase):
 		self.assertEqual(self._status(risk), "Closed")
 		self.assertEqual(self._docstatus(risk), 1)
 
-
 class TestRiskOpportunityPermissions(IntegrationTestCase):
 	"""Test role-based permissions for Risk Opportunity."""
 
@@ -471,7 +440,6 @@ class TestRiskOpportunityPermissions(IntegrationTestCase):
 
 			enforce_fleet_company_user_permissions(doc, user="hr@test.example.com", ptype="read")
 
-
 class TestRiskOpportunityListView(IntegrationTestCase):
 	"""Test List View behavior including overdue highlighting."""
 
@@ -490,7 +458,6 @@ class TestRiskOpportunityListView(IntegrationTestCase):
 			"company": self.company,
 		})
 		overdue_risk.insert(ignore_permissions=True)
-		self.addCleanup(_delete_test_record, "Risk Opportunity", overdue_risk.name)
 
 		# Create current risk
 		current_risk = frappe.get_doc({
@@ -502,7 +469,6 @@ class TestRiskOpportunityListView(IntegrationTestCase):
 			"company": self.company,
 		})
 		current_risk.insert(ignore_permissions=True)
-		self.addCleanup(_delete_test_record, "Risk Opportunity", current_risk.name)
 
 		# Query with standard filter for overdue
 		from frappe.utils import today
@@ -514,10 +480,6 @@ class TestRiskOpportunityListView(IntegrationTestCase):
 
 		self.assertEqual(len(overdue), 1)
 		self.assertEqual(overdue[0].name, overdue_risk.name)
-
-		_delete_test_record("Risk Opportunity", overdue_risk.name)
-		_delete_test_record("Risk Opportunity", current_risk.name)
-
 
 class TestRiskOpportunityPrintFormat(IntegrationTestCase):
 	"""Test Print Format rendering."""
@@ -538,7 +500,6 @@ class TestRiskOpportunityPrintFormat(IntegrationTestCase):
 			"company": self.company,
 		})
 		risk.insert(ignore_permissions=True)
-		self.addCleanup(_delete_test_record, "Risk Opportunity", risk.name)
 
 		# Bundled assets are a build artifact; rendering must not depend on `bench build`.
 		with patch("frappe.utils.get_assets_json", return_value={}):
@@ -552,4 +513,3 @@ class TestRiskOpportunityPrintFormat(IntegrationTestCase):
 		self.assertIn("Responsable", html)
 		self.assertIn("Directeur Général", html)
 
-		_delete_test_record("Risk Opportunity", risk.name)

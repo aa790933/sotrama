@@ -6,11 +6,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
-from sotrama.tests.helpers import (
-    _delete_test_record,
-    _get_test_company,
-    _sotrama_package_path,
-)
+from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
 
 
 class TestDriver(IntegrationTestCase):
@@ -37,7 +33,6 @@ class TestDriver(IntegrationTestCase):
         driver.insert()  # Should not throw, just msgprint
         frappe.delete_doc("Fleet Driver", driver.name, ignore_on_trash=True)
 
-
 class TestDriverStatusWorkflow(IntegrationTestCase):
     def setUp(self):
         self.company = _get_test_company()
@@ -48,10 +43,6 @@ class TestDriverStatusWorkflow(IntegrationTestCase):
         self.driver.license_expiry = add_days(today(), 365)
         self.driver.insert(ignore_permissions=True)
         self.driver.submit()
-
-    def tearDown(self):
-        if frappe.db.exists("Fleet Driver", self.driver.name):
-            _delete_test_record("Fleet Driver", self.driver.name)
 
     def test_driver_status_uses_audited_transitions_and_revalidates_on_reactivation(
         self,
@@ -81,7 +72,6 @@ class TestDriverStatusWorkflow(IntegrationTestCase):
         self.assertTrue(
             any("Terminated" in (comment.content or "") for comment in comments)
         )
-
 
 class TestDriverFileMetadataPrivacy(IntegrationTestCase):
     def test_duplicate_file_rows_sharing_driver_content_hash_remain_hr_only(self):
@@ -580,7 +570,6 @@ class TestDriverFileMetadataPrivacy(IntegrationTestCase):
                 "Driver Compliance Record", "DCR-001", "[]"
             )
         get_attachments.assert_not_called()
-
 
 class TestDriverIntegration(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
@@ -1437,16 +1426,11 @@ class TestDriverIntegration(IntegrationTestCase):
         self.assertEqual(clear_field.call_count, 2)
         self.assertEqual(remove_shares.call_count, 2)
 
-
 class TestDriverEmployeeCompanyPermission(IntegrationTestCase):
     """Test Company User Permission enforcement on Employee read in Driver._validate_employee_link."""
 
     def setUp(self):
         self.company = _get_test_company()
-
-    def tearDown(self):
-        for driver in frappe.get_all("Fleet Driver", filters={"driver_name": ["like", "Test Driver%"]}):
-            _delete_test_record("Fleet Driver", driver.name)
 
     def test_employee_link_blocks_when_no_company_user_permission(
         self,

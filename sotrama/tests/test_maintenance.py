@@ -8,11 +8,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, now_datetime, today
 
-from sotrama.tests.helpers import (
-    _delete_test_record,
-    _get_test_company,
-    _sotrama_package_path,
-)
+from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
 
 
 class TestMaintenanceJobCard(IntegrationTestCase):
@@ -127,15 +123,6 @@ class TestMaintenanceJobCard(IntegrationTestCase):
             self.assertRaises(frappe.ValidationError),
         ):
             MaintenanceJobCard._validate_maintenance_schedule(job_card)
-
-    def tearDown(self):
-        for name in self.created_job_cards:
-            if frappe.db.exists("Maintenance Job Card", name):
-                _delete_test_record("Maintenance Job Card", name)
-        if frappe.db.exists("Fleet Vehicle", self.vehicle.name):
-            _delete_test_record("Fleet Vehicle", self.vehicle.name)
-        if getattr(self, "item", None) and frappe.db.exists("Item", self.item.name):
-            frappe.delete_doc("Item", self.item.name, ignore_permissions=True)
 
     def _approve_return_to_service(self, job_card):
         """Simulate Return to Service approval via db_set to avoid
@@ -451,7 +438,6 @@ class TestMaintenanceJobCard(IntegrationTestCase):
         self.assertEqual(job_card.labour_lines[0].amount, 0)
         self.assertEqual(job_card.total_labour_cost, 0)
 
-
 class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
     def setUp(self):
         frappe.set_user("Administrator")
@@ -479,20 +465,6 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         self.schedule.insert(ignore_permissions=True)
         self.schedule.submit()
         self.created_schedules.append(self.schedule.name)
-
-    def tearDown(self):
-        for name in self.created_job_cards:
-            if frappe.db.exists("Maintenance Job Card", name):
-                _delete_test_record("Maintenance Job Card", name)
-        for name in self.created_schedules:
-            if frappe.db.exists("Fleet Maintenance Plan", name):
-                _delete_test_record("Fleet Maintenance Plan", name)
-        for doctype, name in (
-            ("Maintenance Job Type", self.job_type.name),
-            ("Fleet Vehicle", self.vehicle.name),
-        ):
-            if frappe.db.exists(doctype, name):
-                _delete_test_record(doctype, name)
 
     def _approve_return_to_service(self, job_card):
         """Simulate Return to Service approval via db_set to avoid
@@ -564,8 +536,6 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         schedule.last_service_date = today()
         with self.assertRaises(frappe.ValidationError):
             schedule.insert(ignore_permissions=True)
-
-        _delete_test_record("Maintenance Job Type", inactive_job_type.name)
 
     def test_job_card_allows_inactive_job_type_only_for_its_active_schedule(self):
         self.job_type.db_set("active", 0)
@@ -815,7 +785,6 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
 
         job_card.engine_hours_after = 1250
         job_card._validate_maintenance_schedule()
-
 
 class TestMaintenanceIntegration(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
