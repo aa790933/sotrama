@@ -1,5 +1,6 @@
 import json
 import uuid
+from contextlib import ExitStack
 from unittest.mock import Mock, patch
 
 import frappe
@@ -1034,6 +1035,39 @@ class TestFleetSystemManagedFields(IntegrationTestCase):
         job_card.linked_maintenance_schedule = "SCH-FORGED"
         with self.assertRaises(frappe.ValidationError):
             job_card._validate_system_managed_fields()
+
+    def test_vehicle_validate_runs_the_company_link_checks(self):
+        """`validate()` must run every company-scoped link rule it defines.
+
+        `_validate_company_links` guards Parts Warehouse, Cost Center,
+        Department and the Primary Driver's Company and active status, so a
+        controller that never calls it silently drops those rules.
+        """
+        vehicle = frappe.new_doc("Fleet Vehicle")
+        delegated = (
+            "_validate_license_plate",
+            "_set_defaults",
+            "_set_company_currency",
+            "_update_vehicle_document_statuses",
+            "_validate_unique_fleet_number",
+            "_validate_chassis",
+            "_validate_asset_values",
+            "_validate_meter_cache",
+            "_validate_make_model",
+            "_validate_asset_link",
+            "_validate_company_ownership",
+            "_validate_safety_hold",
+        )
+        with ExitStack() as stack:
+            stack.enter_context(patch("sotrama.tp.settings.validate_company_access"))
+            for name in delegated:
+                stack.enter_context(patch.object(vehicle, name))
+            company_links = stack.enter_context(
+                patch.object(vehicle, "_validate_company_links")
+            )
+            vehicle.validate()
+
+        company_links.assert_called_once_with()
 
     def test_vehicle_revalidates_primary_driver_on_every_draft_save_and_submit(self):
         vehicle = frappe.new_doc("Fleet Vehicle")
