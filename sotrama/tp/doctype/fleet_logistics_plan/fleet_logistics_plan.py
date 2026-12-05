@@ -49,7 +49,7 @@ class FleetLogisticsPlan(Document):
             "Operational Task",
             filters={"logistics_plan": self.name, "docstatus": ["<", 2]},
             fields=["name"],
-            limit_page_length=10,
+            limit=10,
         )
         if linked_tasks:
             frappe.throw(

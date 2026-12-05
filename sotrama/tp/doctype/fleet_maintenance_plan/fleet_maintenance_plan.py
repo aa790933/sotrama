@@ -160,7 +160,7 @@ class FleetMaintenancePlan(Document):
             "Fleet Maintenance Plan",
             filters={"next_schedule": self.name},
             pluck="name",
-            limit_page_length=0,
+            limit=0,
         )
         for predecessor in predecessors:
             predecessor_doc = frappe.get_doc("Fleet Maintenance Plan", predecessor)

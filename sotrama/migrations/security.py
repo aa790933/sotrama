@@ -147,7 +147,7 @@ def remediate_fleet_alert_todo_assignments():
             "reference_name",
             "allocated_to",
         ],
-        limit_page_length=0,
+        limit=0,
     )
     driver_names = {
         todo.reference_name
@@ -159,7 +159,7 @@ def remediate_fleet_alert_todo_assignments():
             "Fleet Driver",
             filters={"name": ["in", sorted(driver_names)]},
             fields=["name", "driver_name", "license_expiry", "safety_training_expiry"],
-            limit_page_length=0,
+            limit=0,
         )
         if driver_names
         else []

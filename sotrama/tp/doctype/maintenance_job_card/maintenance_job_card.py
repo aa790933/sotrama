@@ -442,7 +442,7 @@ class MaintenanceJobCard(Document):
             filters=schedule_filters,
             fields=["name", "company"],
             order_by="creation desc",
-            limit_page_length=2,
+            limit=2,
         )
         if len(schedules) > 1:
             frappe.throw(
@@ -959,8 +959,8 @@ def search_workshop_employees(
         ],
         fields=["name", "employee_name", "designation"],
         order_by="employee_name asc",
-        start=start,
-        page_length=page_len,
+        offset=start,
+        limit=page_len,
         as_list=True,
     )
 

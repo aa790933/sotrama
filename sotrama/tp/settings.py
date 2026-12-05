@@ -162,8 +162,8 @@ def search_fleet_report_companies(
         ],
         group_by="company",
         order_by="company asc",
-        start=max(int(start or 0), 0),
-        page_length=min(max(int(page_len or 20), 1), 50),
+        offset=max(int(start or 0), 0),
+        limit=min(max(int(page_len or 20), 1), 50),
     )
     return [[row.company] for row in rows if row.company]
 
@@ -212,8 +212,8 @@ def _search_company_names(txt, start, page_len, *, applicable_for):
         fields=["name"],
         filters=company_filters,
         order_by="name asc",
-        start=max(int(start or 0), 0),
-        page_length=min(max(int(page_len or 20), 1), 50),
+        offset=max(int(start or 0), 0),
+        limit=min(max(int(page_len or 20), 1), 50),
     )
     return [[row.name] for row in rows]
 

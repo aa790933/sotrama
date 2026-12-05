@@ -248,7 +248,7 @@ class TestVehicle(IntegrationTestCase):
                     "status": "Open",
                 },
                 fields=["name", "description"],
-                limit_page_length=0,
+                limit=0,
             ),
         )
         set_value.assert_any_call(

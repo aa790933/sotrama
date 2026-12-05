@@ -46,7 +46,7 @@ def remove_legacy_algerian_localization_workspace():
     )
     if module_def and module_def.app_name == "sotrama" and not module_def.custom:
         has_doctypes = frappe.get_all(
-            "DocType", filters={"module": module}, pluck="name", limit_page_length=1
+            "DocType", filters={"module": module}, pluck="name", limit=1
         )
         if not has_doctypes:
             frappe.delete_doc("Module Def", module, ignore_permissions=True, force=True)

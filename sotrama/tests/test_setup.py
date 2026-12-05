@@ -951,7 +951,7 @@ class TestSotramaSetup(IntegrationTestCase):
             "File",
             filters={"attached_to_doctype": ["in", attached_doctypes]},
             fields=["name", "content_hash"],
-            limit_page_length=0,
+            limit=0,
         )
         self.assertEqual(
             get_doc.call_args_list,
@@ -1083,7 +1083,7 @@ class TestSotramaSetup(IntegrationTestCase):
         }.get(field, getattr(duplicate_file, field, default))
         get_all_calls = []
 
-        def get_all_side_effect(doctype, filters=None, fields=None, limit_page_length=0, **kwargs):
+        def get_all_side_effect(doctype, filters=None, fields=None, limit=None, **kwargs):
             get_all_calls.append(filters or {})
             if filters and isinstance(filters.get("attached_to_doctype"), list):
                 return [fleet_row]
@@ -2561,7 +2561,7 @@ class TestSotramaCustomFields(IntegrationTestCase):
             "File",
             filters={"sotrama_private_fleet_attachment": 1},
             fields=["name"],
-            limit_page_length=0,
+            limit=0,
         )
         redact.assert_called_once()
         clear_field.assert_called_once_with(file_doc)

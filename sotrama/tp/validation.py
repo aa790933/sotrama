@@ -282,7 +282,7 @@ def get_vehicle_status_before_out_of_service(vehicle_name: str):
                 "status": ["not in", ["Resolved", "Closed"]],
             },
             fields=["creation", "previous_vehicle_status"],
-            limit_page_length=0,
+            limit=0,
         )
     )
     causes.extend(
@@ -295,7 +295,7 @@ def get_vehicle_status_before_out_of_service(vehicle_name: str):
                 "critical_defect_cleared_by": ["is", "not set"],
             },
             fields=["creation", "previous_vehicle_status"],
-            limit_page_length=0,
+            limit=0,
         )
     )
 

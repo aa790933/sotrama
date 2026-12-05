@@ -1184,8 +1184,8 @@ class TestFleetPermissionsIntegration(IntegrationTestCase):
                 ["name", "in", ["SOTRAMA"]],
             ],
             order_by="name asc",
-            start=0,
-            page_length=20,
+            offset=0,
+            limit=20,
         )
         self.assertEqual(result, [["SOTRAMA"]])
 
@@ -2030,7 +2030,7 @@ class TestFleetPermissionsIntegration(IntegrationTestCase):
                 visible = {
                     row.name
                     for row in frappe.get_list(
-                        "Risk Opportunity", fields=["name"], limit_page_length=0
+                        "Risk Opportunity", fields=["name"], limit=0
                     )
                 }
                 readable = {}

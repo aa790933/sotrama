@@ -437,7 +437,7 @@ class FleetVehicle(Document):
                 "status": "Open",
             },
             fields=["name", "description"],
-            limit_page_length=0,
+            limit=0,
         )
         legacy_alert_prefixes = {
             _("Vehicle Document Expiring: {0} (Vehicle: {1})", lang="en").split(

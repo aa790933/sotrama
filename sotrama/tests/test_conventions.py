@@ -1431,6 +1431,46 @@ class TestPermissionHooks(unittest.TestCase):
                 self.assertTrue(doc_events.get(doctype), "Fleet DocTypes run their share cleanup hooks")
 
 
+class TestQueryPaginationParameters(unittest.TestCase):
+    """Queries use the pagination names Frappe 16 documents, not the retired aliases.
+
+    frappe.model.qb_query.DatabaseQuery.execute() still maps ``limit_page_length``,
+    ``limit_start``, ``start`` and ``page_length`` onto ``limit``/``offset`` while
+    emitting a deprecation notice that removes them in v17
+    (frappe/deprecation_dumpster.py). Sotrama supports ``frappe >= 16.63,<17``, so
+    a query written against an alias breaks as soon as the site moves to v17.
+    """
+
+    DEPRECATED_PAGINATION_KEYWORDS = {
+        "limit_page_length": "limit",
+        "limit_start": "offset",
+        "start": "offset",
+        "page_length": "limit",
+    }
+
+    def test_queries_do_not_pass_pagination_aliases_frappe_retires_in_v17(self):
+        offenders = []
+        for path in sorted(PACKAGE.rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                for keyword in node.keywords:
+                    if keyword.arg not in self.DEPRECATED_PAGINATION_KEYWORDS:
+                        continue
+                    replacement = self.DEPRECATED_PAGINATION_KEYWORDS[keyword.arg]
+                    offenders.append(
+                        f"{path.relative_to(APP_ROOT)}:{keyword.value.lineno} "
+                        f"{keyword.arg}= (use {replacement}=)"
+                    )
+        self.assertEqual(
+            offenders,
+            [],
+            "Frappe 16 deprecates these pagination arguments and removes them in "
+            "v17. Pass limit=/offset= instead:\n" + "\n".join(offenders),
+        )
+
+
 def _positional_argument_count(module: str, function: str) -> int:
     """Count positional parameters declared for a handler."""
     node = _resolve_function(module, function)

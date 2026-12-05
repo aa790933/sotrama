@@ -48,8 +48,8 @@ class TestFleetReports(IntegrationTestCase):
             ],
             group_by="company",
             order_by="company asc",
-            start=0,
-            page_length=20,
+            offset=0,
+            limit=20,
         )
         self.assertEqual(result, [["SOTRAMA"]])
 
@@ -244,14 +244,14 @@ class TestFleetReports(IntegrationTestCase):
             ],
             filters={"name": "__sotrama_missing_maintenance_job_card__"},
             group_by="vehicle",
-            limit_page_length=0,
+            limit=0,
         )
         distance_rows = frappe.get_list(
             "Operational Task",
             fields=["vehicle", {"SUM": "distance_covered", "as": "distance_km"}],
             filters={"name": "__sotrama_missing_operational_task__"},
             group_by="vehicle",
-            limit_page_length=0,
+            limit=0,
         )
 
         self.assertEqual(maintenance_rows, [])

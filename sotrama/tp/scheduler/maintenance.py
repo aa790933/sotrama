@@ -27,7 +27,7 @@ def check_maintenance_due():
             "next_due_engine_hours",
             "job_type",
         ],
-        limit_page_length=0,
+        limit=0,
     )
     vehicle_names = list(
         {schedule.vehicle for schedule in schedules if schedule.vehicle}
@@ -43,7 +43,7 @@ def check_maintenance_due():
                 "docstatus",
                 "vehicle_status",
             ],
-            limit_page_length=0,
+            limit=0,
         )
         if vehicle_names
         else []
@@ -67,7 +67,7 @@ def check_maintenance_due():
         ],
         fields=["name", "reference_name", "description", "status"],
         order_by="creation asc, name asc",
-        limit_page_length=0,
+        limit=0,
     )
     todos_by_schedule = {}
     for todo in existing_todos:

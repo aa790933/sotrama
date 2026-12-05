@@ -23,7 +23,7 @@ def normalize_fleet_master_names():
 
     if frappe.db.table_exists("Vehicle Make"):
         makes = frappe.get_all(
-            "Vehicle Make", fields=["name", "make_name"], limit_page_length=0
+            "Vehicle Make", fields=["name", "make_name"], limit=0
         )
         for make in makes:
             old_name = make.name
@@ -65,7 +65,7 @@ def normalize_fleet_master_names():
         models = frappe.get_all(
             "Vehicle Model",
             fields=["name", "model_name", "vehicle_make", "make"],
-            limit_page_length=0,
+            limit=0,
         )
         for model in models:
             vehicle_make = model.vehicle_make
@@ -137,7 +137,7 @@ def normalize_fleet_master_names():
         job_types = frappe.get_all(
             "Maintenance Job Type",
             fields=["name", "job_type_name"],
-            limit_page_length=0,
+            limit=0,
         )
         for job_type in job_types:
             old_name = job_type.name

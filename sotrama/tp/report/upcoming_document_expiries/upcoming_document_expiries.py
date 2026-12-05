@@ -53,7 +53,7 @@ def get_data(filters):
         "Fleet Vehicle",
         fields=["name", "license_plate", "company"],
         filters=vehicle_filters,
-        limit_page_length=0,
+        limit=0,
     )
     if not vehicles:
         return []
@@ -70,7 +70,7 @@ def get_data(filters):
         fields=["parent", "document_type", "expiry_date"],
         filters=document_filters,
         order_by="expiry_date asc, parent asc",
-        limit_page_length=0,
+        limit=0,
     )
 
     result = []

@@ -253,7 +253,7 @@ def _prevent_cross_company_file_reuse(file_doc, content_hash):
                     "File",
                     filters={**filters, "content_hash": content_hash},
                     fields=fields + ["file_url"],
-                    limit_page_length=0,
+                    limit=0,
                 )
             }
         )
@@ -262,7 +262,7 @@ def _prevent_cross_company_file_reuse(file_doc, content_hash):
             "File",
             filters={**filters, "file_url": file_url},
             fields=fields + ["file_url"],
-            limit_page_length=0,
+            limit=0,
         )
         duplicate_rows.update({row.name: row for row in url_matches})
     duplicates = list(duplicate_rows.values())
@@ -496,7 +496,7 @@ def secure_duplicate_fleet_file_rows(file_doc):
             "name": ["!=", file_doc.name],
         },
         fields=["name", "attached_to_doctype"],
-        limit_page_length=0,
+        limit=0,
     )
     changed = False
     for row in duplicates:
@@ -1459,7 +1459,7 @@ def preserve_fleet_file_privacy_on_uninstall():
         "File",
         filters={FLEET_FILE_PRIVACY_FIELD: 1},
         fields=["name"],
-        limit_page_length=0,
+        limit=0,
     )
     previous_migration_flag = frappe.flags.get("in_fleet_attachment_migration")
     frappe.flags.in_fleet_attachment_migration = True
@@ -1508,7 +1508,7 @@ def _migrate_fleet_attachments_private():
         "File",
         filters={"attached_to_doctype": ["in", attached_doctypes]},
         fields=["name", "content_hash"],
-        limit_page_length=0,
+        limit=0,
     )
     fleet_file_by_hash = {}
 
@@ -1768,7 +1768,7 @@ def vehicle_meter_reading_query_conditions(user=None):
         return "1=0"
     try:
         visible_vehicles = frappe.get_list(
-            "Fleet Vehicle", fields=["name"], limit_page_length=0, user=user
+            "Fleet Vehicle", fields=["name"], limit=0, user=user
         )
     except frappe.PermissionError:
         return "1=0"

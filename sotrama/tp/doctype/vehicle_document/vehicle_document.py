@@ -37,7 +37,7 @@ def refresh_vehicle_document_statuses():
         "Vehicle Document",
         filters={"parenttype": "Fleet Vehicle", "parentfield": "vehicle_documents"},
         fields=["name", "expiry_date", "status"],
-        limit_page_length=0,
+        limit=0,
     )
     changed = 0
     for document in documents:
