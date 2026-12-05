@@ -2059,14 +2059,22 @@ class TestSotramaSetup(IntegrationTestCase):
         settings.default_department = "RETIRED-DEPARTMENT"
 
         def validate_with(disabled):
+            def get_value(doctype, name=None, fields=None, **kwargs):
+                self.assertEqual(
+                    (doctype, name), ("Department", "RETIRED-DEPARTMENT")
+                )
+                if kwargs.get("as_dict"):
+                    return frappe._dict(
+                        company=settings.default_company, disabled=disabled
+                    )
+                return settings.default_company
+
             with (
                 patch.object(settings, "_validate_company_defaults_permissions"),
                 patch.object(settings, "_validate_company_defaults"),
                 patch(
                     "sotrama.tp.doctype.tp_settings.tp_settings.frappe.db.get_value",
-                    return_value=frappe._dict(
-                        company=settings.default_company, disabled=disabled
-                    ),
+                    side_effect=get_value,
                 ),
             ):
                 settings.validate()
@@ -2085,9 +2093,18 @@ class TestSotramaSetup(IntegrationTestCase):
                 default_department="RETIRED-DEPARTMENT",
                 idx=1,
             )
+
+            def get_value(doctype, name=None, fields=None, **kwargs):
+                self.assertEqual(
+                    (doctype, name), ("Department", "RETIRED-DEPARTMENT")
+                )
+                if kwargs.get("as_dict"):
+                    return frappe._dict(company=row.company, disabled=disabled)
+                return row.company
+
             with patch(
                 "sotrama.tp.doctype.tp_settings.tp_settings.frappe.db.get_value",
-                return_value=frappe._dict(company=row.company, disabled=disabled),
+                side_effect=get_value,
             ):
                 TPSettings._validate_company_defaults(
                     frappe._dict(company_defaults=[row])

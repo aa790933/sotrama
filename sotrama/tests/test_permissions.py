@@ -1074,13 +1074,14 @@ class TestFleetSystemManagedFields(IntegrationTestCase):
         vehicle.department = "RETIRED-DEPARTMENT"
 
         def validate_with(disabled):
+            def get_value(doctype, name=None, fields=None, **kwargs):
+                self.assertEqual((doctype, name), ("Department", "RETIRED-DEPARTMENT"))
+                if kwargs.get("as_dict"):
+                    return frappe._dict(company=vehicle.company, disabled=disabled)
+                return vehicle.company
+
             with (
-                patch(
-                    "frappe.db.get_value",
-                    return_value=frappe._dict(
-                        company=vehicle.company, disabled=disabled
-                    ),
-                ),
+                patch("frappe.db.get_value", side_effect=get_value),
                 patch("frappe.has_permission", return_value=True),
                 patch("sotrama.tp.settings.validate_company_access"),
             ):
