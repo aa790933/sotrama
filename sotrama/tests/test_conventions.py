@@ -370,6 +370,19 @@ class TestTestHarness(unittest.TestCase):
 
 
 class TestSourceHygiene(unittest.TestCase):
+    def test_decorators_stay_attached_to_their_definition(self):
+        # Python binds a decorator across blank lines, so a detached decorator
+        # silently wraps the next definition instead of the intended one.
+        for path in sorted((PACKAGE / "tests").glob("*.py")):
+            lines = path.read_text(encoding="utf-8").splitlines()
+            for index, line in enumerate(lines[:-1]):
+                with self.subTest(path=path.name, line=index + 1):
+                    if line.lstrip().startswith("@"):
+                        self.assertTrue(
+                            lines[index + 1].strip(),
+                            "decorator is separated from its definition by a blank line",
+                        )
+
     def test_text_sources_are_utf8_without_bom(self):
         suffixes = {".py", ".js", ".json", ".po", ".pot", ".md", ".txt", ".html", ".css"}
         for path in PACKAGE.rglob("*"):

@@ -34,8 +34,6 @@ class TestRiskOpportunity(IntegrationTestCase):
 			"date_of_joining": "2024-01-01",
 		}).insert(ignore_permissions=True)
 
-	@classmethod
-
 	def setUp(self):
 		"""Create test dependencies."""
 		self.company = self.__class__.company
@@ -181,6 +179,7 @@ class TestRiskOpportunity(IntegrationTestCase):
 			self.assertEqual(len(warnings), 1)
 			self.assertEqual(warnings[0].kwargs["indicator"], "orange")
 
+
 class TestRiskOpportunityWorkflow(IntegrationTestCase):
 	"""Test Risk Opportunity Workflow transitions through Frappe's workflow engine."""
 
@@ -193,8 +192,6 @@ class TestRiskOpportunityWorkflow(IntegrationTestCase):
 		cls.fleet_manager = cls._create_test_user("fleet_manager", "Fleet Manager")
 		cls.hr_manager = cls._create_test_user("hr_manager", "HR Manager")
 		cls.workshop_user = cls._create_test_user("workshop_user", "Workshop")
-
-	@classmethod
 
 	@classmethod
 	def _create_test_user(cls, username, role):
