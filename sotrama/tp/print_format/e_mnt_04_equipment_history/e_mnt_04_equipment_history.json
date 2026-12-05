@@ -1,0 +1,21 @@
+{
+ "doctype":"Print Format",
+ "name":"E.MNT.04 Equipment History",
+ "doc_type":"Maintenance Job Card",
+ "print_format_for":"DocType",
+ "module":"TP",
+ "standard":"Yes",
+ "custom_format":0,
+ "print_format_builder":0,
+ "print_format_builder_beta":1,
+ "paper_size":"A4",
+ "font":"Inter",
+ "font_size":10,
+ "margin_top":12,
+ "margin_bottom":12,
+ "margin_left":12,
+ "margin_right":12,
+ "page_number":"Bottom Center",
+ "show_label_colon":1,
+ "format_data":"{\"header\":{\"columns\":[{\"width\":60,\"fields\":[{\"fieldname\":\"company\",\"fieldtype\":\"Link\",\"label\":\"Company\",\"options\":\"Company\",\"font_size\":14,\"bold\":true},{\"fieldname\":\"vehicle\",\"fieldtype\":\"Link\",\"label\":\"Equipment\",\"options\":\"Fleet Vehicle\"}]},{\"width\":40,\"fields\":[{\"fieldname\":\"job_date\",\"fieldtype\":\"Date\",\"label\":\"Intervention Date\"},{\"fieldname\":\"job_nature\",\"fieldtype\":\"Select\",\"label\":\"Nature\"}]}]},\"sections\":[{\"label\":\"Equipment Intervention History\",\"columns\":[{\"width\":50,\"fields\":[{\"fieldname\":\"technician_signoff_by\",\"fieldtype\":\"Link\",\"label\":\"Technician Sign-off\",\"options\":\"User\"},{\"fieldname\":\"work_performed\",\"fieldtype\":\"Text Editor\",\"label\":\"Description / Observations\",\"allow_page_break\":true},{\"fieldname\":\"linked_breakdown_incident\",\"fieldtype\":\"Link\",\"label\":\"Linked Breakdown\",\"options\":\"Breakdown Incident\"}]},{\"width\":50,\"fields\":[{\"fieldname\":\"labour_lines\",\"fieldtype\":\"Table\",\"label\":\"Technicians and Hours\",\"options\":\"Job Card Labour\",\"table_columns\":[{\"fieldname\":\"mechanic_name\",\"fieldtype\":\"Data\",\"label\":\"Technician\",\"width\":55},{\"fieldname\":\"hours\",\"fieldtype\":\"Float\",\"label\":\"Hours\",\"width\":25},{\"fieldname\":\"description\",\"fieldtype\":\"Small Text\",\"label\":\"Work Description\",\"width\":20}]},{\"fieldname\":\"parts_used\",\"fieldtype\":\"Table\",\"label\":\"Spare Parts\",\"options\":\"Job Card Part\",\"table_columns\":[{\"fieldname\":\"item_name\",\"fieldtype\":\"Data\",\"label\":\"Part\",\"width\":60},{\"fieldname\":\"quantity\",\"fieldtype\":\"Float\",\"label\":\"Quantity\",\"width\":25},{\"fieldname\":\"uom\",\"fieldtype\":\"Link\",\"label\":\"UOM\",\"width\":15,\"options\":\"UOM\"}]}]}]},{\"label\":\"Cost and Return to Service\",\"columns\":[{\"width\":50,\"fields\":[{\"fieldname\":\"supplier\",\"fieldtype\":\"Link\",\"label\":\"Subcontractor / Supplier\",\"options\":\"Supplier\"},{\"fieldname\":\"total_cost\",\"fieldtype\":\"Currency\",\"label\":\"Intervention Cost\",\"options\":\"currency\"}]},{\"width\":50,\"fields\":[{\"fieldname\":\"downtime_hours\",\"fieldtype\":\"Float\",\"label\":\"Downtime Hours\"},{\"fieldname\":\"return_to_service_approved_by\",\"fieldtype\":\"Link\",\"label\":\"Return to Service Approved By\",\"options\":\"User\"}]}]}],\"footer\":{\"columns\":[{\"fields\":[{\"fieldname\":\"footer\",\"fieldtype\":\"Static Text\",\"custom\":1,\"text\":\"E.MNT.04 | Equipment Intervention History\",\"align\":\"center\"}]}]},\"page\":{\"size\":\"A4\",\"orientation\":\"Landscape\"}}"
+}

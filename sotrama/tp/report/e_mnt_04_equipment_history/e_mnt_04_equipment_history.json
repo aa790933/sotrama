@@ -1,0 +1,11 @@
+{
+ "doctype": "Report",
+ "name": "E.MNT.04 Equipment History",
+ "module": "TP",
+ "ref_doctype": "Fleet Vehicle",
+ "report_type": "Script Report",
+ "ref_report_type": "Script Report",
+ "is_standard": "Yes",
+ "query_report": "sotrama.tp.report.e_mnt_04_equipment_history.e_mnt_04_equipment_history.execute",
+ "roles": [{"role":"Fleet Manager"},{"role":"System Manager"},{"role":"Workshop"}]
+}

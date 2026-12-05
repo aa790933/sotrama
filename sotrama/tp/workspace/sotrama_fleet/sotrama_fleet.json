@@ -73,7 +73,7 @@
    "label": "Maintenance & Safety",
    "description": "Plan servicing, record workshop work and document vehicle inspections.",
    "icon": "wrench",
-   "link_count": 3,
+    "link_count": 3,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -106,7 +106,7 @@
    "label": "Reports & Analysis",
    "description": "Review upcoming document expiries and analyze fleet operating costs.",
    "icon": "chart-column",
-   "link_count": 1,
+    "link_count": 5,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -115,6 +115,42 @@
    "is_query_report": 0,
    "label": "Upcoming Document Expiries",
    "link_to": "Upcoming Document Expiries",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Fleet Cost Analysis",
+   "link_to": "Fleet Cost Analysis",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "E.MNT.04 Equipment History",
+   "link_to": "E.MNT.04 Equipment History",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "E.MNT.01 Equipment Register",
+   "link_to": "E.MNT.01 Equipment Register",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "E.MNT.02 Preventive Maintenance Summary",
+   "link_to": "E.MNT.02 Preventive Maintenance Summary",
    "link_type": "Report",
    "onboard": 0,
    "type": "Link"
@@ -148,6 +184,14 @@
    "hidden": 0,
    "label": "Maintenance Job Types",
    "link_to": "Maintenance Job Type",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "label": "Controlled Document Register",
+   "link_to": "Controlled Document Register",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"

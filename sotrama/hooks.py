@@ -235,6 +235,7 @@ has_permission = {
     "Vehicle Meter Reading": "sotrama.permissions.vehicle_meter_reading_has_permission",
     "Company Classification": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Risk Opportunity": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Controlled Document Register": "sotrama.permissions.enforce_fleet_company_user_permissions",
 }
 
 # Frappe 16 form docinfo and the attachment gallery use get_all(), bypassing

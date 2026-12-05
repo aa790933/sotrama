@@ -12,7 +12,13 @@ class TestFleetReports(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_fleet_report_company_filters_use_permission_scoped_link_lookup(self):
-        for report in ("fleet_cost_analysis", "upcoming_document_expiries"):
+        for report in (
+            "fleet_cost_analysis",
+            "upcoming_document_expiries",
+            "e_mnt_01_equipment_register",
+            "e_mnt_02_preventive_maintenance_summary",
+            "e_mnt_04_equipment_history",
+        ):
             with self.subTest(report=report):
                 source = (
                     _sotrama_package_path() / "tp" / "report" / report / f"{report}.js"
@@ -24,6 +30,19 @@ class TestFleetReports(IntegrationTestCase):
                 )
                 self.assertIn("on_change(report)", source)
                 self.assertIn('report.set_filter_value("vehicle", "")', source)
+
+    def test_equipment_register_uses_company_scoped_permission_aware_fleet_list(self):
+        from sotrama.tp.report.e_mnt_01_equipment_register.e_mnt_01_equipment_register import execute
+
+        with patch.object(frappe, "get_list", return_value=[]) as get_list:
+            columns, rows = execute(frappe._dict(company="COMPANY-A"))
+        self.assertEqual(rows, [])
+        self.assertEqual(
+            {column["fieldname"] for column in columns},
+            {"name", "license_plate", "vehicle_make", "model", "chassis_no", "current_location", "company"},
+        )
+        self.assertEqual(get_list.call_args.args[0], "Fleet Vehicle")
+        self.assertIn(["company", "=", "COMPANY-A"], get_list.call_args.kwargs["filters"])
 
     def test_fleet_report_company_lookup_uses_only_permission_visible_vehicles(self):
         from sotrama.tp.settings import search_fleet_report_companies
