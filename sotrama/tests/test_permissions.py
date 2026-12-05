@@ -1979,7 +1979,7 @@ class TestFleetPermissionsIntegration(IntegrationTestCase):
                 patch.dict(frappe.session, {"user": "fleet@example.invalid"}),
                 patch("frappe.get_roles", return_value=["Fleet Manager"]),
                 patch(
-                    "frappe.permissions.get_user_permissions",
+                    "sotrama.permissions.get_user_permissions",
                     return_value={"Company": company_permissions},
                 ),
             ):
