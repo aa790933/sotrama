@@ -1067,6 +1067,29 @@ class TestFleetSystemManagedFields(IntegrationTestCase):
             vehicle._validate_company_links()
         validate_driver.assert_called_once_with("DRV-TEST-001", "SOTRAMA-TEST-COMPANY")
 
+    def test_vehicle_rejects_a_disabled_department(self):
+        """ERPNext retires Departments with `disabled`; Vehicles must not add retired ones."""
+        vehicle = frappe.new_doc("Fleet Vehicle")
+        vehicle.company = "SOTRAMA-TEST-COMPANY"
+        vehicle.department = "RETIRED-DEPARTMENT"
+
+        def validate_with(disabled):
+            with (
+                patch(
+                    "frappe.db.get_value",
+                    return_value=frappe._dict(
+                        company=vehicle.company, disabled=disabled
+                    ),
+                ),
+                patch("frappe.has_permission", return_value=True),
+                patch("sotrama.tp.settings.validate_company_access"),
+            ):
+                vehicle._validate_company_links()
+
+        validate_with(0)
+        with self.assertRaises(frappe.ValidationError):
+            validate_with(1)
+
     def test_operational_task_revalidates_driver_on_submit(self):
         from sotrama.tp.doctype.operational_task.operational_task import OperationalTask
 

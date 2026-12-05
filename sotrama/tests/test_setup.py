@@ -2053,6 +2053,50 @@ class TestSotramaSetup(IntegrationTestCase):
         ):
             self.assertIsNotNone(company_defaults.get_field(fieldname))
 
+    def test_default_department_must_be_an_enabled_department(self):
+        settings = frappe.new_doc("TP Settings")
+        settings.default_company = "SOTRAMA-TEST-COMPANY"
+        settings.default_department = "RETIRED-DEPARTMENT"
+
+        def validate_with(disabled):
+            with (
+                patch.object(settings, "_validate_company_defaults_permissions"),
+                patch.object(settings, "_validate_company_defaults"),
+                patch(
+                    "sotrama.tp.doctype.tp_settings.tp_settings.frappe.db.get_value",
+                    return_value=frappe._dict(
+                        company=settings.default_company, disabled=disabled
+                    ),
+                ),
+            ):
+                settings.validate()
+
+        validate_with(0)
+        with self.assertRaises(frappe.ValidationError):
+            validate_with(1)
+
+    def test_company_defaults_rows_must_use_an_enabled_department(self):
+        from sotrama.tp.doctype.tp_settings.tp_settings import TPSettings
+
+        def validate_row(disabled):
+            row = frappe._dict(
+                company="SOTRAMA-TEST-COMPANY",
+                active=1,
+                default_department="RETIRED-DEPARTMENT",
+                idx=1,
+            )
+            with patch(
+                "sotrama.tp.doctype.tp_settings.tp_settings.frappe.db.get_value",
+                return_value=frappe._dict(company=row.company, disabled=disabled),
+            ):
+                TPSettings._validate_company_defaults(
+                    frappe._dict(company_defaults=[row])
+                )
+
+        validate_row(0)
+        with self.assertRaises(frappe.ValidationError):
+            validate_row(1)
+
     def test_fleet_doctypes_have_distinct_icons(self):
         doctypes = frappe.get_all(
             "DocType",
