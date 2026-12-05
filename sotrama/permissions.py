@@ -2089,7 +2089,7 @@ def get_single_value_with_tp_settings_field_permissions(doctype, field):
     return get_single_value(doctype, field)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "QUERY"])
 def validate_link_and_fetch_without_tp_settings_singleton(
     doctype, docname, fields_to_fetch=None, query=None, filters=None, **search_args
 ):

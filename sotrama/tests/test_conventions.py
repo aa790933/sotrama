@@ -913,6 +913,103 @@ class TestSchedulerContracts(unittest.TestCase):
         self.assertIn('"Driver {0} safety training expires on {1}."', self.source)
 
 
+# frappe/__init__.py: an explicit methods list wins, and GET implies QUERY.
+DEFAULT_WHITELIST_METHODS = ("GET", "POST", "PUT", "DELETE", "QUERY")
+
+
+def _endpoint_name(path: Path) -> str:
+    return ".".join(path.relative_to(APP_ROOT).with_suffix("").parts)
+
+
+def _whitelisted_endpoints() -> dict[str, tuple[str, ...]]:
+    """Resolve every whitelisted endpoint the way frappe.whitelist() does.
+
+    frappe.handler.is_valid_http_method() enforces the verbs registered for the
+    function that is actually called, so an override must repeat the restriction
+    upstream declares instead of falling back to every verb.
+    """
+    endpoints = {}
+    for path in sorted(PACKAGE.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.FunctionDef):
+                continue
+            for decorator in node.decorator_list:
+                if not (
+                    isinstance(decorator, ast.Call)
+                    and getattr(decorator.func, "attr", "") == "whitelist"
+                ):
+                    continue
+                declared = None
+                for keyword in decorator.keywords:
+                    if keyword.arg == "methods":
+                        declared = tuple(ast.literal_eval(keyword.value))
+                resolved = declared or DEFAULT_WHITELIST_METHODS
+                if "GET" in resolved and "QUERY" not in resolved:
+                    resolved = (*resolved, "QUERY")
+                endpoints[f"{_endpoint_name(path)}.{node.name}"] = resolved
+    return endpoints
+
+
+class TestWhitelistedEndpointContracts(unittest.TestCase):
+    """Which HTTP verbs each whitelisted endpoint exposes to the browser."""
+
+    EXPECTED_METHODS = {
+        "sotrama.permissions.getdoc_with_driver_attachment_filter": DEFAULT_WHITELIST_METHODS,
+        "sotrama.permissions.get_docinfo_with_driver_attachment_filter": DEFAULT_WHITELIST_METHODS,
+        "sotrama.permissions.get_filtered_attachments_with_driver_attachment_filter": DEFAULT_WHITELIST_METHODS,
+        "sotrama.permissions.get_value_with_tp_settings_field_permissions": DEFAULT_WHITELIST_METHODS,
+        "sotrama.permissions.get_list_with_tp_settings_permissions": DEFAULT_WHITELIST_METHODS,
+        "sotrama.permissions.get_single_value_with_tp_settings_field_permissions": DEFAULT_WHITELIST_METHODS,
+        "sotrama.permissions.validate_link_and_fetch_without_tp_settings_singleton": ("GET", "QUERY"),
+        "sotrama.sotrama.doctype.sotrama_settings.sotrama_settings.create_missing_public_works_designations": (
+            "POST",
+        ),
+        "sotrama.tp.doctype.breakdown_incident.breakdown_incident.update_breakdown_status": ("POST",),
+        "sotrama.tp.doctype.fleet_driver.fleet_driver.update_driver_status": ("POST",),
+        "sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan.update_fleet_maintenance_plan_status": (
+            "POST",
+        ),
+        "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.search_workshop_employees": DEFAULT_WHITELIST_METHODS,
+        "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.get_workshop_employee_name": DEFAULT_WHITELIST_METHODS,
+        "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.approve_return_to_service": (
+            "POST",
+        ),
+        "sotrama.tp.doctype.operational_task.operational_task.get_logistics_plan_allocations": DEFAULT_WHITELIST_METHODS,
+        "sotrama.tp.settings.get_tp_company_defaults": DEFAULT_WHITELIST_METHODS,
+        "sotrama.tp.settings.get_tp_default_company": DEFAULT_WHITELIST_METHODS,
+        "sotrama.tp.settings.search_fleet_report_companies": DEFAULT_WHITELIST_METHODS,
+        "sotrama.tp.settings.search_vehicle_companies": DEFAULT_WHITELIST_METHODS,
+        "sotrama.tp.settings.search_driver_companies": DEFAULT_WHITELIST_METHODS,
+        "sotrama.tp.settings.search_company_classification_companies": DEFAULT_WHITELIST_METHODS,
+    }
+
+    def test_every_whitelisted_endpoint_has_a_reviewed_http_contract(self):
+        endpoints = _whitelisted_endpoints()
+        self.assertEqual(
+            set(endpoints),
+            set(self.EXPECTED_METHODS),
+            "A whitelisted endpoint was added or removed; classify the HTTP methods it exposes",
+        )
+
+    def test_endpoints_keep_their_reviewed_http_methods(self):
+        endpoints = _whitelisted_endpoints()
+        for endpoint, methods in self.EXPECTED_METHODS.items():
+            with self.subTest(endpoint=endpoint):
+                self.assertEqual(endpoints[endpoint], methods)
+
+    def test_overrides_repeat_the_upstream_http_restriction(self):
+        # frappe.client.validate_link_and_fetch is @frappe.whitelist(methods=["GET", "QUERY"])
+        # upstream; frappe.handler checks the verbs of the override it calls, so
+        # a bare @frappe.whitelist() would let DELETE through.
+        self.assertEqual(
+            _whitelisted_endpoints()[
+                "sotrama.permissions.validate_link_and_fetch_without_tp_settings_singleton"
+            ],
+            ("GET", "QUERY"),
+        )
+
+
 class TestServerMessages(unittest.TestCase):
     def test_msgprint_takes_its_message_positionally(self):
         for path in PACKAGE.rglob("*.py"):
