@@ -1971,51 +1971,38 @@ class TestFleetPermissionsIntegration(IntegrationTestCase):
             result = validate_company_access("ANY-COMPANY", "Vehicle")
             self.assertEqual(result, "ANY-COMPANY")
 
-    def test_risk_opportunity_list_scope_matches_its_document_access_rule(self):
-        """The list condition must derive the same Company scope as its has_permission hook."""
-        from sotrama.permissions import risk_opportunity_query_conditions
-
-        def scope_condition(company_permissions):
-            with (
-                patch.dict(frappe.session, {"user": "fleet@example.invalid"}),
-                patch("frappe.get_roles", return_value=["Fleet Manager"]),
-                patch(
-                    "sotrama.permissions.get_user_permissions",
-                    return_value={"Company": company_permissions},
-                ),
-            ):
-                return risk_opportunity_query_conditions("fleet@example.invalid")
-
-        self.assertIsNone(
-            scope_condition([]),
-            "No Company User Permission leaves the DocType unrestricted, as validate_company_access() does.",
-        )
-        self.assertIsNone(
-            scope_condition(
-                [frappe._dict(doc="VEHICLE-COMPANY", applicable_for="Fleet Vehicle")]
-            ),
-            "A permission scoped to another DocType must not narrow Risk Opportunity lists.",
-        )
-
-        scoped = scope_condition(
-            [
-                frappe._dict(doc="RISK-COMPANY", applicable_for="Risk Opportunity"),
-                frappe._dict(doc="VEHICLE-COMPANY", applicable_for="Fleet Vehicle"),
-            ]
-        )
-        self.assertIn("RISK-COMPANY", scoped)
-        self.assertNotIn("VEHICLE-COMPANY", scoped)
-
     def test_risk_opportunity_list_scope_equals_its_document_permission(self):
-        """A Risk Opportunity appears in a list exactly when its owner may read it."""
-        risk = frappe.get_doc(
+        """A Risk Opportunity appears in a list exactly when the user may read it."""
+        company = _get_test_company()
+        template = frappe.db.get_value(
+            "Company", company, ["default_currency", "country"], as_dict=True
+        )
+        other_company = frappe.get_doc(
             {
-                "doctype": "Risk Opportunity",
-                "company": _get_test_company(),
-                "risk_description": "Company scope regression check",
-                "evaluation": "Moderate",
+                "doctype": "Company",
+                "company_name": f"Scope Test {uuid.uuid4().hex[:6]}",
+                "abbr": f"SC{uuid.uuid4().hex[:5].upper()}",
+                "default_currency": template.default_currency,
+                "country": template.country,
             }
-        ).insert(ignore_permissions=True)
+        )
+        frappe.local.flags.ignore_chart_of_accounts = True
+        try:
+            other_company.insert(ignore_permissions=True)
+        finally:
+            frappe.local.flags.ignore_chart_of_accounts = False
+
+        risks = {
+            name: frappe.get_doc(
+                {
+                    "doctype": "Risk Opportunity",
+                    "company": name,
+                    "risk_description": "Company scope regression check",
+                    "evaluation": "Moderate",
+                }
+            ).insert(ignore_permissions=True)
+            for name in (company, other_company.name)
+        }
 
         user = f"risk-scope-{uuid.uuid4().hex[:8]}@example.invalid"
         frappe.get_doc(
@@ -2028,41 +2015,47 @@ class TestFleetPermissionsIntegration(IntegrationTestCase):
         ).insert(ignore_permissions=True).add_roles("Fleet Manager")
         self.addCleanup(frappe.set_user, "Administrator")
 
-        def scope(applicable_for):
+        def scope(applicable_for, permitted_company):
             frappe.get_doc(
                 {
                     "doctype": "User Permission",
                     "user": user,
                     "allow": "Company",
-                    "for_value": "OTHER-COMPANY",
+                    "for_value": permitted_company,
                     "applicable_for": applicable_for,
                 }
             ).insert(ignore_permissions=True)
             frappe.set_user(user)
             try:
-                listed = risk.name in {
+                visible = {
                     row.name
                     for row in frappe.get_list(
                         "Risk Opportunity", fields=["name"], limit_page_length=0
                     )
                 }
-                try:
-                    readable = bool(
-                        frappe.has_permission(
-                            "Risk Opportunity", "read", doc=risk.name
+                readable = {}
+                for name, risk in risks.items():
+                    try:
+                        readable[name] = bool(
+                            frappe.has_permission(
+                                "Risk Opportunity", "read", doc=risk.name
+                            )
                         )
-                    )
-                except frappe.PermissionError:
-                    readable = False
+                    except frappe.PermissionError:
+                        readable[name] = False
             finally:
                 frappe.set_user("Administrator")
-            return listed, readable
+            return {name: risk.name in visible for name, risk in risks.items()}, readable
 
         # A Company permission scoped to another DocType leaves Risk Opportunities open.
-        self.assertEqual(scope("Fleet Vehicle"), (True, True))
+        listed, readable = scope("Fleet Vehicle", company)
+        self.assertEqual(listed, {company: True, other_company.name: True})
+        self.assertEqual(listed, readable)
 
-        # A Company permission scoped to Risk Opportunity closes both views.
-        self.assertEqual(scope("Risk Opportunity"), (False, False))
+        # A Company permission scoped to Risk Opportunity limits both views.
+        listed, readable = scope("Risk Opportunity", company)
+        self.assertEqual(listed, {company: True, other_company.name: False})
+        self.assertEqual(listed, readable)
 
     def test_company_link_is_required_on_all_company_scoped_fleet_records(self):
         for doctype in (
