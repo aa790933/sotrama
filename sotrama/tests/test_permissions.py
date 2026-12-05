@@ -1970,6 +1970,41 @@ class TestFleetPermissionsIntegration(IntegrationTestCase):
             result = validate_company_access("ANY-COMPANY", "Vehicle")
             self.assertEqual(result, "ANY-COMPANY")
 
+    def test_risk_opportunity_list_scope_matches_its_document_access_rule(self):
+        """The list condition must derive the same Company scope as its has_permission hook."""
+        from sotrama.permissions import risk_opportunity_query_conditions
+
+        def scope_condition(company_permissions):
+            with (
+                patch.dict(frappe.session, {"user": "fleet@example.invalid"}),
+                patch("frappe.get_roles", return_value=["Fleet Manager"]),
+                patch(
+                    "frappe.permissions.get_user_permissions",
+                    return_value={"Company": company_permissions},
+                ),
+            ):
+                return risk_opportunity_query_conditions("fleet@example.invalid")
+
+        self.assertIsNone(
+            scope_condition([]),
+            "No Company User Permission leaves the DocType unrestricted, as validate_company_access() does.",
+        )
+        self.assertIsNone(
+            scope_condition(
+                [frappe._dict(doc="VEHICLE-COMPANY", applicable_for="Fleet Vehicle")]
+            ),
+            "A permission scoped to another DocType must not narrow Risk Opportunity lists.",
+        )
+
+        scoped = scope_condition(
+            [
+                frappe._dict(doc="RISK-COMPANY", applicable_for="Risk Opportunity"),
+                frappe._dict(doc="VEHICLE-COMPANY", applicable_for="Fleet Vehicle"),
+            ]
+        )
+        self.assertIn("RISK-COMPANY", scoped)
+        self.assertNotIn("VEHICLE-COMPANY", scoped)
+
     def test_company_link_is_required_on_all_company_scoped_fleet_records(self):
         for doctype in (
             "Fleet Vehicle",
@@ -1982,6 +2017,7 @@ class TestFleetPermissionsIntegration(IntegrationTestCase):
             "Fleet Logistics Plan",
             "Vehicle Meter Reading",
             "Company Classification",
+            "Risk Opportunity",
         ):
             with self.subTest(doctype=doctype):
                 self.assertTrue(
