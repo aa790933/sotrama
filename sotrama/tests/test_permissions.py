@@ -1,10 +1,11 @@
 import json
+import uuid
 from unittest.mock import Mock, patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from sotrama.tests.helpers import _sotrama_package_path
+from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
 
 # Frappe integration tests for Sotrama permissions behavior.
 
@@ -2004,6 +2005,64 @@ class TestFleetPermissionsIntegration(IntegrationTestCase):
         )
         self.assertIn("RISK-COMPANY", scoped)
         self.assertNotIn("VEHICLE-COMPANY", scoped)
+
+    def test_risk_opportunity_list_scope_equals_its_document_permission(self):
+        """A Risk Opportunity appears in a list exactly when its owner may read it."""
+        risk = frappe.get_doc(
+            {
+                "doctype": "Risk Opportunity",
+                "company": _get_test_company(),
+                "risk_description": "Company scope regression check",
+                "evaluation": "Moderate",
+            }
+        ).insert(ignore_permissions=True)
+
+        user = f"risk-scope-{uuid.uuid4().hex[:8]}@example.invalid"
+        frappe.get_doc(
+            {
+                "doctype": "User",
+                "email": user,
+                "first_name": "Risk Scope",
+                "send_welcome_email": 0,
+            }
+        ).insert(ignore_permissions=True).add_roles("Fleet Manager")
+        self.addCleanup(frappe.set_user, "Administrator")
+
+        def scope(applicable_for):
+            frappe.get_doc(
+                {
+                    "doctype": "User Permission",
+                    "user": user,
+                    "allow": "Company",
+                    "for_value": "OTHER-COMPANY",
+                    "applicable_for": applicable_for,
+                }
+            ).insert(ignore_permissions=True)
+            frappe.set_user(user)
+            try:
+                listed = risk.name in {
+                    row.name
+                    for row in frappe.get_list(
+                        "Risk Opportunity", fields=["name"], limit_page_length=0
+                    )
+                }
+                try:
+                    readable = bool(
+                        frappe.has_permission(
+                            "Risk Opportunity", "read", doc=risk.name
+                        )
+                    )
+                except frappe.PermissionError:
+                    readable = False
+            finally:
+                frappe.set_user("Administrator")
+            return listed, readable
+
+        # A Company permission scoped to another DocType leaves Risk Opportunities open.
+        self.assertEqual(scope("Fleet Vehicle"), (True, True))
+
+        # A Company permission scoped to Risk Opportunity closes both views.
+        self.assertEqual(scope("Risk Opportunity"), (False, False))
 
     def test_company_link_is_required_on_all_company_scoped_fleet_records(self):
         for doctype in (
