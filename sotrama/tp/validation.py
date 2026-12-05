@@ -340,6 +340,23 @@ def get_open_vehicle_safety_holds(
     }
 
 
+def prevent_submitted_company_change(previous, company: str | None, message: str):
+    """Keep the owning Company fixed once an operational master is submitted.
+
+    Sotrama has no controlled inter-company transfer workflow, so rewriting the
+    Company of a submitted record would silently move its history to another
+    legal entity. ``message`` carries the caller's DocType-specific guidance
+    towards the supported alternative.
+    """
+    if (
+        previous
+        and previous.docstatus == 1
+        and previous.company
+        and previous.company != company
+    ):
+        frappe.throw(message)
+
+
 def prevent_submitted_fleet_record_deletion(doc, method=None):
     """Preserve submitted/cancelled Fleet records as an operational audit trail."""
     if doc.docstatus != 0:

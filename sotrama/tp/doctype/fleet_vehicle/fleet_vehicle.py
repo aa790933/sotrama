@@ -390,18 +390,15 @@ class FleetVehicle(Document):
             frappe.throw(_("Asset must belong to the Vehicle Company."))
 
     def _validate_company_ownership(self):
-        previous = self.get_doc_before_save()
-        if (
-            previous
-            and previous.docstatus == 1
-            and previous.company
-            and previous.company != self.company
-        ):
-            frappe.throw(
-                _(
-                    "Vehicle Company cannot be changed after submission. Use a controlled inter-company transfer process to preserve Fleet history."
-                )
-            )
+        from sotrama.tp.validation import prevent_submitted_company_change
+
+        prevent_submitted_company_change(
+            self.get_doc_before_save(),
+            self.company,
+            _(
+                "Vehicle Company cannot be changed after submission. Use a controlled inter-company transfer process to preserve Fleet history."
+            ),
+        )
 
     def _validate_safety_hold(self):
         if not self.name or self.vehicle_status not in {"Active", "In Service"}:

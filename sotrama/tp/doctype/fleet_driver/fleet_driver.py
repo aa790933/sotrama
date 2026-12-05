@@ -45,18 +45,15 @@ class FleetDriver(Document):
             )
 
     def _validate_company_ownership(self):
-        previous = self.get_doc_before_save()
-        if (
-            previous
-            and previous.docstatus == 1
-            and previous.company
-            and previous.company != self.company
-        ):
-            frappe.throw(
-                _(
-                    "Driver Company cannot be changed after submission. Create a new Driver record for a new employing company to preserve HR and Fleet history."
-                )
-            )
+        from sotrama.tp.validation import prevent_submitted_company_change
+
+        prevent_submitted_company_change(
+            self.get_doc_before_save(),
+            self.company,
+            _(
+                "Driver Company cannot be changed after submission. Create a new Driver record for a new employing company to preserve HR and Fleet history."
+            ),
+        )
 
     def _validate_status_transition(self):
         previous = self.get_doc_before_save()

@@ -1466,33 +1466,41 @@ class TestFleetPermissionsIntegration(IntegrationTestCase):
         )
 
     def test_submitted_vehicle_and_driver_company_ownership_is_immutable(self):
+        """Both Fleet masters keep their own submitted-Company message.
+
+        The rule is shared, but the guidance it shows is DocType-specific, so
+        the invariant is checked through each controller's own entry point.
+        """
         from sotrama.tp.doctype.fleet_driver.fleet_driver import FleetDriver as Driver
         from sotrama.tp.doctype.fleet_vehicle.fleet_vehicle import FleetVehicle as Vehicle
 
+        controllers = (
+            (Vehicle, "Fleet Vehicle", "Vehicle Company cannot be changed"),
+            (Driver, "Fleet Driver", "Driver Company cannot be changed"),
+        )
+        for controller, doctype, message in controllers:
+            for previous, should_reject in (
+                (frappe._dict(docstatus=1, company="COMPANY-A"), True),
+                (frappe._dict(docstatus=1, company="COMPANY-B"), False),
+                (frappe._dict(docstatus=0, company="COMPANY-A"), False),
+                (None, False),
+            ):
+                doc = frappe.new_doc(doctype)
+                doc.company = "COMPANY-B"
+                with patch.object(
+                    doc, "get_doc_before_save", return_value=previous
+                ), self.subTest(
+                    doctype=doctype, previous=previous, rejected=should_reject
+                ):
+                    if should_reject:
+                        with self.assertRaises(frappe.ValidationError) as raised:
+                            controller._validate_company_ownership(doc)
+                        self.assertIn(message, str(raised.exception))
+                    else:
+                        controller._validate_company_ownership(doc)
+
         vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = "COMPANY-B"
-        with (
-            patch.object(
-                vehicle,
-                "get_doc_before_save",
-                return_value=frappe._dict(docstatus=1, company="COMPANY-A"),
-            ),
-            self.assertRaises(frappe.ValidationError),
-        ):
-            Vehicle._validate_company_ownership(vehicle)
-
-        driver = frappe.new_doc("Fleet Driver")
-        driver.company = "COMPANY-B"
-        with (
-            patch.object(
-                driver,
-                "get_doc_before_save",
-                return_value=frappe._dict(docstatus=1, company="COMPANY-A"),
-            ),
-            self.assertRaises(frappe.ValidationError),
-        ):
-            Driver._validate_company_ownership(driver)
-
         with patch(
             "sotrama.tp.validation.get_open_vehicle_safety_holds",
             return_value={"breakdown": None, "critical_inspection": None},

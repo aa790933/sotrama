@@ -1083,6 +1083,7 @@ SOURCE_FRAGMENTS: dict[str, tuple[str, ...]] = {
         "@frappe.whitelist(methods=[\"POST\"])\ndef update_driver_status",
         "DRIVER_STATUS_TRANSITIONS",
         "_validate_company_ownership",
+        "prevent_submitted_company_change(",
     ),
     "sotrama/public/js/inspection.js": (
         "frm.perm?.[0]?.create",
@@ -1112,6 +1113,7 @@ SOURCE_FRAGMENTS: dict[str, tuple[str, ...]] = {
         "_update_vehicle_document_statuses()",
         "_validate_safety_hold",
         "_validate_company_ownership",
+        "prevent_submitted_company_change(",
         "get_open_vehicle_safety_holds",
         "getattr(self, \"_action\", None) == \"submit\"",
     ),
@@ -1198,6 +1200,7 @@ SOURCE_FRAGMENTS: dict[str, tuple[str, ...]] = {
     ),
     "sotrama/tp/validation.py": (
         "def get_open_vehicle_safety_holds",
+        "def prevent_submitted_company_change",
         "current driving licence number, category and expiry",
         "def prevent_submitted_fleet_record_deletion",
         "validate_linked_document_read_permission",
@@ -1374,6 +1377,25 @@ class TestSourceContracts(unittest.TestCase):
                     "validate_linked_document_read_permission",
                     _source(relative),
                     "Linked records must be readable by the acting user",
+                )
+
+    def test_submitted_company_immutability_is_one_shared_rule(self):
+        """Both Fleet masters delegate the post-submission rule to one helper.
+
+        The two DocTypes differ only in the guidance they show, so the
+        condition itself must not be copy-pasted back into a controller.
+        """
+        for relative in (
+            "sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.py",
+            "sotrama/tp/doctype/fleet_driver/fleet_driver.py",
+        ):
+            source = _source(relative)
+            with self.subTest(path=relative):
+                self.assertIn("prevent_submitted_company_change(", source)
+                self.assertNotIn(
+                    "previous.docstatus == 1",
+                    source,
+                    "The submitted-Company rule belongs in tp/validation.py",
                 )
 
     def test_controllers_scope_the_company_they_accept(self):
