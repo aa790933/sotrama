@@ -310,15 +310,20 @@ class FleetVehicle(Document):
             from sotrama.tp.validation import validate_linked_document_read_permission
 
             validate_linked_document_read_permission("Department", self.department)
-            department_company = frappe.db.get_value(
-                "Department", self.department, "company"
+            department = frappe.db.get_value(
+                "Department",
+                self.department,
+                ["company", "disabled"],
+                as_dict=True,
             )
-            if department_company:
+            if department and department.company:
                 from sotrama.tp.settings import validate_company_access
 
-                validate_company_access(department_company, "Department")
-            if department_company and department_company != self.company:
+                validate_company_access(department.company, "Department")
+            if department and department.company and department.company != self.company:
                 frappe.throw(_("Department must belong to the Vehicle Company."))
+            if department and department.disabled:
+                frappe.throw(_("Department must be an enabled Department."))
 
         if self.primary_driver:
             previous = self.get_doc_before_save()
