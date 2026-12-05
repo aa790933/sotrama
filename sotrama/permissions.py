@@ -1712,18 +1712,24 @@ def driver_compliance_record_query_conditions(user=None):
 
 
 def risk_opportunity_query_conditions(user=None):
-    """Restrict Risk Opportunity list queries to user's Company scope."""
+    """Restrict Risk Opportunity lists to the Company scope of its has_permission hook.
+
+    validate_company_access() only restricts a DocType when an applicable Company
+    User Permission matches it, so the list condition resolves the same set through
+    get_allowed_docs_for_doctype() instead of taking every Company permission.
+    """
     user = user or frappe.session.user
     if user == "Administrator" or "System Manager" in frappe.get_roles(user):
         return None
 
-    user_perms = get_user_permissions(user)
-    companies = user_perms.get("Company", [])
-    if not companies:
-        return "1=0"
-    company_list = ", ".join(
-        frappe.db.escape(c.get("doc") or c) for c in companies
+    from frappe.permissions import get_allowed_docs_for_doctype
+
+    companies = get_allowed_docs_for_doctype(
+        get_user_permissions(user).get("Company", []), "Risk Opportunity"
     )
+    if not companies:
+        return None
+    company_list = ", ".join(frappe.db.escape(company) for company in companies)
     return f"`tabRisk Opportunity`.`company` IN ({company_list})"
 
 
