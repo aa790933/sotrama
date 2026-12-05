@@ -244,7 +244,6 @@ permission_query_conditions = {
     "TP Company Defaults": "sotrama.permissions.tp_company_defaults_query_conditions",
     "TP Settings": "sotrama.permissions.tp_settings_query_conditions",
     "Driver Compliance Record": "sotrama.permissions.driver_compliance_record_query_conditions",
-    "Risk Opportunity": "sotrama.permissions.risk_opportunity_query_conditions",
     "Breakdown Photo": "sotrama.permissions.sotrama_child_table_query_conditions",
     "Inspection Item": "sotrama.permissions.sotrama_child_table_query_conditions",
     "Job Card Labour": "sotrama.permissions.sotrama_child_table_query_conditions",
