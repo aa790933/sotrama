@@ -1111,6 +1111,7 @@ SOURCE_FRAGMENTS: dict[str, tuple[str, ...]] = {
     ),
     "sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.py": (
         "_update_vehicle_document_statuses()",
+        "self._validate_company_links()",
         "_validate_safety_hold",
         "_validate_company_ownership",
         "prevent_submitted_company_change(",
