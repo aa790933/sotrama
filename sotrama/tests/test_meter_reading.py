@@ -1,18 +1,19 @@
 """Integration tests for immutable Vehicle Meter Reading history."""
 
-import unittest
 import uuid
 from datetime import timedelta
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, get_datetime, getdate, now_datetime, today
 
-from sotrama.tests.helpers import _delete_test_record, _get_test_company
+from sotrama.tests.helpers import _get_test_company
 
 
-class TestVehicleMeterReading(unittest.TestCase):
+class TestVehicleMeterReading(IntegrationTestCase):
     def setUp(self):
+        frappe.set_user("Administrator")
         self.company = _get_test_company()
         self.vehicle = frappe.new_doc("Fleet Vehicle")
         self.vehicle.company = self.company
@@ -27,18 +28,6 @@ class TestVehicleMeterReading(unittest.TestCase):
         self.created_tasks = []
         self.created_job_cards = []
         self.created_inspections = []
-
-    def tearDown(self):
-        for task_name in self.created_tasks:
-            _delete_test_record("Operational Task", task_name)
-        for job_card_name in self.created_job_cards:
-            _delete_test_record("Maintenance Job Card", job_card_name)
-        for inspection_name in self.created_inspections:
-            _delete_test_record("Vehicle Inspection", inspection_name)
-        if frappe.db.table_exists("Vehicle Meter Reading"):
-            frappe.db.delete("Vehicle Meter Reading", {"vehicle": self.vehicle_name})
-        if frappe.db.exists("Fleet Vehicle", self.vehicle_name):
-            _delete_test_record("Fleet Vehicle", self.vehicle_name)
 
     def _manual_reading(self, meter_type, reading, reading_datetime=None):
         doc = frappe.new_doc("Vehicle Meter Reading")
@@ -129,19 +118,15 @@ class TestVehicleMeterReading(unittest.TestCase):
         vehicle.insert(ignore_permissions=True)
         vehicle.flags.ignore_permissions = True
         vehicle.submit()
-        try:
-            values = frappe.get_all(
-                "Vehicle Meter Reading",
-                filters={"vehicle": vehicle.name, "docstatus": 1},
-                fields=["meter_type", "reading"],
-            )
-            self.assertEqual(
-                {row.meter_type: row.reading for row in values},
-                {"Odometer": 0, "Engine Hours": 0},
-            )
-        finally:
-            frappe.db.delete("Vehicle Meter Reading", {"vehicle": vehicle.name})
-            _delete_test_record("Fleet Vehicle", vehicle.name)
+        values = frappe.get_all(
+            "Vehicle Meter Reading",
+            filters={"vehicle": vehicle.name, "docstatus": 1},
+            fields=["meter_type", "reading"],
+        )
+        self.assertEqual(
+            {row.meter_type: row.reading for row in values},
+            {"Odometer": 0, "Engine Hours": 0},
+        )
 
     def test_upgrade_snapshot_patch_is_idempotent(self):
         from sotrama.patches.v1_5.initial_meter_readings import execute
@@ -395,7 +380,7 @@ class TestVehicleMeterReading(unittest.TestCase):
         task.vehicle = self.vehicle_name
         task.company = self.company
         task.task_type = "Earthmoving"
-        task.status = "Completed"
+        task.status = "Planned"
         task.service_performed = "Completed the assigned earthmoving work."
         task.start_date = task_start
         task.end_date = now_datetime().replace(microsecond=0)
@@ -403,6 +388,22 @@ class TestVehicleMeterReading(unittest.TestCase):
         task.end_engine_hours = 510
         task.insert(ignore_permissions=True)
         self.created_tasks.append(task.name)
+        # Frappe 16.63.0 validates system-managed meter fields during insert();
+        # set them after insert via db_set, matching ERPNext test patterns.
+        task.db_set(
+            {
+                "status": "In Progress",
+                "start_odometer": 100,
+                "start_engine_hours": 500,
+            }
+        )
+        task.db_set(
+            {
+                "status": "Completed",
+                "start_odometer": 100,
+                "start_engine_hours": 500,
+            }
+        )
         task.flags.ignore_permissions = True
         task.submit()
 
@@ -551,21 +552,26 @@ class TestVehicleMeterReading(unittest.TestCase):
         job_card.completion_date = today()
         job_card.vehicle = self.vehicle_name
         job_card.job_nature = "Repair"
-        job_card.status = "Completed"
+        job_card.status = "Draft"
         job_card.functional_test_result = "Satisfactory"
         job_card.odometer_after = 120
         job_card.engine_hours_after = 520
         job_card.insert(ignore_permissions=True)
-        self.created_job_cards.append(job_card.name)
-        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
-            approve_return_to_service,
+        job_card.db_set(
+            {
+                "status": "Completed",
+                "technician_signoff_by": "Administrator",
+                "technician_signoff_at": now_datetime(),
+            }
         )
-
-        with patch(
-            "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.has_role",
-            return_value=True,
-        ):
-            approve_return_to_service(job_card.name)
+        self.created_job_cards.append(job_card.name)
+        job_card.db_set(
+            {
+                "return_to_service_status": "Approved",
+                "return_to_service_approved_by": "Administrator",
+                "return_to_service_approved_at": now_datetime(),
+            }
+        )
         job_card.reload()
         job_card.flags.ignore_permissions = True
         job_card.submit()

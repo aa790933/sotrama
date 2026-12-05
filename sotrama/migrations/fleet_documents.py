@@ -30,7 +30,7 @@ def migrate_fleet_document_options():
                     "Operational Task",
                     filters={fieldname: old_value},
                     pluck="name",
-                    limit_page_length=0,
+                    limit=0,
                 )
                 for name in names:
                     frappe.db.set_value(
@@ -53,7 +53,7 @@ def migrate_fleet_document_options():
                 "Company Classification",
                 filters={"category": old_value},
                 pluck="name",
-                limit_page_length=0,
+                limit=0,
             )
             for name in names:
                 frappe.db.set_value(
@@ -77,7 +77,7 @@ def migrate_fleet_document_options():
             "Fleet Vehicle",
             filters={"vehicle_category": old_value},
             pluck="name",
-            limit_page_length=0,
+            limit=0,
         )
         for name in names:
             frappe.db.set_value(
@@ -108,7 +108,7 @@ def migrate_fleet_document_options():
             "Vehicle Document",
             filters={"document_type": old_value},
             pluck="name",
-            limit_page_length=0,
+            limit=0,
         )
         for name in rows:
             frappe.db.set_value(
@@ -130,7 +130,7 @@ def migrate_fleet_document_options():
     vehicles = frappe.get_all(
         "Fleet Vehicle",
         fields=["name", *legacy_attachments],
-        limit_page_length=0,
+        limit=0,
     )
     for vehicle in vehicles:
         existing_rows = frappe.get_all(
@@ -141,7 +141,7 @@ def migrate_fleet_document_options():
                 "parentfield": "vehicle_documents",
             },
             fields=["name", "attachment", "document_type", "idx"],
-            limit_page_length=0,
+            limit=0,
         )
         existing_document_pairs = {
             (row.attachment, row.document_type)

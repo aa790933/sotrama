@@ -93,7 +93,7 @@ class MaintenanceJobCard(Document):
             frappe.throw(
                 _("A Fleet Manager must approve Return to Service before the Job Card is submitted.")
             )
-        self._check_parts_available()
+        self._validated_part_rows()
 
     def _validate_system_managed_fields(self):
         fields = (
@@ -442,7 +442,7 @@ class MaintenanceJobCard(Document):
             filters=schedule_filters,
             fields=["name", "company"],
             order_by="creation desc",
-            limit_page_length=2,
+            limit=2,
         )
         if len(schedules) > 1:
             frappe.throw(
@@ -599,7 +599,11 @@ class MaintenanceJobCard(Document):
         self.estimated_total_cost = estimated_parts + total_labour + total_other
         self.total_cost = actual_parts + total_labour + total_other
 
-    def _check_parts_available(self):
+    def _validated_part_rows(self):
+        """Validate every Parts Used row once, for both submit-time checks."""
+        from sotrama.tp.validation import validate_linked_document_read_permission
+
+        rows = []
         for row in self.parts_used or []:
             if not row.item:
                 frappe.throw(
@@ -607,8 +611,6 @@ class MaintenanceJobCard(Document):
                         row.idx
                     )
                 )
-            from sotrama.tp.validation import validate_linked_document_read_permission
-
             validate_linked_document_read_permission("Item", row.item)
             item = frappe.db.get_value(
                 "Item", row.item, ["is_stock_item", "disabled"], as_dict=True
@@ -632,6 +634,8 @@ class MaintenanceJobCard(Document):
 
             if row.rate is not None and row.rate < 0:
                 frappe.throw(_("Part rate cannot be negative."))
+            rows.append(row)
+        return rows
 
     def _post_stock_entries(self):
         """
@@ -686,25 +690,7 @@ class MaintenanceJobCard(Document):
         stock_entry.set_posting_time = 1
         stock_entry.posting_date = self.job_date or frappe.utils.today()
 
-        for row in self.parts_used:
-            if not row.item:
-                frappe.throw(_("Select a valid stock Item in the Parts Used table."))
-            validate_linked_document_read_permission("Item", row.item)
-            item = frappe.db.get_value(
-                "Item", row.item, ["is_stock_item", "disabled"], as_dict=True
-            )
-            if not item:
-                frappe.throw(_("Select a valid stock Item in the Parts Used table."))
-            if item.disabled:
-                frappe.throw(
-                    _("Disabled Item {0} cannot be used as a maintenance part.").format(
-                        row.item
-                    )
-                )
-            if not item.is_stock_item:
-                frappe.throw(_("Item {0} is not a stock item.").format(row.item))
-            if not row.quantity or row.quantity <= 0:
-                frappe.throw(_("Part quantity must be greater than zero."))
+        for row in self._validated_part_rows():
             stock_entry.append(
                 "items",
                 {
@@ -973,8 +959,8 @@ def search_workshop_employees(
         ],
         fields=["name", "employee_name", "designation"],
         order_by="employee_name asc",
-        start=start,
-        page_length=page_len,
+        offset=start,
+        limit=page_len,
         as_list=True,
     )
 
@@ -1015,12 +1001,12 @@ def validate_stock_entry_cancellation(doc, method=None):
         )
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def approve_return_to_service(job_card_name):
     """Record the Fleet Manager's independent release approval for a completed job."""
     doc = frappe.get_doc("Maintenance Job Card", job_card_name)
     doc.check_permission("write")
-    if not (frappe.has_role("Fleet Manager") or frappe.has_role("System Manager")):
+    if not ({"Fleet Manager", "System Manager"} & set(frappe.get_roles())):
         frappe.throw(
             _("Only a Fleet Manager or System Manager can approve Return to Service."),
             frappe.PermissionError,

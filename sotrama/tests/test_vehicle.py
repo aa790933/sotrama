@@ -1,53 +1,31 @@
 # Frappe integration tests for Sotrama vehicle behavior.
 
-import unittest
 import uuid
 from unittest.mock import call as mock_call
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
-from sotrama.tests.helpers import (
-    _delete_test_record,
-    _get_test_company,
-    _sotrama_package_path,
-)
+from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
 
 
-class TestVehicle(unittest.TestCase):
+class TestVehicle(IntegrationTestCase):
     """Test Vehicle doctype validation and lifecycle."""
 
     def setUp(self):
         """Create test dependencies."""
         self.company = _get_test_company()
-        # Create a Vehicle Make
+        # Fixtures roll back with the class, so every test needs its own names.
         self.make = frappe.new_doc("Vehicle Make")
-        self.make.make_name = "Test Make"
+        self.make.make_name = f"Test Make {uuid.uuid4().hex[:8]}"
         self.make.insert(ignore_permissions=True)
 
-        # Create a Vehicle Model
         self.model = frappe.new_doc("Vehicle Model")
         self.model.vehicle_make = self.make.name
-        self.model.model_name = "Test Model"
+        self.model.model_name = f"Test Model {uuid.uuid4().hex[:8]}"
         self.model.insert(ignore_permissions=True)
-
-    def tearDown(self):
-        """Clean up test data."""
-        if getattr(self, "created_vehicle", None) and frappe.db.exists(
-            "Fleet Vehicle", self.created_vehicle
-        ):
-            _delete_test_record("Fleet Vehicle", self.created_vehicle)
-        for doctype, document in (
-            ("Vehicle Model", getattr(self, "model", None)),
-            ("Vehicle Make", getattr(self, "make", None)),
-        ):
-            if document and frappe.db.exists(doctype, document.name):
-                _delete_test_record(doctype, document.name)
-        for doctype in ["Vehicle Model", "Vehicle Make"]:
-            for name in frappe.get_all(doctype, pluck="name"):
-                if name.startswith("Test"):
-                    _delete_test_record(doctype, name)
 
     def test_vehicle_creation_with_required_fields(self):
         """Test that a Vehicle can be created with all required fields."""
@@ -132,8 +110,6 @@ class TestVehicle(unittest.TestCase):
             ],
         )
 
-        _delete_test_record("Fleet Vehicle", vehicle.name)
-
     def test_vehicle_rejects_invalid_acquisition_and_depreciation_values(self):
         invalid_values = (
             ({"acquisition_value": -1}, "Acquisition Value cannot be negative"),
@@ -165,12 +141,8 @@ class TestVehicle(unittest.TestCase):
                 for fieldname, value in values.items():
                     setattr(vehicle, fieldname, value)
 
-                try:
-                    with self.assertRaisesRegex(frappe.ValidationError, message):
-                        vehicle.insert(ignore_permissions=True)
-                finally:
-                    if vehicle.name and frappe.db.exists("Fleet Vehicle", vehicle.name):
-                        _delete_test_record("Fleet Vehicle", vehicle.name)
+                with self.assertRaisesRegex(frappe.ValidationError, message):
+                    vehicle.insert(ignore_permissions=True)
 
     def test_legacy_invalid_asset_values_do_not_block_unrelated_vehicle_edits(self):
         vehicle = frappe.new_doc("Fleet Vehicle")
@@ -200,7 +172,6 @@ class TestVehicle(unittest.TestCase):
         self.assertEqual(vehicle.depreciation_rate, 101)
         self.assertEqual(vehicle.salvage_value, -2)
         self.assertEqual(vehicle.notes, "Unrelated legacy record update")
-        _delete_test_record("Fleet Vehicle", vehicle.name)
 
     def test_vehicle_document_statuses_are_recalculated_on_parent_save(self):
         vehicle = frappe.new_doc("Fleet Vehicle")
@@ -261,15 +232,24 @@ class TestVehicle(unittest.TestCase):
         ):
             vehicle._cancel_related_records()
 
-        get_all.assert_called_once_with(
-            "ToDo",
-            filters={
-                "reference_type": "Fleet Vehicle",
-                "reference_name": vehicle.name,
-                "status": "Open",
-            },
-            fields=["name", "description"],
-            limit_page_length=0,
+        todo_queries = [
+            query
+            for query in get_all.call_args_list
+            if query.args and query.args[0] == "ToDo"
+        ]
+        self.assertEqual(len(todo_queries), 1)
+        self.assertEqual(
+            todo_queries[0],
+            mock_call(
+                "ToDo",
+                filters={
+                    "reference_type": "Fleet Vehicle",
+                    "reference_name": vehicle.name,
+                    "status": "Open",
+                },
+                fields=["name", "description"],
+                limit=0,
+            ),
         )
         set_value.assert_any_call(
             "Fleet Vehicle", vehicle.name, "vehicle_status", "Out of Service"
@@ -302,8 +282,6 @@ class TestVehicle(unittest.TestCase):
         with self.assertRaises(frappe.ValidationError):
             duplicate.insert(ignore_permissions=True)
 
-        _delete_test_record("Fleet Vehicle", vehicle.name)
-
     def test_vehicle_rejects_a_model_from_a_different_make(self):
         other_make = frappe.new_doc("Vehicle Make")
         other_make.make_name = f"Other Make {uuid.uuid4().hex[:6]}"
@@ -317,8 +295,6 @@ class TestVehicle(unittest.TestCase):
         vehicle.model = self.model.name
         with self.assertRaises(frappe.ValidationError):
             vehicle.insert(ignore_permissions=True)
-
-        _delete_test_record("Vehicle Make", other_make.name)
 
     def test_legacy_company_classification_reference_does_not_block_vehicle_edits(self):
         classification = frappe.new_doc("Company Classification")
@@ -340,8 +316,6 @@ class TestVehicle(unittest.TestCase):
         vehicle.license_plate = f"{vehicle.license_plate}-EDITED"
         vehicle.save(ignore_permissions=True)
         self.assertEqual(vehicle.company_classification, classification.name)
-        _delete_test_record("Fleet Vehicle", vehicle.name)
-        _delete_test_record("Company Classification", classification.name)
 
     def test_vehicle_rejects_an_inactive_model(self):
         self.model.db_set("active", 0)
@@ -364,8 +338,6 @@ class TestVehicle(unittest.TestCase):
         model.model_name = f"Invalid Model {uuid.uuid4().hex[:6]}"
         with self.assertRaises(frappe.ValidationError):
             model.insert(ignore_permissions=True)
-
-        _delete_test_record("Vehicle Make", inactive_make.name)
 
     def test_fleet_lookup_masters_do_not_require_submission(self):
         for doctype in ("Vehicle Make", "Vehicle Model", "Maintenance Job Type"):
@@ -431,7 +403,6 @@ class TestVehicle(unittest.TestCase):
 
         self.assertEqual(job_type.name, job_type_name)
         self.assertEqual(job_type.job_type_name, job_type_name)
-        _delete_test_record("Maintenance Job Type", job_type.name)
 
     def test_vehicle_model_link_uses_readable_title_with_stable_internal_id(self):
         from sotrama.tp.doctype.vehicle_model.vehicle_model import (
@@ -455,8 +426,6 @@ class TestVehicle(unittest.TestCase):
         self.assertTrue(
             frappe.get_meta("Vehicle Model", cached=False).show_title_field_in_link
         )
-        _delete_test_record("Vehicle Model", model.name)
-        _delete_test_record("Vehicle Make", make.name)
 
     def test_same_model_designation_is_allowed_for_different_makes(self):
         from sotrama.tp.doctype.vehicle_model.vehicle_model import (
@@ -466,29 +435,23 @@ class TestVehicle(unittest.TestCase):
         makes = []
         models = []
         model_name = f"Shared Model {uuid.uuid4().hex[:6]}"
-        try:
-            for label in ("Make A", "Make B"):
-                make = frappe.new_doc("Vehicle Make")
-                make.make_name = f"{label} {uuid.uuid4().hex[:6]}"
-                make.insert(ignore_permissions=True)
-                makes.append(make)
+        for label in ("Make A", "Make B"):
+            make = frappe.new_doc("Vehicle Make")
+            make.make_name = f"{label} {uuid.uuid4().hex[:6]}"
+            make.insert(ignore_permissions=True)
+            makes.append(make)
 
-                model = frappe.new_doc("Vehicle Model")
-                model.vehicle_make = make.name
-                model.model_name = model_name
-                model.insert(ignore_permissions=True)
-                models.append(model)
+            model = frappe.new_doc("Vehicle Model")
+            model.vehicle_make = make.name
+            model.model_name = model_name
+            model.insert(ignore_permissions=True)
+            models.append(model)
 
-            self.assertEqual(len({model.name for model in models}), 2)
-            self.assertEqual(
-                {model.name for model in models},
-                {get_vehicle_model_name(make.name, model_name) for make in makes},
-            )
-        finally:
-            for model in models:
-                _delete_test_record("Vehicle Model", model.name)
-            for make in makes:
-                _delete_test_record("Vehicle Make", make.name)
+        self.assertEqual(len({model.name for model in models}), 2)
+        self.assertEqual(
+            {model.name for model in models},
+            {get_vehicle_model_name(make.name, model_name) for make in makes},
+        )
 
     def test_model_id_uses_linked_make_identity_when_legacy_make_id_is_random(self):
         from sotrama.tp.doctype.vehicle_model.vehicle_model import (
@@ -513,8 +476,6 @@ class TestVehicle(unittest.TestCase):
         self.assertEqual(
             model.name, get_vehicle_model_name(legacy_make.name, "Actros 2646")
         )
-        _delete_test_record("Vehicle Model", model.name)
-        _delete_test_record("Vehicle Make", legacy_make.name)
 
     def test_fleet_master_name_migration_updates_existing_links(self):
         from sotrama.migrations.fleet_master_names import (
@@ -613,12 +574,6 @@ class TestVehicle(unittest.TestCase):
         self.assertTrue(frappe.db.exists("Vehicle Model", new_model_name))
         self.assertTrue(frappe.db.exists("Maintenance Job Type", job_type_name))
 
-        _delete_test_record("Fleet Vehicle", vehicle.name)
-        _delete_test_record("Vehicle Model", new_legacy_model_name)
-        _delete_test_record("Vehicle Model", new_model_name)
-        _delete_test_record("Vehicle Make", make_name)
-        _delete_test_record("Maintenance Job Type", job_type_name)
-
     def test_fleet_master_name_migration_skips_name_collisions(self):
         from sotrama.migrations.fleet_master_names import (
             normalize_fleet_master_names as execute,
@@ -681,10 +636,6 @@ class TestVehicle(unittest.TestCase):
             f" {job_type_target} ",
             "A colliding legacy Job Type must remain untouched",
         )
-        _delete_test_record("Vehicle Make", old_name)
-        _delete_test_record("Vehicle Make", target_name)
-        _delete_test_record("Maintenance Job Type", old_job_type_name)
-        _delete_test_record("Maintenance Job Type", job_type_target)
 
     def test_fleet_master_name_migration_keeps_duplicate_make_records_distinct(
         self,
@@ -744,31 +695,24 @@ class TestVehicle(unittest.TestCase):
         )
         legacy_model.db_insert()
 
-        try:
-            execute()
+        execute()
 
-            self.assertTrue(frappe.db.exists("Vehicle Make", old_make_name))
-            self.assertFalse(frappe.db.exists("Vehicle Model", old_model_name))
-            self.assertEqual(
-                frappe.db.get_value("Vehicle Model", legacy_model_name, "vehicle_make"),
-                old_make_name,
-            )
-            self.assertEqual(
-                frappe.db.get_value("Vehicle Model", legacy_model_name, "make"),
-                old_make_name,
-            )
-            self.assertEqual(
-                frappe.db.get_value("Vehicle Model", legacy_model_name, "model_name"),
-                model_name,
-            )
-            self.assertTrue(frappe.db.exists("Vehicle Model", canonical_model_name))
-            self.assertNotEqual(canonical_model_name, legacy_model_name)
-        finally:
-            _delete_test_record("Vehicle Model", old_model_name)
-            _delete_test_record("Vehicle Model", legacy_model_name)
-            _delete_test_record("Vehicle Model", canonical_model_name)
-            _delete_test_record("Vehicle Make", old_make_name)
-            _delete_test_record("Vehicle Make", make_name)
+        self.assertTrue(frappe.db.exists("Vehicle Make", old_make_name))
+        self.assertFalse(frappe.db.exists("Vehicle Model", old_model_name))
+        self.assertEqual(
+            frappe.db.get_value("Vehicle Model", legacy_model_name, "vehicle_make"),
+            old_make_name,
+        )
+        self.assertEqual(
+            frappe.db.get_value("Vehicle Model", legacy_model_name, "make"),
+            old_make_name,
+        )
+        self.assertEqual(
+            frappe.db.get_value("Vehicle Model", legacy_model_name, "model_name"),
+            model_name,
+        )
+        self.assertTrue(frappe.db.exists("Vehicle Model", canonical_model_name))
+        self.assertNotEqual(canonical_model_name, legacy_model_name)
 
     def test_vehicle_picker_queries_only_offer_submitted_vehicles(self):
         for script_name in (
@@ -823,36 +767,27 @@ class TestVehicle(unittest.TestCase):
         self.assertEqual(second_model.model_name, self.model.model_name)
         self.assertEqual(second_model.vehicle_make, second_make.name)
 
-        _delete_test_record("Vehicle Model", second_model.name)
-        _delete_test_record("Vehicle Make", second_make.name)
-
     def test_vehicle_model_ids_do_not_collide_on_hyphenated_make_and_model_names(self):
         makes = []
         models = []
         prefix = f"Model Prefix {uuid.uuid4().hex[:6]}"
-        try:
-            for make_name, model_name in (
-                (f"{prefix}-B", "C"),
-                (prefix, "B-C"),
-            ):
-                make = frappe.new_doc("Vehicle Make")
-                make.make_name = make_name
-                make.insert(ignore_permissions=True)
-                makes.append(make)
+        for make_name, model_name in (
+            (f"{prefix}-B", "C"),
+            (prefix, "B-C"),
+        ):
+            make = frappe.new_doc("Vehicle Make")
+            make.make_name = make_name
+            make.insert(ignore_permissions=True)
+            makes.append(make)
 
-                model = frappe.new_doc("Vehicle Model")
-                model.vehicle_make = make.name
-                model.model_name = model_name
-                model.insert(ignore_permissions=True)
-                models.append(model)
+            model = frappe.new_doc("Vehicle Model")
+            model.vehicle_make = make.name
+            model.model_name = model_name
+            model.insert(ignore_permissions=True)
+            models.append(model)
 
-            self.assertEqual(len({model.name for model in models}), 2)
-            self.assertEqual([model.model_name for model in models], ["C", "B-C"])
-        finally:
-            for model in models:
-                _delete_test_record("Vehicle Model", model.name)
-            for make in makes:
-                _delete_test_record("Vehicle Make", make.name)
+        self.assertEqual(len({model.name for model in models}), 2)
+        self.assertEqual([model.model_name for model in models], ["C", "B-C"])
 
     def test_legacy_vehicle_model_make_is_resolved_before_naming(self):
         from sotrama.tp.doctype.vehicle_model.vehicle_model import (
@@ -869,7 +804,6 @@ class TestVehicle(unittest.TestCase):
             legacy_model.name,
             get_vehicle_model_name(self.make.name, legacy_model.model_name),
         )
-        _delete_test_record("Vehicle Model", legacy_model.name)
 
     def test_inactive_make_does_not_block_unrelated_vehicle_edits(self):
         alternate_model = frappe.new_doc("Vehicle Model")
@@ -892,9 +826,6 @@ class TestVehicle(unittest.TestCase):
         vehicle.model = alternate_model.name
         with self.assertRaises(frappe.ValidationError):
             vehicle.save(ignore_permissions=True)
-
-        _delete_test_record("Fleet Vehicle", vehicle.name)
-        _delete_test_record("Vehicle Model", alternate_model.name)
 
     def test_fleet_transactions_reject_draft_vehicle_links(self):
         vehicle = frappe.new_doc("Fleet Vehicle")
@@ -922,7 +853,6 @@ class TestVehicle(unittest.TestCase):
         from sotrama.tp.validation import validate_submitted_vehicle
 
         self.assertEqual(validate_submitted_vehicle(vehicle.name).docstatus, 1)
-        _delete_test_record("Fleet Vehicle", vehicle.name)
 
     def test_fleet_reference_master_migration_normalizes_legacy_rows(self):
         from sotrama.migrations.fleet_reference_masters import (
@@ -1052,14 +982,6 @@ class TestVehicle(unittest.TestCase):
             ),
             0,
         )
-
-        _delete_test_record("Vehicle Model", legacy_model.name)
-        _delete_test_record("Vehicle Model", unresolved_model.name)
-        _delete_test_record("Vehicle Model", broken_link_model.name)
-        _delete_test_record("Vehicle Make", legacy_make.name)
-        _delete_test_record("Vehicle Make", cancelled_make.name)
-        _delete_test_record("Maintenance Job Type", legacy_job_type.name)
-        _delete_test_record("Maintenance Job Type", cancelled_job_type.name)
 
     def test_vehicle_asset_link_requires_readable_submitted_same_company_asset(self):
         vehicle = frappe.new_doc("Fleet Vehicle")
@@ -1203,9 +1125,6 @@ class TestVehicle(unittest.TestCase):
                 ("/files/test-technical.pdf", "Technical Inspection"),
             },
         )
-        _delete_test_record("Fleet Vehicle", vehicle.name)
-        _delete_test_record("Operational Task", legacy_task.name)
-        _delete_test_record("Company Classification", legacy_classification.name)
 
     def test_vehicle_document_types_use_canonical_english_values(self):
         options = (

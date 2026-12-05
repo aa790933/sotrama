@@ -20,9 +20,9 @@ classifiers = [
 ]
 
 [tool.bench.frappe-dependencies]
-frappe = ">=16.62.2,<17.0.0"
+frappe = ">=16.63.0,<17.0.0"
 erpnext = ">=16.62.0,<17.0.0"
-hrms = ">=16.60.1,<17.0.0"
+hrms = ">=16.60.2,<17.0.0"
 
 [tool.frappe]
 app_name = "sotrama"
@@ -31,3 +31,17 @@ app_description = "Algerian company setup and public-works fleet management for 
 app_publisher = "dekukoda41"
 app_email = "dekukoda41@users.noreply.github.com"
 app_license = "MIT"
+
+[tool.ruff]
+line-length = 110
+target-version = "py314"
+src = ["sotrama"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "C4", "PTH", "SIM", "T20"]
+ignore = [
+    "E501",  # line too long (handled by formatter)
+    "B018",  # useless expression
+    "T201",  # print statement (used in patches/scripts)
+    "PTH118",  # os.path usage (legacy code)
+]

@@ -239,14 +239,12 @@ class OperationalTask(Document):
             and get_datetime(self.end_date) < get_datetime(self.start_date)
         ):
             frappe.throw(_("End Date cannot be before Start Date"))
-        if self.status in {"In Progress", "Completed"} and self.start_date:
-            if get_datetime(self.start_date) > now_datetime():
-                frappe.throw(_("Actual Start Date cannot be in the future."))
+        if self.status in {"In Progress", "Completed"} and self.start_date and get_datetime(self.start_date) > now_datetime():
+            frappe.throw(_("Actual Start Date cannot be in the future."))
         if self.status == "In Progress" and self.end_date:
             frappe.throw(_("End Date can only be recorded when the task is Completed."))
-        if self.status == "Completed" and self.end_date:
-            if get_datetime(self.end_date) > now_datetime():
-                frappe.throw(_("End Date cannot be in the future for a completed task."))
+        if self.status == "Completed" and self.end_date and get_datetime(self.end_date) > now_datetime():
+            frappe.throw(_("End Date cannot be in the future for a completed task."))
 
     def _calculate_actuals(self):
         for fieldname in ("start_odometer", "end_odometer"):
@@ -302,29 +300,14 @@ class OperationalTask(Document):
 
     def _validate_supervisor(self):
         """A task supervisor must be active and belong to the task's Vehicle Company."""
-        if not self.supervisor:
-            return
-        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
-            _validate_workshop_employee_lookup_access,
-        )
+        from sotrama.tp.validation import validate_active_company_employee
 
-        _validate_workshop_employee_lookup_access(self.company, "Operational Task")
-        employee = frappe.db.get_value(
-            "Employee",
-            {"name": self.supervisor, "company": self.company},
-            ["company", "status"],
-            as_dict=True,
+        validate_active_company_employee(
+            self.company,
+            self.supervisor,
+            label=_("The Task Supervisor"),
+            doctype="Operational Task",
         )
-        if not employee:
-            frappe.throw(
-                _("The Task Supervisor must be an Employee of the Vehicle Company.")
-            )
-        if employee.status != "Active":
-            frappe.throw(_("The Task Supervisor must be an Active Employee."))
-        if employee.company != self.company:
-            frappe.throw(
-                _("The Task Supervisor must be an Employee of the Vehicle Company.")
-            )
 
     def _validate_vehicle(self):
         if not self.vehicle:
@@ -526,6 +509,38 @@ class OperationalTask(Document):
             if self.get(driver_field):
                 validate_active_driver(self.get(driver_field), self.company)
 
+    def _record_vehicle_meter_readings(self):
+        """Append actual end readings to the immutable vehicle meter history."""
+        if not self.vehicle:
+            return
+        from sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading import (
+            record_vehicle_meter_reading,
+        )
+
+        if self.end_date:
+            reading_datetime = get_datetime(self.end_date)
+        elif getdate(self.task_date) == getdate(today()):
+            reading_datetime = now_datetime()
+        else:
+            reading_datetime = get_datetime(f"{self.task_date} 23:59:59")
+        for meter_type, fieldname in (
+            ("Odometer", "end_odometer"),
+            ("Engine Hours", "end_engine_hours"),
+        ):
+            value = self.get(fieldname)
+            if value is None:
+                continue
+            record_vehicle_meter_reading(
+                vehicle=self.vehicle,
+                company=self.company,
+                meter_type=meter_type,
+                reading=value,
+                reading_datetime=reading_datetime,
+                source_type="Operational Task",
+                source_doctype=self.doctype,
+                source_document=self.name,
+            )
+
 
 @frappe.whitelist()
 def get_logistics_plan_allocations(plan_name):
@@ -566,35 +581,3 @@ def get_logistics_plan_allocations(plan_name):
         "mission_order_reference": plan.mission_order_reference,
         "allocations": allocations,
     }
-
-    def _record_vehicle_meter_readings(self):
-        """Append actual end readings to the immutable vehicle meter history."""
-        if not self.vehicle:
-            return
-        from sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading import (
-            record_vehicle_meter_reading,
-        )
-
-        if self.end_date:
-            reading_datetime = get_datetime(self.end_date)
-        elif getdate(self.task_date) == getdate(today()):
-            reading_datetime = now_datetime()
-        else:
-            reading_datetime = get_datetime(f"{self.task_date} 23:59:59")
-        for meter_type, fieldname in (
-            ("Odometer", "end_odometer"),
-            ("Engine Hours", "end_engine_hours"),
-        ):
-            value = self.get(fieldname)
-            if value is None:
-                continue
-            record_vehicle_meter_reading(
-                vehicle=self.vehicle,
-                company=self.company,
-                meter_type=meter_type,
-                reading=value,
-                reading_datetime=reading_datetime,
-                source_type="Operational Task",
-                source_doctype=self.doctype,
-                source_document=self.name,
-            )

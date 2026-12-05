@@ -2,12 +2,13 @@
 
 import frappe
 
+from sotrama.roles import INSTALL_ROLES
 from sotrama.setup.masters import ensure_default_masters
 
 
 def ensure_roles():
     """Create the app roles before DocTypes and Role Profiles sync."""
-    for role_name in ("Fleet Manager", "Workshop", "Driver"):
+    for role_name in INSTALL_ROLES:
         if not frappe.db.exists("Role", role_name):
             frappe.get_doc(
                 {

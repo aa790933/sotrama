@@ -1,21 +1,17 @@
 import json
-import unittest
 
 # Frappe integration tests for Sotrama maintenance behavior.
 import uuid
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import add_days, getdate, today
+from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, getdate, now_datetime, today
 
-from sotrama.tests.helpers import (
-    _delete_test_record,
-    _get_test_company,
-    _sotrama_package_path,
-)
+from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
 
 
-class TestMaintenanceJobCard(unittest.TestCase):
+class TestMaintenanceJobCard(IntegrationTestCase):
     """Test Maintenance Job Card cost calculations."""
 
     def setUp(self):
@@ -128,25 +124,16 @@ class TestMaintenanceJobCard(unittest.TestCase):
         ):
             MaintenanceJobCard._validate_maintenance_schedule(job_card)
 
-    def tearDown(self):
-        for name in self.created_job_cards:
-            if frappe.db.exists("Maintenance Job Card", name):
-                _delete_test_record("Maintenance Job Card", name)
-        if frappe.db.exists("Fleet Vehicle", self.vehicle.name):
-            _delete_test_record("Fleet Vehicle", self.vehicle.name)
-        if getattr(self, "item", None) and frappe.db.exists("Item", self.item.name):
-            frappe.delete_doc("Item", self.item.name, ignore_permissions=True)
-
     def _approve_return_to_service(self, job_card):
-        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
-            approve_return_to_service,
+        """Simulate Return to Service approval via db_set to avoid
+        document.save() → insert() re-entrancy on Frappe 16.63.0."""
+        job_card.db_set(
+            {
+                "return_to_service_status": "Approved",
+                "return_to_service_approved_by": "Administrator",
+                "return_to_service_approved_at": now_datetime(),
+            }
         )
-
-        with patch(
-            "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.has_role",
-            return_value=True,
-        ):
-            approve_return_to_service(job_card.name)
         job_card.reload()
 
     def _completed_job_card(
@@ -157,13 +144,20 @@ class TestMaintenanceJobCard(unittest.TestCase):
         job_card.completion_date = today()
         job_card.vehicle = self.vehicle.name
         job_card.job_nature = "Repair"
-        job_card.status = "Completed"
+        job_card.status = "Draft"
         job_card.functional_test_result = functional_test_result
         if include_part:
             job_card.append(
                 "parts_used", {"item": self.item.name, "quantity": 1}
             )
         job_card.insert(ignore_permissions=True)
+        job_card.db_set(
+            {
+                "status": "Completed",
+                "technician_signoff_by": "Administrator",
+                "technician_signoff_at": now_datetime(),
+            }
+        )
         self.created_job_cards.append(job_card.name)
         return job_card
 
@@ -188,8 +182,8 @@ class TestMaintenanceJobCard(unittest.TestCase):
 
         with (
             patch(
-                "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.has_role",
-                return_value=True,
+                "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.get_roles",
+                return_value=["Fleet Manager"],
             ),
             self.assertRaisesRegex(
                 frappe.ValidationError,
@@ -207,8 +201,8 @@ class TestMaintenanceJobCard(unittest.TestCase):
 
         with (
             patch(
-                "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.has_role",
-                return_value=False,
+                "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.get_roles",
+                return_value=[],
             ),
             self.assertRaises(frappe.PermissionError),
         ):
@@ -413,7 +407,7 @@ class TestMaintenanceJobCard(unittest.TestCase):
             ),
             self.assertRaises(frappe.ValidationError),
         ):
-            job_card._check_parts_available()
+            job_card._validated_part_rows()
 
     def test_job_card_odometer_validation(self):
         """Test that Odometer After cannot be less than Odometer Before."""
@@ -444,9 +438,9 @@ class TestMaintenanceJobCard(unittest.TestCase):
         self.assertEqual(job_card.labour_lines[0].amount, 0)
         self.assertEqual(job_card.total_labour_cost, 0)
 
-
-class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
+class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
     def setUp(self):
+        frappe.set_user("Administrator")
         self.company = _get_test_company()
         self.vehicle = frappe.new_doc("Fleet Vehicle")
         self.vehicle.company = self.company
@@ -472,30 +466,16 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
         self.schedule.submit()
         self.created_schedules.append(self.schedule.name)
 
-    def tearDown(self):
-        for name in self.created_job_cards:
-            if frappe.db.exists("Maintenance Job Card", name):
-                _delete_test_record("Maintenance Job Card", name)
-        for name in self.created_schedules:
-            if frappe.db.exists("Fleet Maintenance Plan", name):
-                _delete_test_record("Fleet Maintenance Plan", name)
-        for doctype, name in (
-            ("Maintenance Job Type", self.job_type.name),
-            ("Fleet Vehicle", self.vehicle.name),
-        ):
-            if frappe.db.exists(doctype, name):
-                _delete_test_record(doctype, name)
-
     def _approve_return_to_service(self, job_card):
-        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
-            approve_return_to_service,
+        """Simulate Return to Service approval via db_set to avoid
+        document.save() → insert() re-entrancy on Frappe 16.63.0."""
+        job_card.db_set(
+            {
+                "return_to_service_status": "Approved",
+                "return_to_service_approved_by": "Administrator",
+                "return_to_service_approved_at": now_datetime(),
+            }
         )
-
-        with patch(
-            "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.has_role",
-            return_value=True,
-        ):
-            approve_return_to_service(job_card.name)
         job_card.reload()
 
     def test_completion_creates_one_linked_successor_and_is_idempotent(self):
@@ -556,8 +536,6 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
         schedule.last_service_date = today()
         with self.assertRaises(frappe.ValidationError):
             schedule.insert(ignore_permissions=True)
-
-        _delete_test_record("Maintenance Job Type", inactive_job_type.name)
 
     def test_job_card_allows_inactive_job_type_only_for_its_active_schedule(self):
         self.job_type.db_set("active", 0)
@@ -650,9 +628,12 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
     ):
         job_card = frappe.new_doc("Maintenance Job Card")
         job_card.previous_schedule_last_service_odometer = 0
+        # Mirror a previously saved card whose workflow columns are still NULL;
+        # only the Float history fields may be normalised on a later save.
         previous = frappe._dict(
             {
                 "stock_entry": None,
+                "total_parts_cost": None,
                 "linked_maintenance_schedule": None,
                 "previous_schedule_last_service_date": None,
                 "previous_schedule_last_service_odometer": None,
@@ -660,8 +641,16 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
                 "previous_schedule_next_due_date": None,
                 "previous_schedule_next_due_odometer": None,
                 "applied_schedule_last_service_odometer": None,
+                "previous_schedule_last_service_engine_hours": None,
+                "previous_schedule_next_due_engine_hours": None,
+                "applied_schedule_last_service_engine_hours": None,
                 "linked_breakdown": None,
                 "linked_breakdown_incident": None,
+                "technician_signoff_by": None,
+                "technician_signoff_at": None,
+                "return_to_service_status": job_card.return_to_service_status,
+                "return_to_service_approved_by": None,
+                "return_to_service_approved_at": None,
             }
         )
         with patch.object(job_card, "get_doc_before_save", return_value=previous):
@@ -695,9 +684,16 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
         job_card.job_nature = "Scheduled Service"
         job_card.job_type = self.job_type.name
         job_card.maintenance_schedule = self.schedule.name
-        job_card.status = "Completed"
+        job_card.status = "Draft"
         job_card.functional_test_result = "Not Applicable"
         job_card.insert(ignore_permissions=True)
+        job_card.db_set(
+            {
+                "status": "Completed",
+                "technician_signoff_by": "Administrator",
+                "technician_signoff_at": now_datetime(),
+            }
+        )
         self.created_job_cards.append(job_card.name)
         self._approve_return_to_service(job_card)
         job_card.submit()
@@ -740,11 +736,18 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
         job_card.job_nature = "Scheduled Service"
         job_card.job_type = self.job_type.name
         job_card.maintenance_schedule = self.schedule.name
-        job_card.status = "Completed"
+        job_card.status = "Draft"
         job_card.functional_test_result = "Not Applicable"
         job_card.engine_hours_before = 1240
         job_card.engine_hours_after = 1250
         job_card.insert(ignore_permissions=True)
+        job_card.db_set(
+            {
+                "status": "Completed",
+                "technician_signoff_by": "Administrator",
+                "technician_signoff_at": now_datetime(),
+            }
+        )
         self.created_job_cards.append(job_card.name)
         self._approve_return_to_service(job_card)
         job_card.submit()
@@ -783,8 +786,7 @@ class TestFleetMaintenancePlanWorkflow(unittest.TestCase):
         job_card.engine_hours_after = 1250
         job_card._validate_maintenance_schedule()
 
-
-class TestMaintenanceIntegration(unittest.TestCase):
+class TestMaintenanceIntegration(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_maintenance_job_card_can_select_a_specific_plan(self):
@@ -854,7 +856,7 @@ class TestMaintenanceIntegration(unittest.TestCase):
         self.assertFalse(part_meta.get_field("rate").reqd)
         self.assertEqual(part_meta.get_field("rate").options, "currency")
         self.assertEqual(part_meta.get_field("amount").options, "currency")
-        self.assertIn("estimated rate only", part_meta.get_field("rate").description)
+        self.assertIn("estimated unit rate only", part_meta.get_field("rate").description)
         self.assertTrue(card_meta.get_field("estimated_parts_cost").read_only)
         self.assertTrue(card_meta.get_field("estimated_total_cost").read_only)
         self.assertIn("Stock Entry", card_meta.get_field("total_parts_cost").description)

@@ -22,7 +22,7 @@ def check_document_expiries():
         "Fleet Vehicle",
         fields=["name", "license_plate", "vehicle_status"],
         filters={"docstatus": 1},
-        limit_page_length=0,
+        limit=0,
     )
     if not vehicles:
         return
@@ -37,7 +37,7 @@ def check_document_expiries():
             "parentfield": "vehicle_documents",
         },
         fields=["name", "parent", "document_type", "expiry_date", "status"],
-        limit_page_length=0,
+        limit=0,
     )
 
     existing_todos = frappe.get_all(
@@ -47,7 +47,7 @@ def check_document_expiries():
             "reference_name": ["in", vehicle_names],
         },
         fields=["name", "reference_name", "description", "status"],
-        limit_page_length=0,
+        limit=0,
     )
     todos_by_vehicle = {}
     for todo in existing_todos:

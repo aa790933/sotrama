@@ -1,15 +1,16 @@
 import json
-import unittest
+import uuid
 from unittest.mock import Mock, patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 
-from sotrama.tests.helpers import _sotrama_package_path
+from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
 
 # Frappe integration tests for Sotrama permissions behavior.
 
 
-class TestTpSettingsFieldPermissions(unittest.TestCase):
+class TestTpSettingsFieldPermissions(IntegrationTestCase):
     """Single-value RPCs must not bypass TP Settings field permlevels."""
 
     def test_single_value_and_value_endpoints_enforce_tp_settings_permlevels(self):
@@ -616,7 +617,7 @@ class TestTpSettingsFieldPermissions(unittest.TestCase):
             prevent_unsafe_fleet_docsharing(share)
 
 
-class TestFleetLinkedDocumentPermissions(unittest.TestCase):
+class TestFleetLinkedDocumentPermissions(IntegrationTestCase):
     def test_linked_document_access_checks_the_exact_target_record(self):
         from sotrama.tp.validation import validate_linked_document_read_permission
 
@@ -749,6 +750,8 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
             task_type="Transport",
             transport_kind="Goods Transport",
             transport_basis="Own-Account Transport",
+            origin="Algiers",
+            destination="Oran",
             transport_regulatory_status="To Be Confirmed",
         )
         with self.assertRaises(frappe.ValidationError):
@@ -764,6 +767,8 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
         task.transport_kind = "Goods Transport"
         task.transport_basis = "Own-Account Transport"
         task.transport_regulatory_status = "Regulated"
+        task.origin = "Algiers"
+        task.destination = "Oran"
         task.driver = "DRV-001"
         task.transport_authority_reference = "DECISION-001"
         task.transport_authority_decision_date = "2026-10-01"
@@ -789,6 +794,8 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
         incomplete_task.transport_kind = "Goods Transport"
         incomplete_task.transport_basis = "Own-Account Transport"
         incomplete_task.transport_regulatory_status = "Officially Confirmed Not Subject"
+        incomplete_task.origin = "Algiers"
+        incomplete_task.destination = "Oran"
         incomplete_task.transport_authority_reference = "DECISION-002"
         incomplete_task.transport_authority_decision_date = "2026-10-01"
         incomplete_task.transport_authority_evidence = None
@@ -802,6 +809,8 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
         task.transport_kind = "Goods Transport"
         task.transport_basis = "Own-Account Transport"
         task.transport_regulatory_status = "Officially Confirmed Not Subject"
+        task.origin = "Algiers"
+        task.destination = "Oran"
         task.transport_authority_reference = "DECISION-002"
         task.transport_authority_decision_date = "2026-10-01"
         task.transport_authority_evidence = "/private/files/authority-decision.pdf"
@@ -830,6 +839,8 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
         task.transport_kind = "Goods Transport"
         task.transport_basis = "Own-Account Transport"
         task.transport_regulatory_status = "Officially Confirmed Not Subject"
+        task.origin = "Algiers"
+        task.destination = "Oran"
         task.transport_authority_reference = "DECISION-003"
         task.transport_authority_decision_date = "2026-10-01"
         task.transport_authority_evidence = "/private/files/authority-decision.pdf"
@@ -864,7 +875,7 @@ class TestFleetLinkedDocumentPermissions(unittest.TestCase):
         self.assertIn("docstatus: 1", task_js)
 
 
-class TestFleetSystemManagedFields(unittest.TestCase):
+class TestFleetSystemManagedFields(IntegrationTestCase):
     """Protect controller-owned values from direct document/API writes."""
 
     def test_driver_incident_count_cannot_be_set_or_changed_by_users(self):
@@ -1057,6 +1068,30 @@ class TestFleetSystemManagedFields(unittest.TestCase):
             vehicle._validate_company_links()
         validate_driver.assert_called_once_with("DRV-TEST-001", "SOTRAMA-TEST-COMPANY")
 
+    def test_vehicle_rejects_a_disabled_department(self):
+        """ERPNext retires Departments with `disabled`; Vehicles must not add retired ones."""
+        vehicle = frappe.new_doc("Fleet Vehicle")
+        vehicle.company = "SOTRAMA-TEST-COMPANY"
+        vehicle.department = "RETIRED-DEPARTMENT"
+
+        def validate_with(disabled):
+            def get_value(doctype, name=None, fields=None, **kwargs):
+                self.assertEqual((doctype, name), ("Department", "RETIRED-DEPARTMENT"))
+                if kwargs.get("as_dict"):
+                    return frappe._dict(company=vehicle.company, disabled=disabled)
+                return vehicle.company
+
+            with (
+                patch("frappe.db.get_value", side_effect=get_value),
+                patch("frappe.has_permission", return_value=True),
+                patch("sotrama.tp.settings.validate_company_access"),
+            ):
+                vehicle._validate_company_links()
+
+        validate_with(0)
+        with self.assertRaises(frappe.ValidationError):
+            validate_with(1)
+
     def test_operational_task_revalidates_driver_on_submit(self):
         from sotrama.tp.doctype.operational_task.operational_task import OperationalTask
 
@@ -1091,7 +1126,7 @@ class TestFleetSystemManagedFields(unittest.TestCase):
         validate_driver.assert_called_once_with("DRIVER-A", "COMPANY-A")
 
 
-class TestFleetPermissionsIntegration(unittest.TestCase):
+class TestFleetPermissionsIntegration(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_company_classification_company_link_uses_user_permission_scoped_lookup(
@@ -1149,8 +1184,8 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
                 ["name", "in", ["SOTRAMA"]],
             ],
             order_by="name asc",
-            start=0,
-            page_length=20,
+            offset=0,
+            limit=20,
         )
         self.assertEqual(result, [["SOTRAMA"]])
 
@@ -1431,33 +1466,41 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
         )
 
     def test_submitted_vehicle_and_driver_company_ownership_is_immutable(self):
+        """Both Fleet masters keep their own submitted-Company message.
+
+        The rule is shared, but the guidance it shows is DocType-specific, so
+        the invariant is checked through each controller's own entry point.
+        """
         from sotrama.tp.doctype.fleet_driver.fleet_driver import FleetDriver as Driver
         from sotrama.tp.doctype.fleet_vehicle.fleet_vehicle import FleetVehicle as Vehicle
 
+        controllers = (
+            (Vehicle, "Fleet Vehicle", "Vehicle Company cannot be changed"),
+            (Driver, "Fleet Driver", "Driver Company cannot be changed"),
+        )
+        for controller, doctype, message in controllers:
+            for previous, should_reject in (
+                (frappe._dict(docstatus=1, company="COMPANY-A"), True),
+                (frappe._dict(docstatus=1, company="COMPANY-B"), False),
+                (frappe._dict(docstatus=0, company="COMPANY-A"), False),
+                (None, False),
+            ):
+                doc = frappe.new_doc(doctype)
+                doc.company = "COMPANY-B"
+                with patch.object(
+                    doc, "get_doc_before_save", return_value=previous
+                ), self.subTest(
+                    doctype=doctype, previous=previous, rejected=should_reject
+                ):
+                    if should_reject:
+                        with self.assertRaises(frappe.ValidationError) as raised:
+                            controller._validate_company_ownership(doc)
+                        self.assertIn(message, str(raised.exception))
+                    else:
+                        controller._validate_company_ownership(doc)
+
         vehicle = frappe.new_doc("Fleet Vehicle")
         vehicle.company = "COMPANY-B"
-        with (
-            patch.object(
-                vehicle,
-                "get_doc_before_save",
-                return_value=frappe._dict(docstatus=1, company="COMPANY-A"),
-            ),
-            self.assertRaises(frappe.ValidationError),
-        ):
-            Vehicle._validate_company_ownership(vehicle)
-
-        driver = frappe.new_doc("Fleet Driver")
-        driver.company = "COMPANY-B"
-        with (
-            patch.object(
-                driver,
-                "get_doc_before_save",
-                return_value=frappe._dict(docstatus=1, company="COMPANY-A"),
-            ),
-            self.assertRaises(frappe.ValidationError),
-        ):
-            Driver._validate_company_ownership(driver)
-
         with patch(
             "sotrama.tp.validation.get_open_vehicle_safety_holds",
             return_value={"breakdown": None, "critical_inspection": None},
@@ -1888,6 +1931,140 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
         ):
             validate_company_access("OTHER-COMPANY", "Fleet Vehicle")
 
+    def test_validate_company_access_general_permission_excludes_company(self):
+        """General Company permission (no applicable_for) that excludes company raises PermissionError."""
+        from sotrama.tp.settings import validate_company_access
+
+        with (
+            patch("sotrama.tp.settings.frappe.db.exists", return_value=True),
+            patch(
+                "frappe.permissions.get_user_permissions",
+                return_value={
+                    "Company": [
+                        frappe._dict(doc="ALLOWED-COMPANY", applicable_for=None)
+                    ]
+                },
+            ),
+            self.assertRaises(frappe.PermissionError),
+        ):
+            validate_company_access("OTHER-COMPANY")
+
+    def test_validate_company_access_no_permissions_at_all_allows_any_company(self):
+        """No Company user permissions at all means no restriction (empty allowed list)."""
+        from sotrama.tp.settings import validate_company_access
+
+        with (
+            patch("sotrama.tp.settings.frappe.db.exists", return_value=True),
+            patch(
+                "frappe.permissions.get_user_permissions",
+                return_value={"Company": []},
+            ),
+        ):
+            result = validate_company_access("ANY-COMPANY")
+            self.assertEqual(result, "ANY-COMPANY")
+
+    def test_validate_company_access_applicable_for_with_empty_matches_allows_any_company(
+        self,
+    ):
+        """applicable_for given but no matching scoped permissions means no restriction."""
+        from sotrama.tp.settings import validate_company_access
+
+        with (
+            patch("sotrama.tp.settings.frappe.db.exists", return_value=True),
+            patch(
+                "frappe.permissions.get_user_permissions",
+                return_value={"Company": []},
+            ),
+        ):
+            result = validate_company_access("ANY-COMPANY", "Vehicle")
+            self.assertEqual(result, "ANY-COMPANY")
+
+    def test_risk_opportunity_list_scope_equals_its_document_permission(self):
+        """A Risk Opportunity appears in a list exactly when the user may read it."""
+        company = _get_test_company()
+        template = frappe.db.get_value(
+            "Company", company, ["default_currency", "country"], as_dict=True
+        )
+        other_company = frappe.get_doc(
+            {
+                "doctype": "Company",
+                "company_name": f"Scope Test {uuid.uuid4().hex[:6]}",
+                "abbr": f"SC{uuid.uuid4().hex[:5].upper()}",
+                "default_currency": template.default_currency,
+                "country": template.country,
+            }
+        )
+        frappe.local.flags.ignore_chart_of_accounts = True
+        try:
+            other_company.insert(ignore_permissions=True)
+        finally:
+            frappe.local.flags.ignore_chart_of_accounts = False
+
+        risks = {
+            name: frappe.get_doc(
+                {
+                    "doctype": "Risk Opportunity",
+                    "company": name,
+                    "risk_description": "Company scope regression check",
+                    "evaluation": "Moderate",
+                }
+            ).insert(ignore_permissions=True)
+            for name in (company, other_company.name)
+        }
+
+        user = f"risk-scope-{uuid.uuid4().hex[:8]}@example.invalid"
+        frappe.get_doc(
+            {
+                "doctype": "User",
+                "email": user,
+                "first_name": "Risk Scope",
+                "send_welcome_email": 0,
+            }
+        ).insert(ignore_permissions=True).add_roles("Fleet Manager")
+        self.addCleanup(frappe.set_user, "Administrator")
+
+        def scope(applicable_for, permitted_company):
+            frappe.get_doc(
+                {
+                    "doctype": "User Permission",
+                    "user": user,
+                    "allow": "Company",
+                    "for_value": permitted_company,
+                    "applicable_for": applicable_for,
+                }
+            ).insert(ignore_permissions=True)
+            frappe.set_user(user)
+            try:
+                visible = {
+                    row.name
+                    for row in frappe.get_list(
+                        "Risk Opportunity", fields=["name"], limit=0
+                    )
+                }
+                readable = {}
+                for name, risk in risks.items():
+                    try:
+                        readable[name] = bool(
+                            frappe.has_permission(
+                                "Risk Opportunity", "read", doc=risk.name
+                            )
+                        )
+                    except frappe.PermissionError:
+                        readable[name] = False
+            finally:
+                frappe.set_user("Administrator")
+            return {name: risk.name in visible for name, risk in risks.items()}, readable
+
+        # A Company permission scoped to another DocType leaves Risk Opportunities open.
+        listed, readable = scope("Fleet Vehicle", company)
+        self.assertEqual(listed, {company: True, other_company.name: True})
+        self.assertEqual(listed, readable)
+
+        # A Company permission scoped to Risk Opportunity limits both views.
+        listed, readable = scope("Risk Opportunity", company)
+        self.assertEqual(listed, {company: True, other_company.name: False})
+        self.assertEqual(listed, readable)
+
     def test_company_link_is_required_on_all_company_scoped_fleet_records(self):
         for doctype in (
             "Fleet Vehicle",
@@ -1900,6 +2077,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
             "Fleet Logistics Plan",
             "Vehicle Meter Reading",
             "Company Classification",
+            "Risk Opportunity",
         ):
             with self.subTest(doctype=doctype):
                 self.assertTrue(
@@ -1908,7 +2086,7 @@ class TestFleetPermissionsIntegration(unittest.TestCase):
                 )
 
 
-class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
+class TestFleetChildTableAndAttachmentSecurity(IntegrationTestCase):
     def test_meter_reading_document_permission_requires_vehicle_read_access(self):
         from sotrama.permissions import vehicle_meter_reading_has_permission
 
@@ -1983,10 +2161,10 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         )
 
         expected_hooks = {
-            **{
-                doctype: "sotrama.permissions.sotrama_child_table_query_conditions"
-                for doctype in COMPANY_SCOPED_FLEET_CHILD_TABLES
-            },
+            **dict.fromkeys(
+                COMPANY_SCOPED_FLEET_CHILD_TABLES,
+                "sotrama.permissions.sotrama_child_table_query_conditions",
+            ),
             "Driver Compliance Record": "sotrama.permissions.driver_compliance_record_query_conditions",
             "TP Company Defaults": "sotrama.permissions.tp_company_defaults_query_conditions",
         }
@@ -3000,7 +3178,7 @@ class TestFleetChildTableAndAttachmentSecurity(unittest.TestCase):
         )
         response = frappe._dict(docinfo=docinfo)
         with (
-            patch("sotrama.permissions.frappe.response", response),
+            patch("frappe.response", response),
             patch(
                 "sotrama.permissions._get_unrelated_fleet_attachment_names",
                 return_value={"FILE-DUPLICATE"},

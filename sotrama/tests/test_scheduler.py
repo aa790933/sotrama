@@ -1,14 +1,14 @@
 # Frappe integration tests for Sotrama scheduler behavior.
 
-import unittest
 from unittest.mock import Mock, patch
 from unittest.mock import call as mock_call
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 
-class TestFleetSchedulerPrivacy(unittest.TestCase):
+class TestFleetSchedulerPrivacy(IntegrationTestCase):
     """Scheduler alerts must respect document access and field privacy."""
 
     def test_vehicle_document_status_uses_the_configured_expiry_window(self):
@@ -768,7 +768,7 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.migrations.security.frappe.get_all",
+                "frappe.get_all",
                 side_effect=[todos, [driver]],
             ) as get_all,
             patch(
@@ -779,7 +779,7 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
                     "hr@example.invalid",
                 ],
             ),
-            patch("sotrama.migrations.security.frappe.db.set_value") as set_value,
+            patch("frappe.db.set_value") as set_value,
         ):
             remediate_fleet_alert_todo_assignments()
 
@@ -833,7 +833,7 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
 
         with (
             patch(
-                "sotrama.migrations.security.frappe.get_all",
+                "frappe.get_all",
                 side_effect=[todos, [driver]],
             ) as get_all,
             patch(
@@ -844,7 +844,7 @@ class TestFleetSchedulerPrivacy(unittest.TestCase):
                     "hr@example.invalid",
                 ],
             ),
-            patch("sotrama.migrations.security.frappe.db.set_value") as set_value,
+            patch("frappe.db.set_value") as set_value,
         ):
             remediate_fleet_alert_todo_assignments()
 

@@ -102,7 +102,7 @@ def ensure_public_works_designations():
         for name in frappe.get_all(
             "Designation",
             pluck="designation_name",
-            limit_page_length=0,
+            limit=0,
         )
     }
 

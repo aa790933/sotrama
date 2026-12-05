@@ -75,13 +75,18 @@ class TPSettings(Document):
                 )
 
         if self.default_department:
-            department_company = frappe.db.get_value(
-                "Department", self.default_department, "company"
+            department = frappe.db.get_value(
+                "Department",
+                self.default_department,
+                ["company", "disabled"],
+                as_dict=True,
             )
-            if department_company and department_company != self.default_company:
+            if department and department.company and department.company != self.default_company:
                 frappe.throw(
                     _("Default Department must belong to the Default Company.")
                 )
+            if department and department.disabled:
+                frappe.throw(_("Default Department must be an enabled Department."))
 
     def _validate_company_defaults_permissions(self):
         """Keep the global per-company matrix under System Manager control."""
@@ -144,13 +149,22 @@ class TPSettings(Document):
                 continue
 
             if row.default_department:
-                department_company = frappe.db.get_value(
-                    "Department", row.default_department, "company"
+                department = frappe.db.get_value(
+                    "Department",
+                    row.default_department,
+                    ["company", "disabled"],
+                    as_dict=True,
                 )
-                if department_company and department_company != row.company:
+                if department and department.company and department.company != row.company:
                     frappe.throw(
                         _(
                             "Department in Company Defaults row {0} belongs to another Company."
+                        ).format(row.idx)
+                    )
+                if department and department.disabled:
+                    frappe.throw(
+                        _(
+                            "Department in Company Defaults row {0} must be an enabled Department."
                         ).format(row.idx)
                     )
 

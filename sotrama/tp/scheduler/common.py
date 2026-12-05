@@ -16,7 +16,7 @@ def _user_for_role(
             filters={"role": role_name, "parenttype": "User"},
             pluck="parent",
             order_by="parent asc",
-            limit_page_length=0,
+            limit=0,
         )
         role_users_cache[role_name] = (
             frappe.get_all(
@@ -24,7 +24,7 @@ def _user_for_role(
                 filters={"name": ["in", role_users], "enabled": 1},
                 pluck="name",
                 order_by="name asc",
-                limit_page_length=0,
+                limit=0,
             )
             if role_users
             else []

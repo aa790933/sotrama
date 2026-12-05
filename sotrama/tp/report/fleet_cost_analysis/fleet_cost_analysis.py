@@ -170,7 +170,7 @@ def get_data(filters):
         ],
         filters=vehicle_filters,
         order_by="license_plate asc, name asc",
-        limit_page_length=0,
+        limit=0,
     )
     if not vehicles:
         return []
@@ -202,7 +202,7 @@ def get_data(filters):
         ],
         filters=maintenance_filters,
         group_by="vehicle",
-        limit_page_length=0,
+        limit=0,
     )
 
     task_filters = [["docstatus", "=", 1], ["vehicle", "in", vehicle_names]]
@@ -212,7 +212,7 @@ def get_data(filters):
         fields=["vehicle", {"SUM": "distance_covered", "as": "distance_km"}],
         filters=task_filters,
         group_by="vehicle",
-        limit_page_length=0,
+        limit=0,
     )
 
     costs_by_vehicle = {row.vehicle: row for row in maintenance_rows}

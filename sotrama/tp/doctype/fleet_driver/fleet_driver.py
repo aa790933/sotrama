@@ -3,6 +3,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, getdate, today
 
+from sotrama.roles import DRIVER_EMPLOYEE_ROLES
+
 DRIVER_STATUS_TRANSITIONS = {
     "Active": {"Suspended", "On Leave", "Terminated"},
     "Suspended": {"Active", "On Leave", "Terminated"},
@@ -43,18 +45,15 @@ class FleetDriver(Document):
             )
 
     def _validate_company_ownership(self):
-        previous = self.get_doc_before_save()
-        if (
-            previous
-            and previous.docstatus == 1
-            and previous.company
-            and previous.company != self.company
-        ):
-            frappe.throw(
-                _(
-                    "Driver Company cannot be changed after submission. Create a new Driver record for a new employing company to preserve HR and Fleet history."
-                )
-            )
+        from sotrama.tp.validation import prevent_submitted_company_change
+
+        prevent_submitted_company_change(
+            self.get_doc_before_save(),
+            self.company,
+            _(
+                "Driver Company cannot be changed after submission. Create a new Driver record for a new employing company to preserve HR and Fleet history."
+            ),
+        )
 
     def _validate_status_transition(self):
         previous = self.get_doc_before_save()
@@ -105,7 +104,7 @@ class FleetDriver(Document):
         if employee_link_changed and (
             self.employee or (previous and previous.employee)
         ):
-            frappe.only_for(["System Manager", "HR Manager"])
+            frappe.only_for(DRIVER_EMPLOYEE_ROLES)
 
         if not self.employee:
             self.company = self.company or get_tp_setting("default_company")
@@ -127,6 +126,10 @@ class FleetDriver(Document):
                 frappe.throw(
                     _("Set the Driver Company before validating its Employee link.")
                 )
+            # Enforce Company User Permission on Employee before read
+            from sotrama.tp.settings import validate_company_access
+
+            validate_company_access(self.company, "Employee")
             employee_data = frappe.db.get_value(
                 "Employee",
                 {"name": self.employee, "company": self.company},

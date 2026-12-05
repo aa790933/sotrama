@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from sotrama.roles import SOTRAMA_SETTINGS_ROLES
+
 
 class SotramaSettings(Document):
     """Apply non-destructive Sotrama configuration."""
@@ -15,10 +17,10 @@ class SotramaSettings(Document):
             sync_company_fields()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_missing_public_works_designations():
     """Explicitly add missing BTPH job titles from the Settings form."""
-    frappe.only_for(["System Manager", "HR Manager"])
+    frappe.only_for(SOTRAMA_SETTINGS_ROLES)
     frappe.has_permission("Designation", "create", throw=True)
 
     from sotrama.setup import ensure_public_works_designations

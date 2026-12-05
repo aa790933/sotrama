@@ -11,7 +11,7 @@ def simplify_fleet_reference_masters():
         records = frappe.get_all(
             doctype,
             fields=["name", "docstatus", "active"],
-            limit_page_length=0,
+            limit=0,
         )
         for record in records:
             values = {}
@@ -33,7 +33,7 @@ def simplify_fleet_reference_masters():
     models = frappe.get_all(
         "Vehicle Model",
         fields=["name", "make", "vehicle_make"],
-        limit_page_length=0,
+        limit=0,
     )
     unresolved_models = []
     for model in models:

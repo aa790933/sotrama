@@ -1,7 +1,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, getdate, now_datetime
 
 from sotrama.tp.doctype.fleet_logistics_plan.fleet_logistics_plan import (
@@ -12,7 +12,7 @@ from sotrama.tp.doctype.operational_task.operational_task import (
 )
 
 
-class TestFleetLogisticsPlan(FrappeTestCase):
+class TestFleetLogisticsPlan(IntegrationTestCase):
     def test_plan_period_end_cannot_precede_start(self):
         plan = frappe.new_doc("Fleet Logistics Plan")
         plan.period_start = "2026-12-05"

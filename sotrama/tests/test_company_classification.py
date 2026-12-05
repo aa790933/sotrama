@@ -1,7 +1,7 @@
-import unittest
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 
 # Frappe integration tests for Sotrama company classification behavior.
 from sotrama.tests.helpers import (
@@ -9,7 +9,7 @@ from sotrama.tests.helpers import (
 )
 
 
-class TestCompanyClassification(unittest.TestCase):
+class TestCompanyClassification(IntegrationTestCase):
     """Test Company Classification score calculation."""
 
     def test_grade_score_mismatch_uses_frappe_16_msgprint_signature(self):
@@ -58,7 +58,7 @@ class TestCompanyClassification(unittest.TestCase):
         self.assertLessEqual(classification.total_score, 72.8)
 
 
-class TestCompanyClassificationIntegration(unittest.TestCase):
+class TestCompanyClassificationIntegration(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_company_classification_can_be_assigned_to_a_legal_entity(self):

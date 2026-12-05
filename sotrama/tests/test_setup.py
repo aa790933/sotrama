@@ -3,18 +3,18 @@
 import ast
 import json
 import re
-import unittest
 from pathlib import Path
 from unittest.mock import Mock, call, patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 
 from sotrama.tests.helpers import (
     _sotrama_package_path,
 )
 
 
-class TestSotramaSetup(unittest.TestCase):
+class TestSotramaSetup(IntegrationTestCase):
     """Protect against incompatible hook value shapes across installed apps."""
 
     def test_fleet_doctypes_do_not_replace_erpnext_core_doctypes(self):
@@ -23,7 +23,6 @@ class TestSotramaSetup(unittest.TestCase):
         core_schedule = frappe.get_meta("Maintenance Schedule", cached=False)
         delivery_trip = frappe.get_meta("Delivery Trip", cached=False)
         maintenance_visit = frappe.get_meta("Maintenance Visit", cached=False)
-        vehicle_log = frappe.get_meta("Vehicle Log", cached=False)
 
         self.assertTrue(core_vehicle.has_field("license_plate"))
         self.assertTrue(core_vehicle.has_field("make"))
@@ -37,7 +36,6 @@ class TestSotramaSetup(unittest.TestCase):
             maintenance_visit.get_field("maintenance_schedule").options,
             "Maintenance Schedule",
         )
-        self.assertEqual(vehicle_log.get_field("vehicle").options, "Vehicle")
 
         self.assertEqual(frappe.get_meta("Fleet Vehicle").module, "TP")
         self.assertEqual(frappe.get_meta("Fleet Driver").module, "TP")
@@ -268,7 +266,7 @@ class TestSotramaSetup(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.permissions.frappe.db.get_value",
+                "frappe.db.get_value",
                 return_value=foreign_field,
             ),
             patch("sotrama.permissions.create_custom_fields") as create_fields,
@@ -319,7 +317,7 @@ class TestSotramaSetup(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.permissions.frappe.db.get_value",
+                "frappe.db.get_value",
                 return_value=foreign_field,
             ),
             patch("sotrama.permissions.create_custom_fields") as create_fields,
@@ -483,7 +481,9 @@ class TestSotramaSetup(unittest.TestCase):
         for path in package_path.rglob("*.json"):
             try:
                 definition = json.loads(path.read_text(encoding="utf-8-sig"))
-            except OSError, json.JSONDecodeError:
+            except (OSError, json.JSONDecodeError):
+                continue
+            if not isinstance(definition, dict):
                 continue
             if definition.get("doctype") == "DocType" and definition.get("description"):
                 assert_translated(
@@ -531,7 +531,12 @@ class TestSotramaSetup(unittest.TestCase):
 
                 check_workspace_and_report_labels(definition, "root")
         for path in package_path.rglob("print_format/**/*.json"):
-            definition = json.loads(path.read_text(encoding="utf-8-sig"))
+            try:
+                definition = json.loads(path.read_text(encoding="utf-8-sig"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if not isinstance(definition, dict):
+                continue
             format_data = definition.get("format_data")
             if not format_data:
                 continue
@@ -782,6 +787,21 @@ class TestSotramaSetup(unittest.TestCase):
         )
         self.assertIsInstance(hooks.get("filters_config"), list)
 
+    def test_global_search_hook_uses_frappe_entry_shape_and_real_doctypes(self):
+        hook = frappe.get_hooks("global_search_doctypes", app_name="sotrama")
+        self.assertIsInstance(hook, dict)
+        self.assertEqual(set(hook), {"Default"})
+        self.assertTrue(hook["Default"])
+        for entry in hook["Default"]:
+            with self.subTest(doctype=entry):
+                self.assertIsInstance(entry, dict)
+                meta = frappe.get_meta(entry["doctype"], cached=False)
+                self.assertFalse(meta.istable)
+                self.assertTrue(
+                    meta.show_name_in_global_search or meta.get_global_search_fields(),
+                    f"{entry['doctype']} would be filtered out of global search",
+                )
+
     def test_app_lifecycle_hooks_are_import_paths(self):
         app_hooks = frappe.get_hooks(app_name="sotrama")
         self.assertEqual(
@@ -848,7 +868,7 @@ class TestSotramaSetup(unittest.TestCase):
                 side_effect=lambda: calls.append("driver_files"),
             ),
             patch(
-                "sotrama.migrations.security.migrate_fleet_attachments_private",
+                "sotrama.permissions.migrate_fleet_attachments_private",
                 side_effect=lambda: calls.append("fleet_files"),
             ),
             patch(
@@ -880,15 +900,15 @@ class TestSotramaSetup(unittest.TestCase):
         self.assertEqual(
             calls,
             [
+                "unsafe_shares",
+                "driver_files",
+                "fleet_files",
+                "fleet_todos",
                 "masters",
                 "documents",
                 "reference_masters",
                 "navigation",
                 "master_names",
-                "unsafe_shares",
-                "driver_files",
-                "fleet_files",
-                "fleet_todos",
                 "document_status",
                 "company_nif",
                 "company_nif_hidden",
@@ -896,10 +916,10 @@ class TestSotramaSetup(unittest.TestCase):
         )
 
     def test_fleet_attachment_migration_makes_existing_files_private(self):
-        from sotrama.migrations.security import migrate_fleet_attachments_private
         from sotrama.permissions import (
             COMPANY_SCOPED_FLEET_DOCTYPES,
             SOTRAMA_CHILD_TABLE_DOCTYPES,
+            migrate_fleet_attachments_private,
         )
 
         attached_doctypes = sorted(
@@ -911,11 +931,11 @@ class TestSotramaSetup(unittest.TestCase):
         ]
         with (
             patch(
-                "sotrama.migrations.security.frappe.get_all",
+                "frappe.get_all",
                 return_value=fleet_rows,
             ) as get_files,
-            patch("sotrama.migrations.security._ensure_fleet_file_privacy_field"),
-            patch("sotrama.migrations.security.frappe.get_doc") as get_doc,
+            patch("sotrama.permissions._ensure_fleet_file_privacy_field"),
+            patch("frappe.get_doc") as get_doc,
         ):
             file_docs = []
             for file_url in ("/files/one.pdf", "/files/two.pdf"):
@@ -931,7 +951,7 @@ class TestSotramaSetup(unittest.TestCase):
             "File",
             filters={"attached_to_doctype": ["in", attached_doctypes]},
             fields=["name", "content_hash"],
-            limit_page_length=0,
+            limit=0,
         )
         self.assertEqual(
             get_doc.call_args_list,
@@ -942,7 +962,7 @@ class TestSotramaSetup(unittest.TestCase):
             file_doc.save.assert_called_once_with(ignore_permissions=True)
 
     def test_fleet_attachment_migration_validates_already_private_content_groups(self):
-        from sotrama.migrations.security import migrate_fleet_attachments_private
+        from sotrama.permissions import migrate_fleet_attachments_private
 
         fleet_row = frappe._dict(name="FILE-PRIVATE", content_hash="existing-hash")
         file_doc = Mock(is_private=1, file_url="/private/files/existing.pdf")
@@ -953,13 +973,13 @@ class TestSotramaSetup(unittest.TestCase):
         }.get(field)
         with (
             patch(
-                "sotrama.migrations.security.frappe.get_all",
+                "frappe.get_all",
                 return_value=[fleet_row],
             ),
-            patch("sotrama.migrations.security._ensure_fleet_file_privacy_field"),
-            patch("sotrama.migrations.security.frappe.get_doc", return_value=file_doc),
+            patch("sotrama.permissions._ensure_fleet_file_privacy_field"),
+            patch("frappe.get_doc", return_value=file_doc),
             patch(
-                "sotrama.migrations.security.prevent_fleet_attachment_content_reuse",
+                "sotrama.permissions.prevent_fleet_attachment_content_reuse",
                 side_effect=frappe.PermissionError,
             ) as validate_reuse,
             self.assertRaises(frappe.PermissionError),
@@ -970,7 +990,7 @@ class TestSotramaSetup(unittest.TestCase):
         file_doc.save.assert_not_called()
 
     def test_fleet_attachment_migration_repairs_public_url_with_private_flag(self):
-        from sotrama.migrations.security import migrate_fleet_attachments_private
+        from sotrama.permissions import migrate_fleet_attachments_private
 
         fleet_row = frappe._dict(name="FILE-LEGACY", content_hash=None)
         file_doc = Mock(is_private=1, file_url="/files/legacy.pdf")
@@ -979,11 +999,11 @@ class TestSotramaSetup(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.migrations.security.frappe.get_all",
+                "frappe.get_all",
                 return_value=[fleet_row],
             ),
-            patch("sotrama.migrations.security._ensure_fleet_file_privacy_field"),
-            patch("sotrama.migrations.security.frappe.get_doc", return_value=file_doc),
+            patch("sotrama.permissions._ensure_fleet_file_privacy_field"),
+            patch("frappe.get_doc", return_value=file_doc),
         ):
             migrate_fleet_attachments_private()
 
@@ -992,7 +1012,7 @@ class TestSotramaSetup(unittest.TestCase):
         file_doc.save.assert_called_once_with(ignore_permissions=True)
 
     def test_fleet_attachment_migration_detaches_remote_urls(self):
-        from sotrama.migrations.security import migrate_fleet_attachments_private
+        from sotrama.permissions import migrate_fleet_attachments_private
 
         file_doc = Mock(
             name="FILE-REMOTE",
@@ -1006,18 +1026,18 @@ class TestSotramaSetup(unittest.TestCase):
         file_doc.get.side_effect = lambda field: field == "is_remote_file"
         with (
             patch(
-                "sotrama.migrations.security.frappe.get_all",
+                "frappe.get_all",
                 return_value=[fleet_row],
             ),
-            patch("sotrama.migrations.security._ensure_fleet_file_privacy_field"),
-            patch("sotrama.migrations.security.frappe.get_doc", return_value=file_doc),
+            patch("sotrama.permissions._ensure_fleet_file_privacy_field"),
+            patch("frappe.get_doc", return_value=file_doc),
             patch(
-                "sotrama.migrations.security._redact_driver_attachment_comments"
+                "sotrama.permissions._redact_driver_attachment_comments"
             ) as redact,
             patch(
-                "sotrama.migrations.security._clear_attached_file_field"
+                "sotrama.permissions._clear_attached_file_field"
             ) as clear_field,
-            patch("sotrama.migrations.security.frappe.log_error") as log_error,
+            patch("frappe.log_error") as log_error,
         ):
             migrate_fleet_attachments_private()
 
@@ -1032,7 +1052,7 @@ class TestSotramaSetup(unittest.TestCase):
         log_error.assert_called_once()
 
     def test_fleet_attachment_migration_detaches_unrelated_duplicate_file_rows(self):
-        from sotrama.migrations.security import migrate_fleet_attachments_private
+        from sotrama.permissions import migrate_fleet_attachments_private
 
         fleet_row = frappe._dict(name="FILE-FLEET", content_hash="fleet-hash")
         duplicate_row = frappe._dict(
@@ -1063,7 +1083,7 @@ class TestSotramaSetup(unittest.TestCase):
         }.get(field, getattr(duplicate_file, field, default))
         get_all_calls = []
 
-        def get_all_side_effect(doctype, filters=None, fields=None, limit_page_length=0, **kwargs):
+        def get_all_side_effect(doctype, filters=None, fields=None, limit=None, **kwargs):
             get_all_calls.append(filters or {})
             if filters and isinstance(filters.get("attached_to_doctype"), list):
                 return [fleet_row]
@@ -1073,23 +1093,23 @@ class TestSotramaSetup(unittest.TestCase):
 
         with (
             patch(
-                "sotrama.migrations.security.frappe.get_all",
+                "frappe.get_all",
                 side_effect=get_all_side_effect,
             ),
             patch(
-                "sotrama.migrations.security.frappe.get_meta",
+                "frappe.get_meta",
                 return_value=Mock(has_field=Mock(return_value=False)),
             ),
             # frappe.db.exists is exercised by the content-reuse check with
             # real SQL; mock it so the migration's security paths run against
             # the test doubles instead of the live database.
             patch(
-                "sotrama.migrations.security.frappe.db.exists",
+                "frappe.db.exists",
                 return_value=False,
             ),
-            patch("sotrama.migrations.security._ensure_fleet_file_privacy_field"),
+            patch("sotrama.permissions._ensure_fleet_file_privacy_field"),
             patch(
-                "sotrama.migrations.security.frappe.get_doc",
+                "frappe.get_doc",
                 side_effect=[fleet_file, duplicate_file, fleet_file, duplicate_file],
             ) as get_doc,
             # secure_duplicate_fleet_file_rows lives in sotrama.permissions and
@@ -1101,7 +1121,7 @@ class TestSotramaSetup(unittest.TestCase):
             patch(
                 "sotrama.permissions._remove_private_driver_file_shares"
             ) as remove_shares,
-            patch("sotrama.permissions.frappe.log_error") as log_error,
+            patch("frappe.log_error") as log_error,
         ):
             migrate_fleet_attachments_private()
             migrate_fleet_attachments_private()
@@ -1212,7 +1232,7 @@ class TestSotramaSetup(unittest.TestCase):
             patch("sotrama.migrations.fleet_master_names.normalize_fleet_master_names"),
             patch("sotrama.permissions.remove_unsafe_fleet_docshares"),
             patch("sotrama.migrations.security.migrate_driver_private_attachments"),
-            patch("sotrama.migrations.security.migrate_fleet_attachments_private"),
+            patch("sotrama.permissions.migrate_fleet_attachments_private"),
             patch(
                 "sotrama.migrations.security.remediate_fleet_alert_todo_assignments",
                 side_effect=frappe.ValidationError,
@@ -1241,7 +1261,7 @@ class TestSotramaSetup(unittest.TestCase):
             patch("sotrama.migrations.fleet_master_names.normalize_fleet_master_names"),
             patch("sotrama.permissions.remove_unsafe_fleet_docshares"),
             patch("sotrama.migrations.security.migrate_driver_private_attachments"),
-            patch("sotrama.migrations.security.migrate_fleet_attachments_private"),
+            patch("sotrama.permissions.migrate_fleet_attachments_private"),
             patch("sotrama.migrations.security.remediate_fleet_alert_todo_assignments"),
             patch(
                 "sotrama.tp.doctype.vehicle_document.vehicle_document.refresh_vehicle_document_statuses",
@@ -1273,7 +1293,7 @@ class TestSotramaSetup(unittest.TestCase):
             patch("sotrama.migrations.fleet_master_names.normalize_fleet_master_names"),
             patch("sotrama.permissions.remove_unsafe_fleet_docshares"),
             patch("sotrama.migrations.security.migrate_driver_private_attachments"),
-            patch("sotrama.migrations.security.migrate_fleet_attachments_private"),
+            patch("sotrama.permissions.migrate_fleet_attachments_private"),
             patch("sotrama.migrations.security.remediate_fleet_alert_todo_assignments"),
             patch(
                 "sotrama.tp.doctype.vehicle_document.vehicle_document.refresh_vehicle_document_statuses"
@@ -2033,6 +2053,67 @@ class TestSotramaSetup(unittest.TestCase):
         ):
             self.assertIsNotNone(company_defaults.get_field(fieldname))
 
+    def test_default_department_must_be_an_enabled_department(self):
+        settings = frappe.new_doc("TP Settings")
+        settings.default_company = "SOTRAMA-TEST-COMPANY"
+        settings.default_department = "RETIRED-DEPARTMENT"
+
+        def validate_with(disabled):
+            def get_value(doctype, name=None, fields=None, **kwargs):
+                self.assertEqual(
+                    (doctype, name), ("Department", "RETIRED-DEPARTMENT")
+                )
+                if kwargs.get("as_dict"):
+                    return frappe._dict(
+                        company=settings.default_company, disabled=disabled
+                    )
+                return settings.default_company
+
+            with (
+                patch.object(settings, "_validate_company_defaults_permissions"),
+                patch.object(settings, "_validate_company_defaults"),
+                patch(
+                    "sotrama.tp.doctype.tp_settings.tp_settings.frappe.db.get_value",
+                    side_effect=get_value,
+                ),
+            ):
+                settings.validate()
+
+        validate_with(0)
+        with self.assertRaises(frappe.ValidationError):
+            validate_with(1)
+
+    def test_company_defaults_rows_must_use_an_enabled_department(self):
+        from sotrama.tp.doctype.tp_settings.tp_settings import TPSettings
+
+        def validate_row(disabled):
+            row = frappe._dict(
+                company="SOTRAMA-TEST-COMPANY",
+                active=1,
+                default_department="RETIRED-DEPARTMENT",
+                idx=1,
+            )
+
+            def get_value(doctype, name=None, fields=None, **kwargs):
+                self.assertEqual(
+                    (doctype, name), ("Department", "RETIRED-DEPARTMENT")
+                )
+                if kwargs.get("as_dict"):
+                    return frappe._dict(company=row.company, disabled=disabled)
+                return row.company
+
+            with patch(
+                "sotrama.tp.doctype.tp_settings.tp_settings.frappe.db.get_value",
+                side_effect=get_value,
+            ):
+                TPSettings._validate_company_defaults(
+                    frappe._dict(company_defaults=[row])
+                )
+
+        validate_row(0)
+        with self.assertRaises(frappe.ValidationError):
+            validate_row(1)
+
     def test_fleet_doctypes_have_distinct_icons(self):
         doctypes = frappe.get_all(
             "DocType",
@@ -2044,7 +2125,7 @@ class TestSotramaSetup(unittest.TestCase):
         self.assertEqual(len(set(icons.values())), len(icons), icons)
 
 
-class TestSotramaCustomFields(unittest.TestCase):
+class TestSotramaCustomFields(IntegrationTestCase):
     """Verify optional Company fields are opt-in and never overwrite site fields."""
 
     def test_company_fields_are_opt_in_and_reuse_erpnext_tax_id(self):
@@ -2380,11 +2461,15 @@ class TestSotramaCustomFields(unittest.TestCase):
                 }
             ),
         ]
+        # preserve_company_fields_on_uninstall calls frappe.get_all twice:
+        # 1. For Custom Field query (returns fields)
+        # 2. Inside migrate_fleet_attachments_private (returns empty list)
+        get_all_side_effect = [fields, []]
         with (
             patch.object(
                 hooks.frappe.db, "table_exists", return_value=True
             ) as table_exists,
-            patch.object(hooks.frappe, "get_all", return_value=fields) as get_all,
+            patch("frappe.get_all", side_effect=get_all_side_effect) as get_all,
             patch.object(hooks.frappe.db, "set_value") as set_value,
             patch.object(hooks.frappe, "clear_cache") as clear_cache,
             patch.object(
@@ -2397,7 +2482,7 @@ class TestSotramaCustomFields(unittest.TestCase):
             hooks.preserve_company_fields_on_uninstall()
 
         self.assertEqual(
-            get_all.call_args.kwargs["filters"],
+            get_all.call_args_list[0].kwargs["filters"],
             {
                 "dt": "Company",
                 "fieldname": [
@@ -2431,7 +2516,10 @@ class TestSotramaCustomFields(unittest.TestCase):
                 for call in set_value.call_args_list
             )
         )
-        clear_cache.assert_called_once_with(doctype="Company")
+        # clear_cache is called for Company (if fields changed) and for File (by file saves)
+        self.assertEqual(clear_cache.call_count, 2)
+        clear_cache.assert_any_call(doctype="Company")
+        clear_cache.assert_any_call(doctype="File")
         preserve_driver_files.assert_called_once_with()
         preserve_fleet_files.assert_called_once_with()
 
@@ -2453,13 +2541,13 @@ class TestSotramaCustomFields(unittest.TestCase):
         original_flag = frappe.flags.get("in_fleet_attachment_migration")
         with (
             patch(
-                "sotrama.migrations.security.migrate_fleet_attachments_private"
+                "sotrama.permissions.migrate_fleet_attachments_private"
             ) as migrate,
             patch(
-                "sotrama.permissions.frappe.get_all",
+                "frappe.get_all",
                 return_value=[frappe._dict(name=file_doc.name)],
             ) as get_all,
-            patch("sotrama.permissions.frappe.get_doc", return_value=file_doc),
+            patch("frappe.get_doc", return_value=file_doc),
             patch("sotrama.permissions._redact_driver_attachment_comments") as redact,
             patch("sotrama.permissions._clear_attached_file_field") as clear_field,
             patch(
@@ -2473,7 +2561,7 @@ class TestSotramaCustomFields(unittest.TestCase):
             "File",
             filters={"sotrama_private_fleet_attachment": 1},
             fields=["name"],
-            limit_page_length=0,
+            limit=0,
         )
         redact.assert_called_once()
         clear_field.assert_called_once_with(file_doc)

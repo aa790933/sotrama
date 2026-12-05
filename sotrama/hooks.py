@@ -67,6 +67,31 @@ scheduler_events = {
 }
 
 
+# Global search — make TP doctypes discoverable in Frappe global search.
+# Frappe reads this hook per active Domain plus "Default" and expects
+# {"doctype": ...} entries (see update_global_search_doctypes in
+# frappe/desk/doctype/global_search_settings/global_search_settings.py).
+# A DocType is only indexed once its meta exposes global-search fields
+# (frappe/model/meta.py get_global_search_fields), which the DocTypes listed
+# here opt into with show_name_in_global_search. Child tables are never
+# global-search documents, so Vehicle Document stays out of this list.
+global_search_doctypes = {
+    "Default": [
+        {"doctype": "Fleet Vehicle"},
+        {"doctype": "Fleet Driver"},
+        {"doctype": "Maintenance Job Card"},
+        {"doctype": "Fleet Maintenance Plan"},
+        {"doctype": "Vehicle Inspection"},
+        {"doctype": "Breakdown Incident"},
+        {"doctype": "Operational Task"},
+        {"doctype": "Company Classification"},
+        {"doctype": "Vehicle Make"},
+        {"doctype": "Vehicle Model"},
+        {"doctype": "Risk Opportunity"},
+    ]
+}
+
+
 # ---------------------------------------------------------------------------
 # Desk assets are registered per DocType; no global bundle is needed.
 # ---------------------------------------------------------------------------
@@ -189,6 +214,12 @@ doc_events = {
         "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
         "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
     },
+    "Risk Opportunity": {
+        "on_update": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
+        "on_update_after_submit": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
+        "after_delete": "sotrama.permissions.remove_unsafe_fleet_docshares_for_document",
+        "on_trash": "sotrama.tp.validation.prevent_submitted_fleet_record_deletion",
+    },
 }
 
 has_permission = {
@@ -203,6 +234,7 @@ has_permission = {
     "Maintenance Job Card": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Vehicle Meter Reading": "sotrama.permissions.vehicle_meter_reading_has_permission",
     "Company Classification": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Risk Opportunity": "sotrama.permissions.enforce_fleet_company_user_permissions",
 }
 
 # Frappe 16 form docinfo and the attachment gallery use get_all(), bypassing

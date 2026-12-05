@@ -39,7 +39,7 @@ def check_driver_license_expiry():
                 "transport_kind": ["in", regulated_transport_kinds],
             },
             pluck="driver",
-            limit_page_length=0,
+            limit=0,
         )
         if driver_name
     }
@@ -48,7 +48,7 @@ def check_driver_license_expiry():
         "Fleet Driver",
         filters={"status": "Active", "docstatus": 1},
         fields=["name", "driver_name", "license_expiry", "safety_training_expiry"],
-        limit_page_length=0,
+        limit=0,
     )
     regulated_driver_names.intersection_update(driver.name for driver in drivers)
 
@@ -73,7 +73,7 @@ def check_driver_license_expiry():
                 "modified",
             ],
             order_by="parent asc, test_date desc, idx desc",
-            limit_page_length=0,
+            limit=0,
         )
         for record in compliance_records:
             compliance_records_by_driver.setdefault(record.parent, []).append(record)
@@ -112,7 +112,7 @@ def check_driver_license_expiry():
         ],
         fields=["name", "reference_name", "description", "status"],
         order_by="creation asc, name asc",
-        limit_page_length=0,
+        limit=0,
     )
     todos_by_driver = {}
     for todo in existing_todos:

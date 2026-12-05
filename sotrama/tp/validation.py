@@ -139,6 +139,34 @@ def validate_active_driver(driver_name: str, company: str | None = None):
     return driver
 
 
+def validate_active_company_employee(
+    company: str | None, employee: str | None, *, label: str, doctype: str
+):
+    """Require an active Employee of ``company`` for a supervisor-style link.
+
+    The lookup is filtered by Company, so an Employee of another Company is
+    simply not found. ``label`` carries the caller's wording for the message.
+    """
+    if not employee:
+        return
+
+    from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
+        _validate_workshop_employee_lookup_access,
+    )
+
+    _validate_workshop_employee_lookup_access(company, doctype)
+    employee_data = frappe.db.get_value(
+        "Employee",
+        {"name": employee, "company": company},
+        ["company", "status"],
+        as_dict=True,
+    )
+    if not employee_data:
+        frappe.throw(_("{0} must be an Employee of the Vehicle Company.").format(label))
+    if employee_data.status != "Active":
+        frappe.throw(_("{0} must be an Active Employee.").format(label))
+
+
 def validate_professional_transport_certificate(driver_name: str, transport_kind: str):
     """Enforce Road Code 26-09 Articles 79–80 for regulated transport work.
 
@@ -254,7 +282,7 @@ def get_vehicle_status_before_out_of_service(vehicle_name: str):
                 "status": ["not in", ["Resolved", "Closed"]],
             },
             fields=["creation", "previous_vehicle_status"],
-            limit_page_length=0,
+            limit=0,
         )
     )
     causes.extend(
@@ -267,7 +295,7 @@ def get_vehicle_status_before_out_of_service(vehicle_name: str):
                 "critical_defect_cleared_by": ["is", "not set"],
             },
             fields=["creation", "previous_vehicle_status"],
-            limit_page_length=0,
+            limit=0,
         )
     )
 
@@ -310,6 +338,23 @@ def get_open_vehicle_safety_holds(
             "Vehicle Inspection", inspection_filters
         ),
     }
+
+
+def prevent_submitted_company_change(previous, company: str | None, message: str):
+    """Keep the owning Company fixed once an operational master is submitted.
+
+    Sotrama has no controlled inter-company transfer workflow, so rewriting the
+    Company of a submitted record would silently move its history to another
+    legal entity. ``message`` carries the caller's DocType-specific guidance
+    towards the supported alternative.
+    """
+    if (
+        previous
+        and previous.docstatus == 1
+        and previous.company
+        and previous.company != company
+    ):
+        frappe.throw(message)
 
 
 def prevent_submitted_fleet_record_deletion(doc, method=None):

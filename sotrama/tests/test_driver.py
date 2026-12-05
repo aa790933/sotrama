@@ -1,20 +1,15 @@
-import unittest
-
 # Frappe integration tests for Sotrama driver behavior.
 import uuid
 from unittest.mock import Mock, patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
-from sotrama.tests.helpers import (
-    _delete_test_record,
-    _get_test_company,
-    _sotrama_package_path,
-)
+from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
 
 
-class TestDriver(unittest.TestCase):
+class TestDriver(IntegrationTestCase):
     """Test Driver doctype validation."""
 
     def test_off_road_operator_can_be_recorded_without_road_licence(self):
@@ -38,8 +33,7 @@ class TestDriver(unittest.TestCase):
         driver.insert()  # Should not throw, just msgprint
         frappe.delete_doc("Fleet Driver", driver.name, ignore_on_trash=True)
 
-
-class TestDriverStatusWorkflow(unittest.TestCase):
+class TestDriverStatusWorkflow(IntegrationTestCase):
     def setUp(self):
         self.company = _get_test_company()
         self.driver = frappe.new_doc("Fleet Driver")
@@ -49,10 +43,6 @@ class TestDriverStatusWorkflow(unittest.TestCase):
         self.driver.license_expiry = add_days(today(), 365)
         self.driver.insert(ignore_permissions=True)
         self.driver.submit()
-
-    def tearDown(self):
-        if frappe.db.exists("Fleet Driver", self.driver.name):
-            _delete_test_record("Fleet Driver", self.driver.name)
 
     def test_driver_status_uses_audited_transitions_and_revalidates_on_reactivation(
         self,
@@ -83,8 +73,7 @@ class TestDriverStatusWorkflow(unittest.TestCase):
             any("Terminated" in (comment.content or "") for comment in comments)
         )
 
-
-class TestDriverFileMetadataPrivacy(unittest.TestCase):
+class TestDriverFileMetadataPrivacy(IntegrationTestCase):
     def test_duplicate_file_rows_sharing_driver_content_hash_remain_hr_only(self):
         from sotrama.permissions import (
             _secure_duplicate_driver_file_rows,
@@ -110,7 +99,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
             patch("frappe.db.exists", return_value="FILE-DRIVER-SOURCE"),
         ):
             self.assertTrue(is_driver_private_attachment(duplicate))
-            with patch("frappe.get_roles", return_value=["Fleet Manager"]):
+            with patch("frappe.get_roles", return_value=["Fleet Manager"]):  # FLEET_ROLES
                 self.assertFalse(
                     file_has_permission(
                         duplicate, user="fleet@example.invalid", ptype="read"
@@ -280,10 +269,11 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
                 "frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
             ),
+            patch("frappe.db.has_column", return_value=False),
             patch("frappe.get_all", return_value=[frappe._dict(name=file_doc.name)]),
             patch("frappe.get_doc", return_value=file_doc),
-            patch("sotrama.migrations.security._validate_driver_private_file_paths"),
-            patch("sotrama.migrations.security._remove_private_driver_file_shares"),
+            patch("sotrama.permissions._validate_driver_private_file_paths"),
+            patch("sotrama.permissions._remove_private_driver_file_shares"),
         ):
             migrate_driver_private_attachments()
         file_doc.save.assert_called_once_with(ignore_permissions=True)
@@ -393,8 +383,8 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
 
         self.assertTrue(file_has_permission(None, user="workshop@example.invalid"))
         with (
-            patch("sotrama.permissions.frappe.get_roles", return_value=["Workshop"]),
-            patch("sotrama.permissions.frappe.get_meta") as get_meta,
+            patch("frappe.get_roles", return_value=["Workshop"]),
+            patch("frappe.get_meta") as get_meta,
         ):
             get_meta.return_value.has_field.return_value = True
             condition = file_query_conditions("workshop@example.invalid")
@@ -402,7 +392,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
         self.assertIn("sotrama_private_driver_attachment", condition)
         self.assertIn("Driver Compliance Record", condition)
 
-        with patch("sotrama.permissions.frappe.get_roles", return_value=["HR Manager"]):
+        with patch("frappe.get_roles", return_value=["HR Manager"]):
             hr_condition = file_query_conditions("hr@example.invalid")
         self.assertIn("Fleet Driver", hr_condition)
         self.assertIn("NOT IN", hr_condition)
@@ -581,8 +571,7 @@ class TestDriverFileMetadataPrivacy(unittest.TestCase):
             )
         get_attachments.assert_not_called()
 
-
-class TestDriverIntegration(unittest.TestCase):
+class TestDriverIntegration(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_driver_employee_link_remains_available_and_optional_by_default(self):
@@ -943,7 +932,10 @@ class TestDriverIntegration(unittest.TestCase):
             ["company", "status"],
             as_dict=True,
         )
-        validate_company.assert_called_once_with("COMPANY-A", "Employee")
+        # validate_company_access is called twice: once for the driver's company
+        # and once for the employee's company (which are the same in this test)
+        self.assertEqual(validate_company.call_count, 2)
+        validate_company.assert_any_call("COMPANY-A", "Employee")
 
     def test_only_post_incident_inspections_can_reference_an_inactive_driver(self):
         inspection = frappe.new_doc("Vehicle Inspection")
@@ -1214,13 +1206,10 @@ class TestDriverIntegration(unittest.TestCase):
             save=Mock(),
         )
         with (
-            patch(
-                "sotrama.permissions.frappe.get_all",
-                return_value=[frappe._dict(name=file_doc.name)],
-            ),
-            patch("sotrama.permissions.frappe.get_doc", return_value=file_doc),
+            patch("frappe.get_all", return_value=[frappe._dict(name=file_doc.name)]),
+            patch("frappe.get_doc", return_value=file_doc),
             patch("sotrama.migrations.security._ensure_driver_file_privacy_field"),
-            patch("sotrama.migrations.security._remove_private_driver_file_shares"),
+            patch("sotrama.permissions._remove_private_driver_file_shares"),
         ):
             migrate_driver_private_attachments()
         self.assertEqual(file_doc.is_private, 1)
@@ -1242,17 +1231,17 @@ class TestDriverIntegration(unittest.TestCase):
         with (
             patch("sotrama.migrations.security._ensure_driver_file_privacy_field"),
             patch(
-                "sotrama.permissions.frappe.get_meta",
+                "frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
             ),
-            patch("sotrama.permissions.frappe.db.has_column", return_value=False),
+            patch("frappe.db.has_column", return_value=False),
             patch(
-                "sotrama.permissions.frappe.get_all",
+                "frappe.get_all",
                 return_value=[frappe._dict(name=file_doc.name)],
             ) as get_all,
-            patch("sotrama.permissions.frappe.get_doc", return_value=file_doc),
-            patch("sotrama.migrations.security._validate_driver_private_file_paths"),
-            patch("sotrama.migrations.security._remove_private_driver_file_shares"),
+            patch("frappe.get_doc", return_value=file_doc),
+            patch("sotrama.permissions._validate_driver_private_file_paths"),
+            patch("sotrama.permissions._remove_private_driver_file_shares"),
         ):
             migrate_driver_private_attachments()
 
@@ -1273,7 +1262,7 @@ class TestDriverIntegration(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.permissions.frappe.get_all",
+                "frappe.get_all",
                 side_effect=[
                     [frappe._dict(name=remote_file.name)],
                     [
@@ -1286,17 +1275,18 @@ class TestDriverIntegration(unittest.TestCase):
                             content='<a href="https%3A%2F%2Fexample.invalid%2Fdriver-certificate.pdf">certificate</a>',
                         ),
                     ],
+                    [],  # For DocShare query in _remove_private_driver_file_shares
                 ],
             ),
-            patch("sotrama.permissions.frappe.get_doc", return_value=remote_file),
-            patch("sotrama.permissions.frappe.log_error") as log_error,
-            patch("sotrama.permissions.frappe.db.set_value") as set_value,
+            patch("frappe.get_doc", return_value=remote_file),
+            patch("frappe.log_error") as log_error,
+            patch("frappe.db.set_value") as set_value,
             patch("sotrama.migrations.security._ensure_driver_file_privacy_field"),
             patch(
-                "sotrama.permissions.frappe.get_meta",
+                "frappe.get_meta",
                 return_value=frappe._dict(has_field=Mock(return_value=False)),
             ),
-            patch("sotrama.migrations.security._remove_private_driver_file_shares"),
+            patch("sotrama.permissions._remove_private_driver_file_shares"),
         ):
             migrate_driver_private_attachments()
         self.assertIsNone(remote_file.attached_to_doctype)
@@ -1328,13 +1318,13 @@ class TestDriverIntegration(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.permissions.frappe.get_all",
+                "frappe.get_all",
                 side_effect=[
                     [frappe._dict(name=remote_file.name)],
                     [frappe._dict(name=remote_file.name)],
                 ],
             ),
-            patch("sotrama.permissions.frappe.get_doc", return_value=remote_file),
+            patch("frappe.get_doc", return_value=remote_file),
             patch("sotrama.permissions._ensure_driver_file_privacy_field"),
             patch("sotrama.permissions._redact_driver_attachment_comments") as redact,
             patch("sotrama.permissions._clear_attached_file_field") as clear_field,
@@ -1391,7 +1381,7 @@ class TestDriverIntegration(unittest.TestCase):
         )
         with (
             patch(
-                "sotrama.permissions.frappe.get_all",
+                "frappe.get_all",
                 side_effect=[
                     [
                         frappe._dict(
@@ -1410,7 +1400,7 @@ class TestDriverIntegration(unittest.TestCase):
                 ],
             ),
             patch(
-                "sotrama.permissions.frappe.get_doc",
+                "frappe.get_doc",
                 side_effect=lambda doctype, name: {
                     source_file.name: source_file,
                     duplicate_file.name: duplicate_file,
@@ -1435,3 +1425,108 @@ class TestDriverIntegration(unittest.TestCase):
         self.assertEqual(redact.call_count, 2)
         self.assertEqual(clear_field.call_count, 2)
         self.assertEqual(remove_shares.call_count, 2)
+
+class TestDriverEmployeeCompanyPermission(IntegrationTestCase):
+    """Test Company User Permission enforcement on Employee read in Driver._validate_employee_link."""
+
+    def setUp(self):
+        self.company = _get_test_company()
+
+    def test_employee_link_blocks_when_no_company_user_permission(
+        self,
+    ):
+        """Fleet Manager without Company User Permission on Employee cannot link Driver to Employee."""
+        from sotrama.tp.doctype.fleet_driver.fleet_driver import FleetDriver as Driver
+
+        driver = frappe.new_doc("Fleet Driver")
+        driver.driver_name = "Test Driver Employee Permission"
+        driver.company = self.company
+        driver.license_number = "TEST-LIC-001"
+        driver.license_expiry = add_days(today(), 365)
+        driver.employee = "HR-EMP-001"
+
+        with (
+            patch("frappe.get_doc") as mock_get_doc,
+            patch("frappe.db.get_value") as mock_get_value,
+            patch("frappe.get_roles", return_value=["Fleet Manager"]),
+            patch("sotrama.tp.settings.get_tp_setting", return_value=1),
+            self.assertRaises(frappe.PermissionError),
+        ):
+            mock_employee = frappe._dict(
+                name="HR-EMP-001",
+                company="OTHER-COMPANY",
+                status="Active",
+                employee_name="HR Employee",
+                company_email="hr@example.com",
+                date_of_joining=today(),
+                check_permission=Mock(),
+            )
+            mock_get_doc.return_value = mock_employee
+
+            def get_value_side_effect(doctype, filters, fields, as_dict=True):
+                if doctype == "Employee" and filters.get("name") == "HR-EMP-001":
+                    return frappe._dict(
+                        company="OTHER-COMPANY",
+                        status="Active",
+                    )
+                return None
+
+            mock_get_value.side_effect = get_value_side_effect
+
+            with patch(
+                "sotrama.tp.settings.validate_company_access"
+            ) as mock_validate:
+                mock_validate.side_effect = frappe.PermissionError(
+                    "No Company User Permission for OTHER-COMPANY"
+                )
+                Driver._validate_employee_link(driver)
+
+    def test_employee_link_allows_when_company_user_permission_exists(
+        self,
+    ):
+        """Fleet Manager WITH Company User Permission on Employee can link Driver to Employee."""
+        from sotrama.tp.doctype.fleet_driver.fleet_driver import FleetDriver as Driver
+
+        driver = frappe.new_doc("Fleet Driver")
+        driver.driver_name = "Test Driver Employee Permission OK"
+        driver.company = self.company
+        driver.license_number = "TEST-LIC-002"
+        driver.license_expiry = add_days(today(), 365)
+        driver.employee = "HR-EMP-002"
+
+        with (
+            patch("frappe.get_doc") as mock_get_doc,
+            patch("frappe.db.get_value") as mock_get_value,
+            patch("frappe.get_roles", return_value=["Fleet Manager"]),
+            patch("sotrama.tp.settings.get_tp_setting", return_value=1),
+        ):
+            mock_employee = frappe._dict(
+                name="HR-EMP-002",
+                company=self.company,
+                status="Active",
+                employee_name="HR Employee 2",
+                company_email="hr2@example.com",
+                date_of_joining=today(),
+                check_permission=Mock(),
+            )
+            mock_get_doc.return_value = mock_employee
+
+            def get_value_side_effect(doctype, filters, fields=None, as_dict=True, **kwargs):
+                if doctype == "Employee" and filters.get("name") == "HR-EMP-002":
+                    return frappe._dict(
+                        company=self.company,
+                        status="Active",
+                    )
+                if doctype == "Fleet Driver":
+                    return None
+                return None
+
+            mock_get_value.side_effect = get_value_side_effect
+
+            with patch(
+                "sotrama.tp.settings.validate_company_access"
+            ) as mock_validate:
+                mock_validate.return_value = None
+                Driver._validate_employee_link(driver)
+
+            self.assertEqual(driver.company, self.company)

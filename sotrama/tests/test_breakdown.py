@@ -1,46 +1,28 @@
-import unittest
-
 # Frappe integration tests for Sotrama breakdown behavior.
 import uuid
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
-from sotrama.tests.helpers import (
-    _delete_test_record,
-    _get_test_company,
-)
+from sotrama.tests.helpers import _get_test_company
 
 
-class TestBreakdownIncident(unittest.TestCase):
+class TestBreakdownIncident(IntegrationTestCase):
     """Test Breakdown Incident validation and workflow."""
 
     def setUp(self):
         self.company = _get_test_company()
         self.vehicle = frappe.new_doc("Fleet Vehicle")
         self.vehicle.company = self.company
-        self.vehicle.license_plate = "TEST-BRK-VEH-001"
+        self.vehicle.license_plate = f"TEST-BRK-{uuid.uuid4().hex[:8]}"
         self.vehicle.vehicle_category = "Truck"
         self.vehicle.insert()
         self.vehicle.submit()
         self.created_breakdowns = []
         self.created_inspections = []
         self.created_drivers = []
-
-    def tearDown(self):
-        for name in reversed(self.created_inspections):
-            if frappe.db.exists("Vehicle Inspection", name):
-                _delete_test_record("Vehicle Inspection", name)
-        for name in self.created_breakdowns:
-            if frappe.db.exists("Breakdown Incident", name):
-                _delete_test_record("Breakdown Incident", name)
-        for name in self.created_drivers:
-            if frappe.db.exists("Fleet Driver", name):
-                _delete_test_record("Fleet Driver", name)
-        for doctype, name in (("Fleet Vehicle", self.vehicle.name),):
-            if frappe.db.exists(doctype, name):
-                _delete_test_record(doctype, name)
 
     def test_breakdown_date_validation(self):
         """Test that Resolution Date cannot be before Incident Date."""
@@ -327,8 +309,7 @@ class TestBreakdownIncident(unittest.TestCase):
             "Out of Service",
         )
 
-
-class TestBreakdownIntegration(unittest.TestCase):
+class TestBreakdownIntegration(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_breakdown_workflow_fields_are_locked_after_submit(self):

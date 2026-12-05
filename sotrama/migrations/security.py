@@ -4,101 +4,16 @@ import frappe
 from frappe import _
 
 from sotrama.permissions import (
-    COMPANY_SCOPED_FLEET_DOCTYPES,
     DRIVER_FILE_PRIVACY_FIELD,
-    FLEET_FILE_PRIVACY_FIELD,
-    SOTRAMA_CHILD_TABLE_DOCTYPES,
-    _clear_attached_file_field,
     _ensure_driver_file_privacy_field,
-    _ensure_fleet_file_privacy_field,
     _is_remote_file,
     _redact_driver_attachment_comments,
     _remove_private_driver_file_shares,
     _secure_duplicate_driver_file_rows,
     _validate_driver_private_file_paths,
     is_driver_private_attachment,
-    prevent_fleet_attachment_content_reuse,
-    secure_duplicate_fleet_file_rows,
 )
 from sotrama.tp.scheduler.common import _user_for_role
-
-
-def migrate_fleet_attachments_private():
-    """Run Fleet File remediation with a narrowly scoped lifecycle bypass flag."""
-    previous_flag = frappe.flags.get("in_fleet_attachment_migration")
-    frappe.flags.in_fleet_attachment_migration = True
-    try:
-        _migrate_fleet_attachments_private()
-    finally:
-        frappe.flags.in_fleet_attachment_migration = previous_flag
-
-
-def _migrate_fleet_attachments_private():
-    """Make every existing Fleet attachment private before company scoping is relied on."""
-    _ensure_fleet_file_privacy_field()
-    attached_doctypes = sorted(
-        COMPANY_SCOPED_FLEET_DOCTYPES | SOTRAMA_CHILD_TABLE_DOCTYPES
-    )
-    fleet_files = frappe.get_all(
-        "File",
-        filters={"attached_to_doctype": ["in", attached_doctypes]},
-        fields=["name", "content_hash"],
-        limit_page_length=0,
-    )
-    fleet_file_by_hash = {}
-
-    for row in fleet_files:
-        file_doc = frappe.get_doc("File", row.name)
-        # Validate every existing hash group, including rows already marked
-        # private, because those rows may never enter File.save/validate below.
-        prevent_fleet_attachment_content_reuse(file_doc)
-        if row.content_hash:
-            fleet_file_by_hash.setdefault(row.content_hash, file_doc)
-        if _is_remote_file(file_doc):
-            attached_doctype = file_doc.attached_to_doctype
-            attached_to_name = file_doc.attached_to_name
-            _redact_driver_attachment_comments(
-                attached_doctype, attached_to_name, file_doc
-            )
-            _clear_attached_file_field(file_doc)
-            file_doc.attached_to_doctype = None
-            file_doc.attached_to_name = None
-            file_doc.attached_to_field = None
-            file_doc.owner = "Administrator"
-            setattr(file_doc, FLEET_FILE_PRIVACY_FIELD, 1)
-            file_doc.is_private = 1
-            file_doc.save(ignore_permissions=True)
-            frappe.log_error(
-                title="Remote Fleet attachment detached",
-                message=(
-                    f"File {file_doc.name} was a remote Fleet attachment and cannot be "
-                    "secured by private site storage. It was detached; replace it with "
-                    "a private upload."
-                ),
-            )
-            continue
-        if file_doc.is_private and (file_doc.file_url or "").startswith("/files/"):
-            # Repair inconsistent legacy rows whose flag is private but whose
-            # URL still points to public storage; validate() will not detect a
-            # flag change because the database already says private.
-            file_doc.handle_is_private_changed()
-            setattr(file_doc, FLEET_FILE_PRIVACY_FIELD, 1)
-            file_doc.save(ignore_permissions=True)
-            continue
-        if file_doc.is_private:
-            if not file_doc.get(FLEET_FILE_PRIVACY_FIELD):
-                setattr(file_doc, FLEET_FILE_PRIVACY_FIELD, 1)
-                file_doc.save(ignore_permissions=True)
-            continue
-        setattr(file_doc, FLEET_FILE_PRIVACY_FIELD, 1)
-        file_doc.is_private = 1
-        file_doc.save(ignore_permissions=True)
-
-    # File.handle_is_private_changed updates every File row sharing a content
-    # hash. A duplicate attached to an unrelated, more widely readable parent
-    # would otherwise become another permission path to the private Fleet blob.
-    for file_doc in fleet_file_by_hash.values():
-        secure_duplicate_fleet_file_rows(file_doc)
 
 
 def migrate_driver_private_attachments():
@@ -232,7 +147,7 @@ def remediate_fleet_alert_todo_assignments():
             "reference_name",
             "allocated_to",
         ],
-        limit_page_length=0,
+        limit=0,
     )
     driver_names = {
         todo.reference_name
@@ -244,7 +159,7 @@ def remediate_fleet_alert_todo_assignments():
             "Fleet Driver",
             filters={"name": ["in", sorted(driver_names)]},
             fields=["name", "driver_name", "license_expiry", "safety_training_expiry"],
-            limit_page_length=0,
+            limit=0,
         )
         if driver_names
         else []

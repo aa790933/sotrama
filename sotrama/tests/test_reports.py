@@ -1,14 +1,14 @@
 import json
-import unittest
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from sotrama.tests.helpers import _sotrama_package_path
 
 
-class TestFleetReports(unittest.TestCase):
+class TestFleetReports(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_fleet_report_company_filters_use_permission_scoped_link_lookup(self):
@@ -48,8 +48,8 @@ class TestFleetReports(unittest.TestCase):
             ],
             group_by="company",
             order_by="company asc",
-            start=0,
-            page_length=20,
+            offset=0,
+            limit=20,
         )
         self.assertEqual(result, [["SOTRAMA"]])
 
@@ -108,7 +108,7 @@ class TestFleetReports(unittest.TestCase):
             patch.object(
                 frappe,
                 "get_list",
-                side_effect=[[visible_vehicle], [], []],
+                side_effect=[[visible_vehicle], [], [], []],
             ),
             patch.object(frappe.db, "get_default", return_value="DZD"),
         ):
@@ -244,14 +244,14 @@ class TestFleetReports(unittest.TestCase):
             ],
             filters={"name": "__sotrama_missing_maintenance_job_card__"},
             group_by="vehicle",
-            limit_page_length=0,
+            limit=0,
         )
         distance_rows = frappe.get_list(
             "Operational Task",
             fields=["vehicle", {"SUM": "distance_covered", "as": "distance_km"}],
             filters={"name": "__sotrama_missing_operational_task__"},
             group_by="vehicle",
-            limit_page_length=0,
+            limit=0,
         )
 
         self.assertEqual(maintenance_rows, [])

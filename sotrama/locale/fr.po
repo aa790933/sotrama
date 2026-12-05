@@ -1,3 +1,5 @@
+
+
 msgid ""
 msgstr ""
 "Project-Id-Version: Sotrama 1.3.6\n"
@@ -781,10 +783,6 @@ msgstr "Coût de la main-d'œuvre"
 msgid "Sotrama | Algerian Public Works Fleet Management"
 msgstr "Sotrama | Gestion du parc de travaux publics"
 
-msgid "VEHICLE INSPECTION"
-msgstr "CONTRÔLE DU VÉHICULE"
-
-msgctxt "fr"
 msgid "VEHICLE INSPECTION"
 msgstr "CONTRÔLE DU VÉHICULE"
 
@@ -2909,6 +2907,9 @@ msgstr "Le centre de coûts par défaut doit être un centre actif de niveau ter
 msgid "Default Cost Center must belong to the Default Company."
 msgstr "Le centre de coûts par défaut doit appartenir à la société par défaut."
 
+msgid "Default Department must be an enabled Department."
+msgstr "Le département par défaut doit être un département actif."
+
 msgid "Default Department must belong to the Default Company."
 msgstr "Le département par défaut doit appartenir à la société par défaut."
 
@@ -2920,6 +2921,9 @@ msgstr "Le magasin de pièces de rechange par défaut doit être un magasin acti
 
 msgid "Default Parts Warehouse must belong to the Default Company."
 msgstr "Le magasin de pièces de rechange par défaut doit appartenir à la société par défaut."
+
+msgid "Department must be an enabled Department."
+msgstr "Le département doit être un département actif."
 
 msgid "Department must belong to the Vehicle Company."
 msgstr "Le département doit appartenir à la société du véhicule."
@@ -3058,9 +3062,6 @@ msgstr "La déclaration de panne liée {0} n'existe pas."
 
 msgid "Maintenance Due: {0} (Vehicle: {1})"
 msgstr "Maintenance à effectuer : {0} (véhicule : {1})"
-
-msgid "Maintenance Due: {0} (Vehicle: {1})\n{2}"
-msgstr "Maintenance à effectuer : {0} (véhicule : {1})\n{2}"
 
 msgid "Maintenance Job Card Company must match its Vehicle Company."
 msgstr "La société de la fiche d'intervention doit correspondre à celle du véhicule."
@@ -3221,11 +3222,17 @@ msgstr "Le conducteur au moment de l'incident n'existe pas."
 msgid "The Inspection Driver does not exist."
 msgstr "Le conducteur du contrôle n'existe pas."
 
+msgid "The Inspection Supervisor"
+msgstr "Le responsable de l'inspection"
+
 msgid "The Inspection Supervisor must be an Active Employee."
 msgstr "Le responsable du contrôle doit être un salarié actif."
 
 msgid "The Fleet Maintenance Plan must belong to the Job Card Company."
 msgstr "Le plan de maintenance doit appartenir à la société de la fiche d'intervention."
+
+msgid "The Task Supervisor"
+msgstr "Le responsable de la tâche"
 
 msgid "The Task Supervisor must be an Active Employee."
 msgstr "Le responsable de la tâche doit être un salarié actif."
@@ -3352,9 +3359,6 @@ msgstr "Vous ne disposez pas d'un accès en lecture à cette fiche Conducteur da
 
 msgid "A readable Driver record is required to load its document details."
 msgstr "Une fiche Conducteur accessible en lecture est nécessaire pour charger les détails de ses documents."
-
-msgid "Driver private-file migration stopped because file paths need manual resolution:\n{0}"
-msgstr "La migration des fichiers privés des conducteurs a été interrompue : certains chemins doivent être vérifiés manuellement :\n{0}"
 
 msgid "Remote links are not allowed for Driver HR/compliance attachments. Upload a private file instead."
 msgstr "Les liens externes ne sont pas autorisés pour les pièces RH ou de conformité des conducteurs. Téléversez plutôt un fichier privé."
@@ -3542,6 +3546,9 @@ msgstr "La classification de la société à la ligne {0} appartient à une autr
 msgid "Department in Company Defaults row {0} belongs to another Company."
 msgstr "Le département de la ligne {0} des paramètres par société appartient à une autre société."
 
+msgid "Department in Company Defaults row {0} must be an enabled Department."
+msgstr "Le département de la ligne {0} des paramètres par société doit être un département actif."
+
 msgid "Cost Center in Company Defaults row {0} must be an enabled leaf Cost Center for that Company."
 msgstr "Le centre de coûts de la ligne {0} doit être un centre actif de niveau terminal appartenant à cette société."
 
@@ -3562,6 +3569,12 @@ msgstr " et "
 
 msgid "The Inspection Supervisor must be an Employee of the Vehicle Company."
 msgstr "Le responsable de l'inspection doit être un salarié de la société du véhicule."
+
+msgid "{0} must be an Employee of the Vehicle Company."
+msgstr "{0} doit être un salarié de la société du véhicule."
+
+msgid "{0} must be an Active Employee."
+msgstr "{0} doit être un salarié actif."
 
 msgid "A submitted inspection with a safety-critical defect cannot be cancelled. Complete a successful follow-up inspection to clear the vehicle safety hold."
 msgstr "Une inspection validée présentant un défaut critique pour la sécurité ne peut pas être annulée. Effectuez une inspection de suivi concluante pour lever l'immobilisation de sécurité du véhicule."
@@ -3589,9 +3602,6 @@ msgstr "{0} est géré par le processus d'inspection et ne peut pas être modifi
 
 msgid "Linked Issue is managed by the inspection workflow and cannot be edited directly."
 msgstr "L'incident lié est géré par le processus d'inspection et ne peut pas être modifié directement."
-
-msgid "Created from Vehicle Inspection {0}.\n\n{1}"
-msgstr "Créé à partir de l'inspection du véhicule {0}.\n\n{1}"
 
 msgid "Added {0} missing public-works designations to Frappe HR."
 msgstr "{0} désignations manquantes des travaux publics ont été ajoutées à Frappe RH."
@@ -4220,8 +4230,6 @@ msgstr "Relevé historique utilisé pour calculer les échéances du plan. Il ne
 msgid "Opening meter snapshot created during upgrade; the original reading date was unavailable."
 msgstr "Relevé initial du compteur créé lors de la mise à niveau ; la date du relevé d'origine n'était pas disponible."
 
-# French source labels used by the E.MNT.03 print format.
-
 msgid "Compteur horaire après (h)"
 msgstr "Compteur horaire après (h)"
 
@@ -4390,8 +4398,6 @@ msgstr "Visa technicien"
 msgid "Visas et signatures"
 msgstr "Visas et signatures"
 
-# French translations for meter history and maintenance workflow strings.
-
 msgid "Event Order"
 msgstr "Ordre de l’événement"
 
@@ -4442,3 +4448,252 @@ msgstr "Statut de remise en service"
 
 msgid "Date et heure d'approbation"
 msgstr "Date et heure d'approbation"
+
+msgid "Vehicle Make records for construction and public-works fleet operations."
+msgstr "Registres des marques de véhicules pour les opérations de construction et de travaux publics."
+
+msgid "Vehicle Model records for construction and public-works fleet operations."
+msgstr "Registres des modèles de véhicules pour les opérations de construction et de travaux publics."
+
+msgid "Vehicle records for construction and public-works fleet operations."
+msgstr "Registres des véhicules pour les opérations de construction et de travaux publics."
+
+msgid "Workflow Status"
+msgstr "Statut du flux de travail"
+
+msgid "Évaluation"
+msgstr "Évaluation"
+
+msgid "A new Risk Opportunity must start in Draft status."
+msgstr "Une nouvelle opportunité de risque doit commencer au statut Brouillon."
+
+msgid "Acquisition Value"
+msgstr "Valeur d'acquisition"
+
+msgid "Action Plan"
+msgstr "Plan d'action"
+
+msgid "Approval"
+msgstr "Approbation"
+
+msgid "Approved logistics plans for allocating fleet equipment, drivers and operators to construction and public-works activities."
+msgstr "Plans logistiques approuvés pour allouer l'équipement de flotte, les conducteurs et les opérateurs aux activités de construction et de travaux publics."
+
+msgid "Automatically populated from the latest approved meter reading at the task start time."
+msgstr "Rempli automatiquement à partir du dernier relevé de compteur approuvé au début de la tâche."
+
+msgid "Breakdown Incident records for construction and public-works fleet operations."
+msgstr "Enregistrements des incidents de panne pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Breakdown Photo records for construction and public-works fleet operations."
+msgstr "Enregistrements des photos de panne pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Chef de Parc"
+msgstr "Chef de Parc"
+
+msgid "Company Classification records for construction and public-works fleet operations."
+msgstr "Enregistrements de classification d'entreprise pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Current Value"
+msgstr "Valeur actuelle"
+
+msgid "Deadline"
+msgstr "Date limite"
+
+msgid "Deadline is in the past. Please review urgency."
+msgstr "La date limite est passée. Veuillez examiner l'urgence."
+
+msgid "Description du Risque / Opportunité"
+msgstr "Description du Risque / Opportunité"
+
+msgid "Description of the risk or opportunity identified"
+msgstr "Description du risque ou de l'opportunité identifié"
+
+msgid "Directeur Général\n\n\nSignature:_________________"
+msgstr "Directeur Général\n\n\nSignature:_________________"
+
+msgid "Document Reference"
+msgstr "Référence du document"
+
+msgid "Driver records for construction and public-works fleet operations."
+msgstr "Enregistrements des conducteurs pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Délai"
+msgstr "Délai"
+
+msgid "E.MNG.11"
+msgstr "E.MNG.11"
+
+msgid "Enregistrement (Preuves)"
+msgstr "Enregistrement (Preuves)"
+
+msgid "Enter the actual meter reading at task completion; the approved start reading is populated from meter history."
+msgstr "Saisissez le relevé de compteur réel à l'achèvement de la tâche ; le relevé de départ approuvé est rempli à partir de l'historique des compteurs."
+
+msgid "Equipment, people, schedule and task assignment rows within a Fleet Logistics Plan."
+msgstr "Lignes d'équipement, de personnes, de planning et d'affectation de tâches dans un Plan Logistique de Flotte."
+
+msgid "Evaluation"
+msgstr "Évaluation"
+
+msgid "Evaluation & Action"
+msgstr "Évaluation & Action"
+
+msgid "Evidence Record"
+msgstr "Enregistrement des preuves"
+
+msgid "Fleet Maintenance Plan records for construction and public-works fleet operations."
+msgstr "Enregistrements du plan de maintenance de flotte pour les opérations de construction et de travaux publics."
+
+msgid "ISO 9001:2015 Risk & Opportunity Register per E.MNG.11"
+msgstr "Registre des risques et opportunités ISO 9001:2015 selon E.MNG.11"
+
+msgid "Important"
+msgstr "Important"
+
+msgid "Inspection Item records for construction and public-works fleet operations."
+msgstr "Enregistrements des articles d'inspection pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Insurance Value"
+msgstr "Valeur d'assurance"
+
+msgid "Invalid responsible role: {0}"
+msgstr "Rôle de responsable invalide : {0}"
+
+msgid "Job Card Labour records for construction and public-works fleet operations."
+msgstr "Enregistrements de main-d'œuvre de la fiche de tâche pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Job Card Other Cost records for construction and public-works fleet operations."
+msgstr "Enregistrements des autres coûts de la fiche de tâche pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Job Card Part records for construction and public-works fleet operations."
+msgstr "Enregistrements des pièces de la fiche de tâche pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Job Card Photo records for construction and public-works fleet operations."
+msgstr "Enregistrements des photos de la fiche de tâche pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Maintenance Job Card records for construction and public-works fleet operations."
+msgstr "Enregistrements de la fiche de tâche de maintenance pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Maintenance Job Type records for construction and public-works fleet operations."
+msgstr "Enregistrements des types de tâche de maintenance pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Managed by workflow. Do not edit manually."
+msgstr "Géré par le flux de travail. Ne pas modifier manuellement."
+
+msgid "Moderate"
+msgstr "Modéré"
+
+msgid "Operational Task records for construction and public-works fleet operations."
+msgstr "Enregistrements des tâches opérationnelles pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Operator of the assigned machine or equipment; distinct from the road chauffeur."
+msgstr "Opérateur de la machine ou de l'équipement assigné ; distinct du chauffeur routier."
+
+msgid "Pilote du processus\n\n\nSignature:_________________"
+msgstr "Pilote du processus\n\n\nSignature:_________________"
+
+msgid "Plan d'Action"
+msgstr "Plan d'Action"
+
+msgid "Planned actions to address the risk or leverage the opportunity"
+msgstr "Actions planifiées pour traiter le risque ou exploiter l'opportunité"
+
+msgid "Planning Details"
+msgstr "Détails de planification"
+
+msgid "Préparé par"
+msgstr "Préparé par"
+
+msgid "Quantity multiplied by the optional estimated rate; not posted to the Stock Ledger."
+msgstr "Quantité multipliée par le taux estimatif facultatif ; non comptabilisé dans le Grand Livre des Stocks."
+
+msgid "REGISTRE DES RISQUES ET OPPORTUNITÉS"
+msgstr "REGISTRE DES RISQUES ET OPPORTUNITÉS"
+
+msgid "RH"
+msgstr "RH"
+
+msgid "Register vehicles and drivers, plan logistics allocations, and follow daily tasks and breakdowns."
+msgstr "Enregistrer les véhicules et les conducteurs, planifier les allocations logistiques et suivre les tâches quotidiennes et les pannes."
+
+msgid "Resp. Achats"
+msgstr "Resp. Achats"
+
+msgid "Resp. Maintenance"
+msgstr "Resp. Maintenance"
+
+msgid "Resp. Maintenance & Chef de Parc"
+msgstr "Resp. Maintenance & Chef de Parc"
+
+msgid "Responsable"
+msgstr "Responsable"
+
+msgid "Responsable\n\n\nSignature:_________________"
+msgstr "Responsable\n\n\nSignature:_________________"
+
+msgid "Responsibility & Evidence"
+msgstr "Responsabilité et preuves"
+
+msgid "Responsible"
+msgstr "Responsable"
+
+msgid "Risk Description"
+msgstr "Description du risque"
+
+msgid "Risk Details"
+msgstr "Détails du risque"
+
+msgid "Risk Information"
+msgstr "Informations sur le risque"
+
+msgid "Risk Opportunity"
+msgstr "Risque et opportunité"
+
+msgid "Road driver or chauffeur assigned to the task. This is separate from the equipment operator."
+msgstr "Chauffeur routier affecté à la tâche. Ceci est distinct de l'opérateur d'équipement."
+
+msgid "Role responsible for action per E.MNG.11"
+msgstr "Rôle responsable de l'action selon E.MNG.11"
+
+msgid "Révision: V00"
+msgstr "Révision: V00"
+
+msgid "SOTRAMA"
+msgstr "SOTRAMA"
+
+msgid "Salvage Value"
+msgstr "Valeur de récupération"
+
+msgid "Select"
+msgstr "Sélectionner"
+
+msgid "Severity evaluation per E.MNG.11"
+msgstr "Évaluation de la gravité selon E.MNG.11"
+
+msgid "Statut"
+msgstr "Statut"
+
+msgid "Supporting documents or records (inventories, programs, lists, etc.)"
+msgstr "Documents ou registres justificatifs (inventaires, programmes, listes, etc.)"
+
+msgid "Target date for action completion"
+msgstr "Date cible d'achèvement de l'action"
+
+msgid "Tous les Responsables"
+msgstr "Tous les Responsables"
+
+msgid "Under Review"
+msgstr "En cours d'examen"
+
+msgid "Vehicle Document records for construction and public-works fleet operations."
+msgstr "Enregistrements des documents de véhicule pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Vehicle Inspection records for construction and public-works fleet operations."
+msgstr "Enregistrements des inspections de véhicule pour les opérations de construction et de travaux publics de la flotte."
+
+msgid "Directeur Général"
+msgstr "Directeur Général"
+
+msgid "Pilote du processus"
+msgstr "Pilote du processus"

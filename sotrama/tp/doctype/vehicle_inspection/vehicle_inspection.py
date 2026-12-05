@@ -109,33 +109,14 @@ class VehicleInspection(Document):
 
     def _validate_supervisor(self):
         """A supervisor must be an active Employee of the inspected Vehicle Company."""
-        if not self.supervisor:
-            return
-        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
-            _validate_workshop_employee_lookup_access,
-        )
+        from sotrama.tp.validation import validate_active_company_employee
 
-        _validate_workshop_employee_lookup_access(self.company, "Vehicle Inspection")
-        employee = frappe.db.get_value(
-            "Employee",
-            {"name": self.supervisor, "company": self.company},
-            ["company", "status"],
-            as_dict=True,
+        validate_active_company_employee(
+            self.company,
+            self.supervisor,
+            label=_("The Inspection Supervisor"),
+            doctype="Vehicle Inspection",
         )
-        if not employee:
-            frappe.throw(
-                _(
-                    "The Inspection Supervisor must be an Employee of the Vehicle Company."
-                )
-            )
-        if employee.status != "Active":
-            frappe.throw(_("The Inspection Supervisor must be an Active Employee."))
-        if employee.company != self.company:
-            frappe.throw(
-                _(
-                    "The Inspection Supervisor must be an Employee of the Vehicle Company."
-                )
-            )
 
     def on_submit(self):
         self._record_vehicle_meter_reading()

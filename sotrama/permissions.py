@@ -3,15 +3,8 @@
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
-APP_ROLES = {
-    "System Manager",
-    "Fleet Manager",
-    "Workshop",
-    "HR Manager",
-    "Accounts Manager",
-}
+from sotrama.roles import APP_ROLES, HR_FILE_ROLES
 
-HR_FILE_ROLES = {"System Manager", "HR Manager"}
 COMPANY_SCOPED_FLEET_DOCTYPES = {
     "Fleet Vehicle",
     "Fleet Driver",
@@ -23,6 +16,7 @@ COMPANY_SCOPED_FLEET_DOCTYPES = {
     "Maintenance Job Card",
     "Vehicle Meter Reading",
     "Company Classification",
+    "Risk Opportunity",
 }
 COMPANY_SCOPED_FLEET_CHILD_TABLES = {
     "Vehicle Document": ("Fleet Vehicle", "vehicle_documents"),
@@ -259,7 +253,7 @@ def _prevent_cross_company_file_reuse(file_doc, content_hash):
                     "File",
                     filters={**filters, "content_hash": content_hash},
                     fields=fields + ["file_url"],
-                    limit_page_length=0,
+                    limit=0,
                 )
             }
         )
@@ -268,7 +262,7 @@ def _prevent_cross_company_file_reuse(file_doc, content_hash):
             "File",
             filters={**filters, "file_url": file_url},
             fields=fields + ["file_url"],
-            limit_page_length=0,
+            limit=0,
         )
         duplicate_rows.update({row.name: row for row in url_matches})
     duplicates = list(duplicate_rows.values())
@@ -502,7 +496,7 @@ def secure_duplicate_fleet_file_rows(file_doc):
             "name": ["!=", file_doc.name],
         },
         fields=["name", "attached_to_doctype"],
-        limit_page_length=0,
+        limit=0,
     )
     changed = False
     for row in duplicates:
@@ -1460,14 +1454,12 @@ def preserve_driver_file_privacy_on_uninstall():
 
 def preserve_fleet_file_privacy_on_uninstall():
     """Detach Fleet-derived files before their parent DocTypes are removed."""
-    from sotrama.migrations.security import migrate_fleet_attachments_private
-
     migrate_fleet_attachments_private()
     files = frappe.get_all(
         "File",
         filters={FLEET_FILE_PRIVACY_FIELD: 1},
         fields=["name"],
-        limit_page_length=0,
+        limit=0,
     )
     previous_migration_flag = frappe.flags.get("in_fleet_attachment_migration")
     frappe.flags.in_fleet_attachment_migration = True
@@ -1502,6 +1494,88 @@ def preserve_fleet_file_privacy_on_uninstall():
         frappe.flags.in_fleet_attachment_migration = previous_migration_flag
 
 
+def _migrate_fleet_attachments_private():
+    """Make every existing Fleet attachment private before company scoping is relied on.
+
+    This function is shared between the migration patch and uninstall to avoid
+    circular imports between sotrama.migrations.security and sotrama.permissions.
+    """
+    _ensure_fleet_file_privacy_field()
+    attached_doctypes = sorted(
+        COMPANY_SCOPED_FLEET_DOCTYPES | SOTRAMA_CHILD_TABLE_DOCTYPES
+    )
+    fleet_files = frappe.get_all(
+        "File",
+        filters={"attached_to_doctype": ["in", attached_doctypes]},
+        fields=["name", "content_hash"],
+        limit=0,
+    )
+    fleet_file_by_hash = {}
+
+    for row in fleet_files:
+        file_doc = frappe.get_doc("File", row.name)
+        # Validate every existing hash group, including rows already marked
+        # private, because those rows may never enter File.save/validate below.
+        prevent_fleet_attachment_content_reuse(file_doc)
+        if row.content_hash:
+            fleet_file_by_hash.setdefault(row.content_hash, file_doc)
+        if _is_remote_file(file_doc):
+            attached_doctype = file_doc.attached_to_doctype
+            attached_to_name = file_doc.attached_to_name
+            _redact_driver_attachment_comments(
+                attached_doctype, attached_to_name, file_doc
+            )
+            _clear_attached_file_field(file_doc)
+            file_doc.attached_to_doctype = None
+            file_doc.attached_to_name = None
+            file_doc.attached_to_field = None
+            file_doc.owner = "Administrator"
+            setattr(file_doc, FLEET_FILE_PRIVACY_FIELD, 1)
+            file_doc.is_private = 1
+            file_doc.save(ignore_permissions=True)
+            frappe.log_error(
+                title="Remote Fleet attachment detached",
+                message=(
+                    f"File {file_doc.name} was a remote Fleet attachment and cannot be "
+                    "secured by private site storage. It was detached; replace it with "
+                    "a private upload."
+                ),
+            )
+            continue
+        if file_doc.is_private and (file_doc.file_url or "").startswith("/files/"):
+            # Repair inconsistent legacy rows whose flag is private but whose
+            # URL still points to public storage; validate() will not detect a
+            # flag change because the database already says private.
+            file_doc.handle_is_private_changed()
+            setattr(file_doc, FLEET_FILE_PRIVACY_FIELD, 1)
+            file_doc.save(ignore_permissions=True)
+            continue
+        if file_doc.is_private:
+            if not file_doc.get(FLEET_FILE_PRIVACY_FIELD):
+                setattr(file_doc, FLEET_FILE_PRIVACY_FIELD, 1)
+                file_doc.save(ignore_permissions=True)
+            continue
+        setattr(file_doc, FLEET_FILE_PRIVACY_FIELD, 1)
+        file_doc.is_private = 1
+        file_doc.save(ignore_permissions=True)
+
+    # File.handle_is_private_changed updates every File row sharing a content
+    # hash. A duplicate attached to an unrelated, more widely readable parent
+    # would otherwise become another permission path to the private Fleet blob.
+    for file_doc in fleet_file_by_hash.values():
+        secure_duplicate_fleet_file_rows(file_doc)
+
+
+def migrate_fleet_attachments_private():
+    """Run Fleet File remediation with a narrowly scoped lifecycle bypass flag."""
+    previous_flag = frappe.flags.get("in_fleet_attachment_migration")
+    frappe.flags.in_fleet_attachment_migration = True
+    try:
+        _migrate_fleet_attachments_private()
+    finally:
+        frappe.flags.in_fleet_attachment_migration = previous_flag
+
+
 def _check_tp_settings_field_read_permission(
     doctype, fieldnames, user=None, filters=None
 ):
@@ -1526,7 +1600,7 @@ def _check_tp_settings_field_read_permission(
     if isinstance(fieldnames, str):
         try:
             fieldnames = frappe.parse_json(fieldnames)
-        except TypeError, ValueError:
+        except (TypeError, ValueError):
             fieldnames = [fieldnames]
     if isinstance(fieldnames, dict):
         fieldnames = list(fieldnames)
@@ -1694,7 +1768,7 @@ def vehicle_meter_reading_query_conditions(user=None):
         return "1=0"
     try:
         visible_vehicles = frappe.get_list(
-            "Fleet Vehicle", fields=["name"], limit_page_length=0, user=user
+            "Fleet Vehicle", fields=["name"], limit=0, user=user
         )
     except frappe.PermissionError:
         return "1=0"
@@ -1998,7 +2072,7 @@ def get_single_value_with_tp_settings_field_permissions(doctype, field):
     return get_single_value(doctype, field)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "QUERY"])
 def validate_link_and_fetch_without_tp_settings_singleton(
     doctype, docname, fields_to_fetch=None, query=None, filters=None, **search_args
 ):

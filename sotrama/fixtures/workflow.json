@@ -1,0 +1,143 @@
+[
+	{
+		"doctype": "Workflow Action Master",
+		"name": "Submit for Review",
+		"workflow_action_name": "Submit for Review"
+	},
+	{
+		"doctype": "Workflow Action Master",
+		"name": "Approve",
+		"workflow_action_name": "Approve"
+	},
+	{
+		"doctype": "Workflow Action Master",
+		"name": "Start Action",
+		"workflow_action_name": "Start Action"
+	},
+	{
+		"doctype": "Workflow Action Master",
+		"name": "Close",
+		"workflow_action_name": "Close"
+	},
+	{
+		"doctype": "Workflow State",
+		"name": "Draft",
+		"workflow_state_name": "Draft",
+		"style": "Primary"
+	},
+	{
+		"doctype": "Workflow State",
+		"name": "Under Review",
+		"workflow_state_name": "Under Review",
+		"style": "Info"
+	},
+	{
+		"doctype": "Workflow State",
+		"name": "Approved",
+		"workflow_state_name": "Approved",
+		"style": "Success"
+	},
+	{
+		"doctype": "Workflow State",
+		"name": "In Progress",
+		"workflow_state_name": "In Progress",
+		"style": "Warning"
+	},
+	{
+		"doctype": "Workflow State",
+		"name": "Closed",
+		"workflow_state_name": "Closed",
+		"style": "Inverse"
+	},
+	{
+		"doctype": "Workflow",
+		"name": "Risk Opportunity Workflow",
+		"workflow_name": "Risk Opportunity Workflow",
+		"document_type": "Risk Opportunity",
+		"workflow_state_field": "status",
+		"is_active": 1,
+		"send_email_alert": 0,
+		"states": [
+			{
+				"state": "Draft",
+				"doc_status": "0",
+				"allow_edit": "Fleet Manager",
+				"is_optional_state": 0
+			},
+			{
+				"state": "Under Review",
+				"doc_status": "0",
+				"allow_edit": "Fleet Manager",
+				"is_optional_state": 0
+			},
+			{
+				"state": "Approved",
+				"doc_status": "0",
+				"allow_edit": "Fleet Manager",
+				"is_optional_state": 0
+			},
+			{
+				"state": "In Progress",
+				"doc_status": "0",
+				"allow_edit": "Workshop",
+				"is_optional_state": 0
+			},
+			{
+				"state": "Closed",
+				"doc_status": "1",
+				"allow_edit": "Fleet Manager",
+				"is_optional_state": 0
+			}
+		],
+		"transitions": [
+			{
+				"state": "Draft",
+				"action": "Submit for Review",
+				"next_state": "Under Review",
+				"allowed": "Fleet Manager",
+				"allow_self_approval": 1,
+				"is_active": 1
+			},
+			{
+				"state": "Under Review",
+				"action": "Approve",
+				"next_state": "Approved",
+				"allowed": "Fleet Manager",
+				"allow_self_approval": 1,
+				"is_active": 1
+			},
+			{
+				"state": "Under Review",
+				"action": "Approve",
+				"next_state": "Approved",
+				"allowed": "HR Manager",
+				"allow_self_approval": 1,
+				"is_active": 1
+			},
+			{
+				"state": "Approved",
+				"action": "Start Action",
+				"next_state": "In Progress",
+				"allowed": "Workshop",
+				"allow_self_approval": 1,
+				"is_active": 1
+			},
+			{
+				"state": "Approved",
+				"action": "Start Action",
+				"next_state": "In Progress",
+				"allowed": "Fleet Manager",
+				"allow_self_approval": 1,
+				"is_active": 1
+			},
+			{
+				"state": "In Progress",
+				"action": "Close",
+				"next_state": "Closed",
+				"allowed": "Fleet Manager",
+				"allow_self_approval": 1,
+				"is_active": 1
+			}
+		]
+	}
+]
