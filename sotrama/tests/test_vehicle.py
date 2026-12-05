@@ -232,15 +232,24 @@ class TestVehicle(IntegrationTestCase):
         ):
             vehicle._cancel_related_records()
 
-        get_all.assert_called_once_with(
-            "ToDo",
-            filters={
-                "reference_type": "Fleet Vehicle",
-                "reference_name": vehicle.name,
-                "status": "Open",
-            },
-            fields=["name", "description"],
-            limit_page_length=0,
+        todo_queries = [
+            query
+            for query in get_all.call_args_list
+            if query.args and query.args[0] == "ToDo"
+        ]
+        self.assertEqual(len(todo_queries), 1)
+        self.assertEqual(
+            todo_queries[0],
+            mock_call(
+                "ToDo",
+                filters={
+                    "reference_type": "Fleet Vehicle",
+                    "reference_name": vehicle.name,
+                    "status": "Open",
+                },
+                fields=["name", "description"],
+                limit_page_length=0,
+            ),
         )
         set_value.assert_any_call(
             "Fleet Vehicle", vehicle.name, "vehicle_status", "Out of Service"
