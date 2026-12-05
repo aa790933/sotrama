@@ -2907,6 +2907,9 @@ msgstr "Le centre de coûts par défaut doit être un centre actif de niveau ter
 msgid "Default Cost Center must belong to the Default Company."
 msgstr "Le centre de coûts par défaut doit appartenir à la société par défaut."
 
+msgid "Default Department must be an enabled Department."
+msgstr "Le département par défaut doit être un département actif."
+
 msgid "Default Department must belong to the Default Company."
 msgstr "Le département par défaut doit appartenir à la société par défaut."
 
@@ -2918,6 +2921,9 @@ msgstr "Le magasin de pièces de rechange par défaut doit être un magasin acti
 
 msgid "Default Parts Warehouse must belong to the Default Company."
 msgstr "Le magasin de pièces de rechange par défaut doit appartenir à la société par défaut."
+
+msgid "Department must be an enabled Department."
+msgstr "Le département doit être un département actif."
 
 msgid "Department must belong to the Vehicle Company."
 msgstr "Le département doit appartenir à la société du véhicule."
@@ -3533,6 +3539,9 @@ msgstr "La classification de la société à la ligne {0} appartient à une autr
 
 msgid "Department in Company Defaults row {0} belongs to another Company."
 msgstr "Le département de la ligne {0} des paramètres par société appartient à une autre société."
+
+msgid "Department in Company Defaults row {0} must be an enabled Department."
+msgstr "Le département de la ligne {0} des paramètres par société doit être un département actif."
 
 msgid "Cost Center in Company Defaults row {0} must be an enabled leaf Cost Center for that Company."
 msgstr "Le centre de coûts de la ligne {0} doit être un centre actif de niveau terminal appartenant à cette société."
