@@ -300,29 +300,14 @@ class OperationalTask(Document):
 
     def _validate_supervisor(self):
         """A task supervisor must be active and belong to the task's Vehicle Company."""
-        if not self.supervisor:
-            return
-        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
-            _validate_workshop_employee_lookup_access,
-        )
+        from sotrama.tp.validation import validate_active_company_employee
 
-        _validate_workshop_employee_lookup_access(self.company, "Operational Task")
-        employee = frappe.db.get_value(
-            "Employee",
-            {"name": self.supervisor, "company": self.company},
-            ["company", "status"],
-            as_dict=True,
+        validate_active_company_employee(
+            self.company,
+            self.supervisor,
+            label=_("The Task Supervisor"),
+            doctype="Operational Task",
         )
-        if not employee:
-            frappe.throw(
-                _("The Task Supervisor must be an Employee of the Vehicle Company.")
-            )
-        if employee.status != "Active":
-            frappe.throw(_("The Task Supervisor must be an Active Employee."))
-        if employee.company != self.company:
-            frappe.throw(
-                _("The Task Supervisor must be an Employee of the Vehicle Company.")
-            )
 
     def _validate_vehicle(self):
         if not self.vehicle:

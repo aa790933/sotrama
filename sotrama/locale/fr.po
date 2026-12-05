@@ -3222,11 +3222,17 @@ msgstr "Le conducteur au moment de l'incident n'existe pas."
 msgid "The Inspection Driver does not exist."
 msgstr "Le conducteur du contrôle n'existe pas."
 
+msgid "The Inspection Supervisor"
+msgstr "Le responsable de l'inspection"
+
 msgid "The Inspection Supervisor must be an Active Employee."
 msgstr "Le responsable du contrôle doit être un salarié actif."
 
 msgid "The Fleet Maintenance Plan must belong to the Job Card Company."
 msgstr "Le plan de maintenance doit appartenir à la société de la fiche d'intervention."
+
+msgid "The Task Supervisor"
+msgstr "Le responsable de la tâche"
 
 msgid "The Task Supervisor must be an Active Employee."
 msgstr "Le responsable de la tâche doit être un salarié actif."
@@ -3563,6 +3569,12 @@ msgstr " et "
 
 msgid "The Inspection Supervisor must be an Employee of the Vehicle Company."
 msgstr "Le responsable de l'inspection doit être un salarié de la société du véhicule."
+
+msgid "{0} must be an Employee of the Vehicle Company."
+msgstr "{0} doit être un salarié de la société du véhicule."
+
+msgid "{0} must be an Active Employee."
+msgstr "{0} doit être un salarié actif."
 
 msgid "A submitted inspection with a safety-critical defect cannot be cancelled. Complete a successful follow-up inspection to clear the vehicle safety hold."
 msgstr "Une inspection validée présentant un défaut critique pour la sécurité ne peut pas être annulée. Effectuez une inspection de suivi concluante pour lever l'immobilisation de sécurité du véhicule."

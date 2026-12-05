@@ -139,6 +139,34 @@ def validate_active_driver(driver_name: str, company: str | None = None):
     return driver
 
 
+def validate_active_company_employee(
+    company: str | None, employee: str | None, *, label: str, doctype: str
+):
+    """Require an active Employee of ``company`` for a supervisor-style link.
+
+    The lookup is filtered by Company, so an Employee of another Company is
+    simply not found. ``label`` carries the caller's wording for the message.
+    """
+    if not employee:
+        return
+
+    from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
+        _validate_workshop_employee_lookup_access,
+    )
+
+    _validate_workshop_employee_lookup_access(company, doctype)
+    employee_data = frappe.db.get_value(
+        "Employee",
+        {"name": employee, "company": company},
+        ["company", "status"],
+        as_dict=True,
+    )
+    if not employee_data:
+        frappe.throw(_("{0} must be an Employee of the Vehicle Company.").format(label))
+    if employee_data.status != "Active":
+        frappe.throw(_("{0} must be an Active Employee.").format(label))
+
+
 def validate_professional_transport_certificate(driver_name: str, transport_kind: str):
     """Enforce Road Code 26-09 Articles 79–80 for regulated transport work.
 
