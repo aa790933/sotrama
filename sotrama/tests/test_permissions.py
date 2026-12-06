@@ -3456,11 +3456,34 @@ class TestMaintenanceJobCardStockScheduleLifecycle(IntegrationTestCase):
             }
         )
 
-    def _draft_stock_entry(self):
-        """Create a real Stock Entry so only the workflow rule can refuse it."""
+    def _stock_item(self):
+        """Create a stock Item, seeding the masters a bare test site lacks."""
         item_group = frappe.db.get_value("Item Group", {"is_group": 0}, "name")
+        if not item_group:
+            if not frappe.db.exists("Item Group", "All Item Groups"):
+                frappe.get_doc(
+                    {
+                        "doctype": "Item Group",
+                        "item_group_name": "All Item Groups",
+                        "is_group": 1,
+                    }
+                ).insert(ignore_permissions=True)
+            item_group = frappe.get_doc(
+                {
+                    "doctype": "Item Group",
+                    "item_group_name": f"Sotrama Stock Link Parts {uuid.uuid4().hex[:6]}",
+                    "parent_item_group": "All Item Groups",
+                    "is_group": 0,
+                }
+            ).insert(ignore_permissions=True)
+            item_group = item_group.name
         stock_uom = frappe.db.get_value("UOM", {}, "name")
-        item = frappe.get_doc(
+        if not stock_uom:
+            stock_uom = frappe.get_doc(
+                {"doctype": "UOM", "uom_name": "Sotrama Stock Link Unit"}
+            ).insert(ignore_permissions=True)
+            stock_uom = stock_uom.name
+        return frappe.get_doc(
             {
                 "doctype": "Item",
                 "item_code": f"SOTRAMA-SS-{uuid.uuid4().hex[:8].upper()}",
@@ -3471,6 +3494,10 @@ class TestMaintenanceJobCardStockScheduleLifecycle(IntegrationTestCase):
                 "uoms": [{"uom": stock_uom, "conversion_factor": 1}],
             }
         ).insert(ignore_permissions=True)
+
+    def _draft_stock_entry(self):
+        """Create a real Stock Entry so only the workflow rule can refuse it."""
+        item = self._stock_item()
         warehouse = frappe.db.get_value(
             "Warehouse", {"company": self.company, "is_group": 0}, "name"
         )
