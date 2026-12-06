@@ -15,6 +15,21 @@ def execute(filters=None):
     if not vehicles:
         return get_columns(), []
     vehicle_map = {row.name: row for row in vehicles}
+    company_names = sorted({row.company for row in vehicles if row.company})
+    # Fleet roles intentionally do not receive general Company read access.
+    # These names come only from permission-scoped Fleet Vehicle rows.
+    company_currency_rows = (
+        frappe.get_all(
+            "Company",
+            filters={"name": ["in", company_names]},
+            fields=["name", "default_currency"],
+        )
+        if company_names
+        else []
+    )
+    currency_by_company = {
+        row.name: row.default_currency for row in company_currency_rows
+    }
 
     job_filters = [["docstatus", "=", 1], ["vehicle", "in", list(vehicle_map)]]
     for field, op in (("from_date", ">="), ("to_date", "<=")):
@@ -46,8 +61,17 @@ def execute(filters=None):
         observations = job.linked_breakdown_incident or ""
         if job.work_performed:
             observations = "; ".join(filter(None, (observations, job.work_performed)))
-        result.append({"vehicle": job.vehicle, "license_plate": vehicle.license_plate, "date": job.job_date, "technician": ", ".join(sorted(technicians_by_parent.get(job.name, set()))), "nature": job.job_nature, "description": job.work_performed, "job_card": job.name, "parts": "; ".join(parts), "hours": labour_by_parent.get(job.name, 0), "subcontractor": job.supplier, "cost": job.total_cost or (job.total_parts_cost or 0) + (job.total_labour_cost or 0) + (job.total_other_cost or 0), "company_currency": frappe.db.get_value("Company", vehicle.company, "default_currency"), "observations": observations, "preventive": 1 if job.job_nature == "Scheduled Service" else 0, "corrective": 0 if job.job_nature == "Scheduled Service" else 1, "downtime_hours": job.downtime_hours})
+        preventive, corrective = get_job_nature_flags(job.job_nature)
+        result.append({"vehicle": job.vehicle, "license_plate": vehicle.license_plate, "company": vehicle.company, "date": job.job_date, "technician": ", ".join(sorted(technicians_by_parent.get(job.name, set()))), "nature": job.job_nature, "description": job.work_performed, "job_card": job.name, "parts": "; ".join(parts), "hours": labour_by_parent.get(job.name, 0), "subcontractor": job.supplier, "cost": job.total_cost or (job.total_parts_cost or 0) + (job.total_labour_cost or 0) + (job.total_other_cost or 0), "company_currency": currency_by_company.get(vehicle.company), "observations": observations, "preventive": preventive, "corrective": corrective, "downtime_hours": job.downtime_hours})
     return get_columns(), result
+
+
+def get_job_nature_flags(job_nature):
+    """Classify only explicit scheduled and corrective job types."""
+    return (
+        int(job_nature == "Scheduled Service"),
+        int(job_nature in {"Repair", "Breakdown"}),
+    )
 
 
 def get_columns():
@@ -56,6 +80,7 @@ def get_columns():
         for label, field, typ, options, width in (
             ("Equipment", "vehicle", "Link", "Fleet Vehicle", 120),
             ("Registration", "license_plate", "Data", None, 110),
+            ("Company", "company", "Link", "Company", 130),
             ("Intervention Date", "date", "Date", None, 110),
             ("Technician(s)", "technician", "Data", None, 120),
             ("Nature", "nature", "Data", None, 110),
@@ -63,7 +88,7 @@ def get_columns():
             ("Intervention Reference", "job_card", "Link", "Maintenance Job Card", 150),
             ("Spare Parts", "parts", "Data", None, 180),
             ("Intervention Hours", "hours", "Float", None, 120),
-            ("Subcontractor", "subcontractor", "Data", None, 120),
+            ("Subcontractor", "subcontractor", "Link", "Supplier", 120),
             ("Intervention Cost", "cost", "Currency", "company_currency", 130),
             ("Observations / Linked Breakdown", "observations", "Data", None, 150),
             ("Preventive", "preventive", "Check", None, 70),

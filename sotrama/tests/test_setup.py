@@ -62,14 +62,89 @@ class TestSotramaSetup(IntegrationTestCase):
         self.assertEqual(task_meta.get_field("equipment_operator").options, "Fleet Driver")
         self.assertTrue(task_meta.get_field("service_performed").mandatory_depends_on)
 
+    def test_risk_opportunity_has_inherent_and_residual_assessment_fields(self):
+        meta = frappe.get_meta("Risk Opportunity", cached=False)
+        for fieldname in (
+            "risk_type",
+            "process_reference",
+            "probability",
+            "impact",
+            "inherent_risk_score",
+            "risk_response",
+            "residual_probability",
+            "residual_impact",
+            "residual_risk_score",
+            "action_effectiveness",
+            "review_date",
+            "review_notes",
+        ):
+            self.assertTrue(meta.has_field(fieldname), fieldname)
+        self.assertTrue(meta.get_field("inherent_risk_score").read_only)
+        self.assertTrue(meta.get_field("residual_risk_score").read_only)
+        self.assertTrue(meta.get_field("residual_probability").allow_on_submit)
+        self.assertTrue(meta.get_field("residual_impact").allow_on_submit)
+
+    def test_fleet_roles_can_read_quality_procedures_without_editing_them(self):
+        from sotrama.setup.install import ensure_quality_procedure_read_access
+
+        ensure_quality_procedure_read_access()
+        for role in ("Fleet Manager", "Workshop"):
+            permission = frappe.db.get_value(
+                "Custom DocPerm",
+                {
+                    "parent": "Quality Procedure",
+                    "role": role,
+                    "permlevel": 0,
+                    "if_owner": 0,
+                },
+                ["read", "write", "create", "delete"],
+                as_dict=True,
+            )
+            self.assertIsNotNone(permission, role)
+            self.assertEqual(permission.read, 1, role)
+            self.assertFalse(permission.write, role)
+            self.assertFalse(permission.create, role)
+            self.assertFalse(permission.delete, role)
+
+    def test_legacy_risk_doctype_patch_never_discards_existing_records(self):
+        from sotrama.patches.v1_5.rename_risk_opportunity import execute
+
+        def exists(doctype, name):
+            return doctype == "DocType" and name in {
+                "ISO Risk Opportunity",
+                "Risk Opportunity",
+            }
+
+        with (
+            patch.object(frappe.db, "exists", side_effect=exists),
+            patch.object(frappe.db, "table_exists", return_value=True),
+            patch.object(frappe.db, "count", return_value=2),
+            patch.object(frappe, "delete_doc") as delete_doc,
+            patch.object(frappe, "throw", side_effect=frappe.ValidationError),
+            self.assertRaises(frappe.ValidationError),
+        ):
+            execute()
+
+        delete_doc.assert_not_called()
+
     def test_logistics_print_formats_are_installed_as_builder_beta(self):
         for name in (
             "E.LOG.01 Logistics Plan",
             "E.LOG.02 Operational Task Record",
             "E.LOG.03 Stock Transfer Voucher",
-            "E.LOG.03 Asset Movement Voucher",
+            "Asset Movement Voucher",
             "E.LOG.04 Goods Receipt Voucher",
             "E.LOG.05 Material Issue Voucher",
+        ):
+            print_format = frappe.get_doc("Print Format", name)
+            self.assertEqual(print_format.print_format_builder_beta, 1, name)
+            self.assertEqual(print_format.print_format_builder, 0, name)
+            self.assertEqual(print_format.custom_format, 0, name)
+
+    def test_record_print_formats_are_builder_beta_only(self):
+        for name in (
+            "E.MNT.03 Maintenance Job Card",
+            "Risk Opportunity Record",
         ):
             print_format = frappe.get_doc("Print Format", name)
             self.assertEqual(print_format.print_format_builder_beta, 1, name)
@@ -112,6 +187,10 @@ class TestSotramaSetup(IntegrationTestCase):
                 layout = json.loads(record["format_data"])
                 self.assertIsInstance(layout, dict)
                 self.assertIsInstance(layout.get("sections"), list)
+
+
+class TestSotramaSetupLifecycle(IntegrationTestCase):
+    """Cover install hooks, setup defaults, and Frappe v16 compatibility."""
 
     def test_frappe_16_todo_schema_uses_description_not_title(self):
         todo_meta = frappe.get_meta("ToDo")
@@ -291,11 +370,13 @@ class TestSotramaSetup(IntegrationTestCase):
         with (
             patch.object(install.frappe.db, "table_exists", return_value=True),
             patch.object(install.frappe.db, "get_single_value", return_value=1),
+            patch.object(install, "ensure_quality_procedure_read_access") as ensure_read,
             patch.object(install, "initialize_app") as initialize,
         ):
             install.recover_incomplete_install()
 
         initialize.assert_not_called()
+        ensure_read.assert_called_once_with()
 
         with (
             patch.object(install.frappe.db, "table_exists", return_value=False),
@@ -362,6 +443,10 @@ class TestSotramaSetup(IntegrationTestCase):
             self.assertEqual(workspace.get("doctype"), "Workspace")
             self.assertTrue(workspace.get("name"), f"Missing import name in {path}")
             self.assertEqual(workspace["name"], expected_name)
+
+
+class TestSotramaTranslations(IntegrationTestCase):
+    """Keep French catalogues valid and aligned with the live Frappe renderer."""
 
     def test_french_translation_catalog_is_valid_and_covers_fleet_workflows(self):
         catalog_path = _sotrama_package_path() / "locale" / "fr.po"
@@ -601,6 +686,10 @@ class TestSotramaSetup(IntegrationTestCase):
                     continue
                 assert_translated(message, f"French Python message: {path}:{message}")
 
+
+class TestSotramaFleetFormConfiguration(IntegrationTestCase):
+    """Protect the usability and default layout of core Fleet forms."""
+
     def test_primary_fleet_forms_keep_core_sections_open_and_details_collapsed(self):
         sections = {
             "Fleet Vehicle": {
@@ -831,6 +920,78 @@ class TestSotramaSetup(IntegrationTestCase):
             app_hooks["before_uninstall"][0],
             "sotrama.setup.uninstall.preserve_company_fields_on_uninstall",
         )
+
+
+class TestSotramaPatchMigrations(IntegrationTestCase):
+    """Exercise idempotent, conflict-safe setup and upgrade patches."""
+
+    def test_asset_movement_print_format_patch_removes_duplicate_code_name(self):
+        from sotrama.patches.v1_5.normalize_asset_movement_print_format import execute
+
+        print_format = frappe._dict(doc_type="Asset Movement", save=Mock())
+        with (
+            patch.object(frappe.db, "exists", side_effect=[True, True, True]),
+            patch.object(
+                frappe.db,
+                "get_value",
+                return_value=frappe._dict(standard="Yes", custom_format=0),
+            ),
+            patch.object(frappe, "delete_doc") as delete_doc,
+            patch.object(frappe, "get_doc", return_value=print_format),
+            patch.object(frappe, "clear_cache"),
+        ):
+            execute()
+
+        delete_doc.assert_called_once_with(
+            "Print Format",
+            "E.LOG.03 Asset Movement Voucher",
+            force=True,
+            ignore_permissions=True,
+        )
+        print_format.save.assert_not_called()
+
+    def test_maintenance_print_format_cleanup_removes_only_superseded_standard_formats(self):
+        from sotrama.patches.v1_5.normalize_maintenance_print_formats import execute
+
+        def get_value(doctype, name, fields, as_dict=False):
+            if doctype == "Report":
+                ref_doctype = {
+                    "E.MNT.01 Equipment Register": "Fleet Vehicle",
+                    "E.MNT.02 Preventive Maintenance Summary": "Fleet Maintenance Plan",
+                    "E.MNT.04 Equipment History": "Fleet Vehicle",
+                }[name]
+                return frappe._dict(
+                    report_type="Script Report", is_standard="Yes", ref_doctype=ref_doctype
+                )
+            if "print_format_builder_beta" in fields:
+                return frappe._dict(
+                    standard="Yes",
+                    custom_format=0,
+                    print_format_builder_beta=1,
+                    doc_type="Maintenance Job Card",
+                )
+            return frappe._dict(standard="Yes", custom_format=0)
+
+        with (
+            patch.object(frappe.db, "exists", return_value=True),
+            patch.object(frappe.db, "get_value", side_effect=get_value),
+            patch.object(frappe, "delete_doc") as delete_doc,
+            patch.object(frappe, "clear_cache") as clear_cache,
+        ):
+            execute()
+
+        deleted_names = {call.args[1] for call in delete_doc.call_args_list}
+        self.assertEqual(
+            deleted_names,
+            {
+                "E.MNT.01 Equipment Register",
+                "E.MNT.02 Preventive Maintenance Summary",
+                "E.MNT.04 Equipment History",
+                "E.MNT.03 - Fiche d'intervention de maintenance",
+                "Maintenance Job Card Report",
+            },
+        )
+        clear_cache.assert_called_once_with()
 
     def test_initial_cleanup_patch_runs_security_migrations_before_optional_company_nif(
         self,
@@ -1520,6 +1681,10 @@ class TestSotramaSetup(IntegrationTestCase):
         doctype_js = frappe.get_hooks("doctype_js", app_name="sotrama")
         self.assertNotIn("Company", doctype_js)
 
+
+class TestSotramaNavigation(IntegrationTestCase):
+    """Ensure app, sidebar, dock, and workspace navigation stay consistent."""
+
     def test_app_is_registered_on_the_apps_screen(self):
         app_entry = frappe.get_hooks("add_to_apps_screen", app_name="sotrama")[0]
         self.assertEqual(app_entry["name"], "sotrama")
@@ -1858,6 +2023,10 @@ class TestSotramaSetup(IntegrationTestCase):
                 ("Workspace", "Sotrama Fleet"),
             },
         )
+
+
+class TestSotramaCompanySetup(IntegrationTestCase):
+    """Verify company defaults, BTPH setup, and fleet role profiles."""
 
     def test_sotrama_settings_keep_company_toggle_and_explicit_btph_import_action(self):
         meta = frappe.get_meta("Sotrama Settings", cached=False)

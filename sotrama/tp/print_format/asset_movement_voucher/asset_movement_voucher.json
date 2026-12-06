@@ -1,0 +1,21 @@
+{
+ "doctype": "Print Format",
+ "name": "Asset Movement Voucher",
+ "doc_type": "Asset Movement",
+ "print_format_for": "DocType",
+ "module": "TP",
+ "standard": "Yes",
+ "custom_format": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 1,
+ "paper_size": "A4",
+ "font": "Inter",
+ "font_size": 10,
+ "margin_top": 12,
+ "margin_bottom": 12,
+ "margin_left": 12,
+ "margin_right": 12,
+ "page_number": "Bottom Center",
+ "show_label_colon": 1,
+ "format_data": "{\"header\":{\"columns\":[{\"width\":60,\"fields\":[{\"fieldname\":\"company\",\"fieldtype\":\"Link\",\"label\":\"Company\",\"options\":\"Company\",\"font_size\":14,\"bold\":true},{\"fieldname\":\"name\",\"fieldtype\":\"Data\",\"label\":\"Asset Movement\",\"font_size\":13,\"bold\":true}]},{\"width\":40,\"fields\":[{\"fieldname\":\"transaction_date\",\"fieldtype\":\"Datetime\",\"label\":\"Date\"},{\"fieldname\":\"purpose\",\"fieldtype\":\"Select\",\"label\":\"Purpose\",\"align\":\"right\"}]}]},\"sections\":[{\"label\":\"Asset Custody and Location Transfer\",\"columns\":[{\"width\":50,\"fields\":[{\"fieldname\":\"reference_doctype\",\"fieldtype\":\"Link\",\"label\":\"Reference Document Type\",\"options\":\"DocType\"}]},{\"width\":50,\"fields\":[{\"fieldname\":\"reference_name\",\"fieldtype\":\"Dynamic Link\",\"label\":\"Reference Document\",\"options\":\"reference_doctype\"}]}],\"field_orientation\":\"left-right\",\"field_borders\":true},{\"label\":\"Assets\",\"columns\":[{\"fields\":[{\"fieldname\":\"assets\",\"fieldtype\":\"Table\",\"label\":\"Assets\",\"options\":\"Asset Movement Item\",\"table_columns\":[{\"fieldname\":\"asset\",\"fieldtype\":\"Link\",\"label\":\"Asset\",\"options\":\"Asset\",\"width\":16},{\"fieldname\":\"asset_name\",\"fieldtype\":\"Data\",\"label\":\"Asset Name\",\"width\":20},{\"fieldname\":\"source_location\",\"fieldtype\":\"Link\",\"label\":\"Source Location\",\"options\":\"Location\",\"width\":13},{\"fieldname\":\"target_location\",\"fieldtype\":\"Link\",\"label\":\"Destination Location\",\"options\":\"Location\",\"width\":13},{\"fieldname\":\"from_employee\",\"fieldtype\":\"Link\",\"label\":\"Handed Over By\",\"options\":\"Employee\",\"width\":13},{\"fieldname\":\"to_employee\",\"fieldtype\":\"Link\",\"label\":\"Handed Over To\",\"options\":\"Employee\",\"width\":13},{\"fieldname\":\"company\",\"fieldtype\":\"Link\",\"label\":\"Company\",\"options\":\"Company\",\"width\":12}],\"table_style\":\"lined\",\"table_bordered\":true,\"table_header\":\"styled\",\"table_cell_padding\":5}]}]}],\"footer\":{\"columns\":[{\"fields\":[{\"fieldname\":\"footer\",\"fieldtype\":\"Static Text\",\"label\":\"\",\"custom\":true,\"text\":\"Asset Movement Voucher\",\"align\":\"center\"}]}]},\"page\":{\"size\":\"A4\",\"orientation\":\"Portrait\"}}"
+}

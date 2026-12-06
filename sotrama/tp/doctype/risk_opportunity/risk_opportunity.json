@@ -15,7 +15,7 @@
 			"label": "Risk Information"
 		},
 		{
-			"label": "Risk Description",
+			"label": "Risk / Opportunity Description",
 			"fieldname": "risk_description",
 			"fieldtype": "Text Editor",
 			"reqd": 1,
@@ -26,14 +26,64 @@
 			"fieldname": "column_evaluation"
 		},
 		{
-			"label": "Evaluation",
+			"label": "Priority",
 			"fieldname": "evaluation",
 			"fieldtype": "Select",
 			"options": "\nCritical\nImportant\nModerate",
 			"reqd": 1,
 			"in_list_view": 1,
 			"in_standard_filter": 1,
-			"description": "Severity evaluation per E.MNG.11"
+			"description": "Priority assessment per E.MNG.11"
+		},
+		{
+			"label": "Risk / Opportunity Type",
+			"fieldname": "risk_type",
+			"fieldtype": "Select",
+			"options": "\nRisk\nOpportunity",
+			"reqd": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1
+		},
+		{
+			"label": "Process",
+			"fieldname": "process_reference",
+			"fieldtype": "Link",
+			"options": "Quality Procedure",
+			"in_standard_filter": 1
+		},
+		{
+			"fieldtype": "Section Break",
+			"fieldname": "section_inherent_assessment",
+			"label": "Inherent Risk Assessment"
+		},
+		{
+			"label": "Probability",
+			"fieldname": "probability",
+			"fieldtype": "Select",
+			"options": "\n1 - Rare\n2 - Unlikely\n3 - Possible\n4 - Likely\n5 - Almost Certain",
+			"reqd": 1
+		},
+		{
+			"fieldtype": "Column Break",
+			"fieldname": "column_impact"
+		},
+		{
+			"label": "Impact",
+			"fieldname": "impact",
+			"fieldtype": "Select",
+			"options": "\n1 - Insignificant\n2 - Minor\n3 - Moderate\n4 - Major\n5 - Severe",
+			"reqd": 1
+		},
+		{
+			"fieldtype": "Column Break",
+			"fieldname": "column_inherent_score"
+		},
+		{
+			"label": "Inherent Risk Score",
+			"fieldname": "inherent_risk_score",
+			"fieldtype": "Int",
+			"read_only": 1,
+			"in_list_view": 1
 		},
 		{
 			"fieldtype": "Section Break",
@@ -47,11 +97,17 @@
 			"description": "Planned actions to address the risk or leverage the opportunity"
 		},
 		{
+			"label": "Response Strategy",
+			"fieldname": "risk_response",
+			"fieldtype": "Select",
+			"options": "\nAvoid\nMitigate\nTransfer\nAccept\nExploit\nEnhance\nShare"
+		},
+		{
 			"fieldtype": "Column Break",
 			"fieldname": "column_deadline"
 		},
 		{
-			"label": "Deadline",
+			"label": "Target Date",
 			"fieldname": "deadline",
 			"fieldtype": "Date",
 			"in_list_view": 1,
@@ -64,10 +120,10 @@
 			"label": "Responsibility & Evidence"
 		},
 		{
-			"label": "Responsible",
+			"label": "Responsible Role",
 			"fieldname": "responsible",
 			"fieldtype": "Select",
-			"options": "\nResp. Maintenance\nChef de Parc\nResp. Achats\nRH\nResp. Maintenance & Chef de Parc\nTous les Responsables",
+			"options": "\nMaintenance Manager\nFleet Manager\nProcurement Manager\nHR Manager\nMaintenance Manager & Fleet Manager\nAll Managers",
 			"in_list_view": 1,
 			"in_standard_filter": 1,
 			"description": "Role responsible for action per E.MNG.11"
@@ -81,6 +137,65 @@
 			"fieldname": "evidence_record",
 			"fieldtype": "Text Editor",
 			"description": "Supporting documents or records (inventories, programs, lists, etc.)"
+		},
+		{
+			"fieldtype": "Section Break",
+			"fieldname": "section_residual_assessment",
+			"label": "Residual Risk and Effectiveness Review"
+		},
+		{
+			"label": "Residual Probability",
+			"fieldname": "residual_probability",
+			"fieldtype": "Select",
+			"options": "\n1 - Rare\n2 - Unlikely\n3 - Possible\n4 - Likely\n5 - Almost Certain",
+			"allow_on_submit": 1
+		},
+		{
+			"fieldtype": "Column Break",
+			"fieldname": "column_residual_impact"
+		},
+		{
+			"label": "Residual Impact",
+			"fieldname": "residual_impact",
+			"fieldtype": "Select",
+			"options": "\n1 - Insignificant\n2 - Minor\n3 - Moderate\n4 - Major\n5 - Severe",
+			"allow_on_submit": 1
+		},
+		{
+			"fieldtype": "Column Break",
+			"fieldname": "column_residual_score"
+		},
+		{
+			"label": "Residual Risk Score",
+			"fieldname": "residual_risk_score",
+			"fieldtype": "Int",
+			"read_only": 1,
+			"allow_on_submit": 1,
+			"in_list_view": 1
+		},
+		{
+			"label": "Action Effectiveness",
+			"fieldname": "action_effectiveness",
+			"fieldtype": "Select",
+			"options": "\nNot Assessed\nEffective\nPartially Effective\nIneffective",
+			"default": "Not Assessed",
+			"allow_on_submit": 1
+		},
+		{
+			"fieldtype": "Column Break",
+			"fieldname": "column_review_date"
+		},
+		{
+			"label": "Review Date",
+			"fieldname": "review_date",
+			"fieldtype": "Date",
+			"allow_on_submit": 1
+		},
+		{
+			"label": "Review Notes",
+			"fieldname": "review_notes",
+			"fieldtype": "Text Editor",
+			"allow_on_submit": 1
 		},
 		{
 			"fieldtype": "Section Break",
@@ -201,5 +316,5 @@
 		}
 	],
 	"icon": "alert-triangle",
-	"description": "ISO 9001:2015 Risk & Opportunity Register per E.MNG.11"
+	"description": "Individual risk and opportunity records supporting the E.MNG.11 register."
 }

@@ -12,3 +12,9 @@ sotrama.patches.v1_5.rename_risk_opportunity
 # Existing submitted Vehicles receive an opening meter snapshot on upgrade;
 # newly submitted Vehicles create their opening readings from Vehicle.on_submit.
 sotrama.patches.v1_5.initial_meter_readings
+# Remove the obsolete duplicate E.LOG.03 Asset Movement format name after the
+# new uncoded Asset Movement Voucher has been synced.
+sotrama.patches.v1_5.normalize_asset_movement_print_format
+# Remove single-record Print Formats superseded by E.MNT Script Reports and the
+# unified Builder Beta E.MNT.03 Maintenance Job Card format.
+sotrama.patches.v1_5.normalize_maintenance_print_formats

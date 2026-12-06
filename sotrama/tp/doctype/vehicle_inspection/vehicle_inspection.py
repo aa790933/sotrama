@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_datetime, getdate, today
+from frappe.utils import get_datetime, getdate, now_datetime, today
 
 STANDARD_INSPECTION_CHECKS = (
     {
@@ -61,11 +61,16 @@ class VehicleInspection(Document):
 
     def validate(self):
         self._set_company_from_vehicle()
+        self._validate_inspection_date()
         self._validate_supervisor()
         self._validate_items()
         self._calculate_defects()
         self._validate_follow_up()
         self._validate_system_managed_fields()
+
+    def _validate_inspection_date(self):
+        if self.inspection_date and getdate(self.inspection_date) > getdate(today()):
+            frappe.throw(_("Inspection Date cannot be in the future."))
 
     def _set_company_from_vehicle(self):
         if not self.vehicle:
@@ -131,7 +136,7 @@ class VehicleInspection(Document):
             return
 
         reading_datetime = (
-            get_datetime(self.modified)
+            now_datetime()
             if getdate(self.inspection_date) == getdate(today())
             else get_datetime(f"{self.inspection_date} 23:59:59")
         )

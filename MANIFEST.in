@@ -1,4 +1,5 @@
 recursive-include sotrama *.py *.txt *.js *.json *.svg *.css *.po *.pot
 include README.md
+include babel_extractors.csv
 include license.txt
 include pyproject.toml

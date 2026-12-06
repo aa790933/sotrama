@@ -72,9 +72,11 @@ def validate_active_driver(driver_name: str, company: str | None = None):
             ).format(driver_name)
         )
 
-    if company and driver.company and driver.company != company:
+    if company and driver.company != company:
         frappe.throw(
-            _("Driver {0} belongs to a different Company.").format(driver_name)
+            _("Driver {0} must belong to the same Company as the assigned operation.").format(
+                driver_name
+            )
         )
 
     if driver.employee and get_tp_setting(

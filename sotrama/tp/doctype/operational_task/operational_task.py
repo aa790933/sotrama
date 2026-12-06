@@ -448,10 +448,7 @@ class OperationalTask(Document):
             )
         if allocation.fleet_vehicle != self.vehicle:
             frappe.throw(_("The planned allocation Fleet Vehicle must match the task Vehicle."))
-        if getdate(allocation.planned_start) > getdate(self.task_date) or getdate(
-            allocation.planned_end
-        ) < getdate(self.task_date):
-            frappe.throw(_("Task Date must fall within the planned allocation dates."))
+        self._validate_allocation_execution_window(allocation)
         if allocation.operational_task == self.name and plan.status == "Completed":
             pass
         elif plan.status == "Completed":
@@ -459,11 +456,9 @@ class OperationalTask(Document):
         if allocation.status == "Cancelled":
             frappe.throw(_("The selected Fleet Logistics Plan allocation is Cancelled."))
         if allocation.operational_task and allocation.operational_task != self.name:
-            linked_status = frappe.db.get_value(
-                "Operational Task", allocation.operational_task, "docstatus"
+            frappe.throw(
+                _("This logistics allocation is already linked to another task. Create a new allocation.")
             )
-            if linked_status != 2:
-                frappe.throw(_("This logistics allocation is already linked to another task."))
 
         if allocation.chauffeur:
             if self.driver and self.driver != allocation.chauffeur:
@@ -508,6 +503,28 @@ class OperationalTask(Document):
         for driver_field in ("driver", "equipment_operator"):
             if self.get(driver_field):
                 validate_active_driver(self.get(driver_field), self.company)
+
+    def _validate_allocation_execution_window(self, allocation):
+        planned_start = get_datetime(allocation.planned_start)
+        planned_end = get_datetime(allocation.planned_end)
+        if getdate(planned_start) > getdate(self.task_date) or getdate(
+            planned_end
+        ) < getdate(self.task_date):
+            frappe.throw(_("Task Date must fall within the planned allocation dates."))
+
+        if self.status in {"In Progress", "Completed"} and self.start_date:
+            actual_start = get_datetime(self.start_date)
+            if actual_start < planned_start or actual_start >= planned_end:
+                frappe.throw(
+                    _("Actual Start Date must fall within the planned allocation time window.")
+                )
+
+        if self.status == "Completed" and self.end_date:
+            actual_end = get_datetime(self.end_date)
+            if actual_end > planned_end:
+                frappe.throw(
+                    _("Actual End Date cannot be after the planned allocation end time.")
+                )
 
     def _record_vehicle_meter_readings(self):
         """Append actual end readings to the immutable vehicle meter history."""

@@ -123,7 +123,13 @@ frappe.ui.form.on('Maintenance Job Card', {
         if (
             frm.doc.docstatus === 0
             && frm.doc.status === 'Completed'
-            && ['Satisfactory', 'Not Applicable'].includes(frm.doc.functional_test_result)
+            && (
+                frm.doc.functional_test_result === 'Satisfactory'
+                || (
+                    frm.doc.functional_test_result === 'Not Applicable'
+                    && !!(frm.doc.functional_test_notes || '').trim()
+                )
+            )
             && frm.doc.return_to_service_status === 'Pending'
             && canApproveReturnToService
             && !!frm.perm?.[0]?.write

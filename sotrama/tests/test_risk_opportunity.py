@@ -16,24 +16,6 @@ class TestRiskOpportunity(IntegrationTestCase):
 		super().setUpClass()
 		cls.company = _get_test_company()
 
-		# Employee.gender is a required Link and a fresh site ships no Gender records.
-		if not frappe.db.exists("Gender", "Male"):
-			frappe.get_doc({"doctype": "Gender", "gender": "Male"}).insert(
-				ignore_permissions=True
-			)
-
-		# Create a test employee for responsible field testing
-		cls.employee = frappe.get_doc({
-			"doctype": "Employee",
-			"first_name": "Test",
-			"last_name": "Employee",
-			"company": cls.company,
-			"status": "Active",
-			"gender": "Male",
-			"date_of_birth": "1990-01-01",
-			"date_of_joining": "2024-01-01",
-		}).insert(ignore_permissions=True)
-
 	def setUp(self):
 		"""Create test dependencies."""
 		self.company = self.__class__.company
@@ -42,11 +24,14 @@ class TestRiskOpportunity(IntegrationTestCase):
 		"""Test creating a risk in Draft state with company scoping."""
 		risk = frappe.get_doc({
 			"doctype": "Risk Opportunity",
+			"risk_type": "Risk",
+			"probability": "3 - Possible",
+			"impact": "3 - Moderate",
 			"risk_description": "Test risk: Equipment failure",
 			"evaluation": "Important",
 			"action_plan": "Implement preventive maintenance",
 			"deadline": "2026-12-31",
-			"responsible": "Resp. Maintenance",
+			"responsible": "Maintenance Manager",
 			"evidence_record": "Maintenance logs",
 			"company": self.company,
 		})
@@ -61,6 +46,9 @@ class TestRiskOpportunity(IntegrationTestCase):
 		# Missing risk_description
 		risk = frappe.get_doc({
 			"doctype": "Risk Opportunity",
+			"risk_type": "Risk",
+			"probability": "3 - Possible",
+			"impact": "3 - Moderate",
 			"evaluation": "Critical",
 			"company": self.company,
 		})
@@ -70,6 +58,9 @@ class TestRiskOpportunity(IntegrationTestCase):
 		# Missing evaluation
 		risk = frappe.get_doc({
 			"doctype": "Risk Opportunity",
+			"risk_type": "Risk",
+			"probability": "3 - Possible",
+			"impact": "3 - Moderate",
 			"risk_description": "Test risk",
 			"company": self.company,
 		})
@@ -80,6 +71,9 @@ class TestRiskOpportunity(IntegrationTestCase):
 		"""Test that invalid responsible role is rejected."""
 		risk = frappe.get_doc({
 			"doctype": "Risk Opportunity",
+			"risk_type": "Risk",
+			"probability": "3 - Possible",
+			"impact": "3 - Moderate",
 			"risk_description": "Test risk",
 			"evaluation": "Moderate",
 			"responsible": "Invalid Role",
@@ -91,17 +85,20 @@ class TestRiskOpportunity(IntegrationTestCase):
 	def test_valid_responsible_roles_accepted(self):
 		"""Test that all E.MNG.11 responsible roles are accepted."""
 		valid_roles = [
-			"Resp. Maintenance",
-			"Chef de Parc",
-			"Resp. Achats",
-			"RH",
-			"Resp. Maintenance & Chef de Parc",
-			"Tous les Responsables"
+			"Maintenance Manager",
+			"Fleet Manager",
+			"Procurement Manager",
+			"HR Manager",
+			"Maintenance Manager & Fleet Manager",
+			"All Managers",
 		]
 
 		for role in valid_roles:
 			risk = frappe.get_doc({
 				"doctype": "Risk Opportunity",
+				"risk_type": "Risk",
+				"probability": "3 - Possible",
+				"impact": "3 - Moderate",
 				"risk_description": f"Test risk for {role}",
 				"evaluation": "Important",
 				"responsible": role,
@@ -114,6 +111,9 @@ class TestRiskOpportunity(IntegrationTestCase):
 		"""Test that status field cannot be changed directly (system managed)."""
 		risk = frappe.get_doc({
 			"doctype": "Risk Opportunity",
+			"risk_type": "Risk",
+			"probability": "3 - Possible",
+			"impact": "3 - Moderate",
 			"risk_description": "Test risk",
 			"evaluation": "Critical",
 			"company": self.company,
@@ -161,6 +161,9 @@ class TestRiskOpportunity(IntegrationTestCase):
 		with patch("frappe.msgprint") as mock_msgprint:
 			risk = frappe.get_doc({
 				"doctype": "Risk Opportunity",
+				"risk_type": "Risk",
+				"probability": "3 - Possible",
+				"impact": "3 - Moderate",
 				"risk_description": "Overdue risk",
 				"evaluation": "Critical",
 				"deadline": "2020-01-01",  # Past date
@@ -178,6 +181,48 @@ class TestRiskOpportunity(IntegrationTestCase):
 			]
 			self.assertEqual(len(warnings), 1)
 			self.assertEqual(warnings[0].kwargs["indicator"], "orange")
+
+	def test_inherent_and_residual_risk_scores_are_calculated(self):
+		risk = frappe.get_doc(
+			{
+				"doctype": "Risk Opportunity",
+				"company": self.company,
+				"risk_type": "Risk",
+				"risk_description": "Hydraulic system failure",
+				"evaluation": "Important",
+				"probability": "4 - Likely",
+				"impact": "5 - Severe",
+				"responsible": "Maintenance Manager",
+			}
+		).insert(ignore_permissions=True)
+
+		self.assertEqual(risk.inherent_risk_score, 20)
+
+		risk.residual_probability = "2 - Unlikely"
+		risk.residual_impact = "3 - Moderate"
+		risk.action_effectiveness = "Effective"
+		risk.review_date = frappe.utils.today()
+		risk.save(ignore_permissions=True)
+		self.assertEqual(risk.residual_risk_score, 6)
+
+	def test_residual_probability_and_impact_must_be_completed_together(self):
+		risk = frappe.get_doc(
+			{
+				"doctype": "Risk Opportunity",
+				"company": self.company,
+				"risk_type": "Risk",
+				"risk_description": "Hydraulic system failure",
+				"evaluation": "Important",
+				"probability": "4 - Likely",
+				"impact": "5 - Severe",
+				"residual_probability": "2 - Unlikely",
+			}
+		)
+		with self.assertRaisesRegex(
+			frappe.ValidationError,
+			"Residual Probability and Residual Impact must be completed together",
+		):
+			risk.insert(ignore_permissions=True)
 
 
 class TestRiskOpportunityWorkflow(IntegrationTestCase):
@@ -235,11 +280,14 @@ class TestRiskOpportunityWorkflow(IntegrationTestCase):
 		"""Create a risk in Draft state."""
 		risk = frappe.get_doc({
 			"doctype": "Risk Opportunity",
+			"risk_type": "Risk",
+			"probability": "3 - Possible",
+			"impact": "3 - Moderate",
 			"risk_description": "Workflow test risk",
 			"evaluation": "Important",
 			"action_plan": "Test action plan",
 			"deadline": "2026-12-31",
-			"responsible": "Resp. Maintenance",
+			"responsible": "Maintenance Manager",
 			"evidence_record": "Test evidence",
 			"company": self.company,
 		})
@@ -266,9 +314,16 @@ class TestRiskOpportunityWorkflow(IntegrationTestCase):
 		self._apply_workflow(risk, "Approve")
 		return risk
 
-	def _in_progress_risk(self):
+	def _in_progress_risk(self, assess_residual=True):
 		risk = self._approved_risk()
 		self._apply_workflow(risk, "Start Action")
+		if assess_residual:
+			risk.reload()
+			risk.residual_probability = "2 - Unlikely"
+			risk.residual_impact = "3 - Moderate"
+			risk.action_effectiveness = "Effective"
+			risk.review_date = frappe.utils.today()
+			risk.save(ignore_permissions=True)
 		return risk
 
 	def test_workflow_submit_for_review_fleet_manager(self):
@@ -363,12 +418,28 @@ class TestRiskOpportunityWorkflow(IntegrationTestCase):
 		with self._acting_as(self.workshop_user):
 			self._apply_workflow(risk, "Start Action")
 		self.assertEqual(self._status(risk), "In Progress")
+		risk.reload()
+		risk.residual_probability = "2 - Unlikely"
+		risk.residual_impact = "3 - Moderate"
+		risk.action_effectiveness = "Effective"
+		risk.review_date = frappe.utils.today()
+		risk.save(ignore_permissions=True)
 
 		with self._acting_as(self.fleet_manager):
 			self._apply_workflow(risk, "Close")
 
 		self.assertEqual(self._status(risk), "Closed")
 		self.assertEqual(self._docstatus(risk), 1)
+
+	def test_workflow_close_requires_residual_assessment(self):
+		risk = self._in_progress_risk(assess_residual=False)
+
+		with self._acting_as(self.fleet_manager), self.assertRaisesRegex(
+			frappe.ValidationError, "Complete the residual risk assessment"
+		):
+			self._apply_workflow(risk, "Close")
+
+		self.assertEqual(self._status(risk), "In Progress")
 
 class TestRiskOpportunityPermissions(IntegrationTestCase):
 	"""Test role-based permissions for Risk Opportunity."""
@@ -448,10 +519,13 @@ class TestRiskOpportunityListView(IntegrationTestCase):
 		# Create overdue risk
 		overdue_risk = frappe.get_doc({
 			"doctype": "Risk Opportunity",
+			"risk_type": "Risk",
+			"probability": "4 - Likely",
+			"impact": "4 - Major",
 			"risk_description": "Overdue risk",
 			"evaluation": "Critical",
 			"deadline": "2020-01-01",
-			"responsible": "Resp. Maintenance",
+			"responsible": "Maintenance Manager",
 			"company": self.company,
 		})
 		overdue_risk.insert(ignore_permissions=True)
@@ -459,10 +533,13 @@ class TestRiskOpportunityListView(IntegrationTestCase):
 		# Create current risk
 		current_risk = frappe.get_doc({
 			"doctype": "Risk Opportunity",
+			"risk_type": "Opportunity",
+			"probability": "2 - Unlikely",
+			"impact": "3 - Moderate",
 			"risk_description": "Current risk",
 			"evaluation": "Moderate",
 			"deadline": "2030-12-31",
-			"responsible": "Chef de Parc",
+			"responsible": "Fleet Manager",
 			"company": self.company,
 		})
 		current_risk.insert(ignore_permissions=True)
@@ -488,11 +565,14 @@ class TestRiskOpportunityPrintFormat(IntegrationTestCase):
 		"""Test that print format renders without error."""
 		risk = frappe.get_doc({
 			"doctype": "Risk Opportunity",
+			"risk_type": "Risk",
+			"probability": "3 - Possible",
+			"impact": "3 - Moderate",
 			"risk_description": "Print format test risk",
 			"evaluation": "Important",
 			"action_plan": "Test action plan",
 			"deadline": "2026-12-31",
-			"responsible": "Resp. Maintenance",
+			"responsible": "Maintenance Manager",
 			"evidence_record": "Test evidence",
 			"company": self.company,
 		})
@@ -500,13 +580,16 @@ class TestRiskOpportunityPrintFormat(IntegrationTestCase):
 
 		# Bundled assets are a build artifact; rendering must not depend on `bench build`.
 		with patch("frappe.utils.get_assets_json", return_value={}):
-			html = frappe.get_print("Risk Opportunity", risk.name, "Risk Register Entry")
+				html = frappe.get_print("Risk Opportunity", risk.name, "Risk Opportunity Record")
 
-		self.assertIn("SOTRAMA", html)
-		self.assertIn("E.MNG.11", html)
-		self.assertIn("REGISTRE DES RISQUES ET OPPORTUNITÉS", html)
+		self.assertIn(self.company, html)
+		self.assertIn("Risk Opportunity Record", html)
+		self.assertIn("RISK AND OPPORTUNITY RECORD", html)
 		self.assertIn("Print format test risk", html)
-		self.assertIn("Pilote du processus", html)
-		self.assertIn("Responsable", html)
-		self.assertIn("Directeur Général", html)
+		self.assertIn("Risk Opportunity Record | Version 00", html)
+		self.assertNotIn("E.MNG.11", html)
+		self.assertIn("Inherent Risk Score", html)
+		self.assertIn("Residual Risk Score", html)
+		self.assertIn("Action Effectiveness", html)
+		self.assertNotIn("Signature:_________________", html)
 

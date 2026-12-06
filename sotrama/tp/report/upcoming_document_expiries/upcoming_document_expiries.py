@@ -19,7 +19,7 @@ def get_columns():
     return [
         {"label": _("Fleet Vehicle"), "fieldname": "vehicle", "fieldtype": "Link", "options": "Fleet Vehicle", "width": 110},
         {"label": _("License Plate"), "fieldname": "license_plate", "fieldtype": "Data", "width": 120},
-        {"label": _("Company"), "fieldname": "company", "fieldtype": "Data", "width": 140},
+        {"label": _("Company"), "fieldname": "company", "fieldtype": "Link", "options": "Company", "width": 140},
         {"label": _("Document Type"), "fieldname": "document_type", "fieldtype": "Data", "width": 175},
         {"label": _("Expiry Date"), "fieldname": "expiry_date", "fieldtype": "Date", "width": 105},
         {"label": _("Days Remaining"), "fieldname": "days_remaining", "fieldtype": "Int", "width": 100},

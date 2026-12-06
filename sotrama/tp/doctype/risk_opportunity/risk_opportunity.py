@@ -3,6 +3,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate, today
 
+from sotrama.tp.validation import validate_linked_document_read_permission
+
 RISK_OPPORTUNITY_STATUS_TRANSITIONS = {
     "Draft": {"Under Review"},
     "Under Review": {"Approved", "Draft"},
@@ -23,6 +25,8 @@ class RiskOpportunity(Document):
         self._set_company()
         self._validate_company_access()
         self._validate_responsible()
+        self._validate_process_reference()
+        self._validate_risk_assessment()
         self._validate_status_transition()
 
     def _validate_dates(self):
@@ -55,6 +59,53 @@ class RiskOpportunity(Document):
         allowed_roles = [opt for opt in (field.options or "").split("\n") if opt] if field else []
         if self.responsible and self.responsible not in allowed_roles:
             frappe.throw(_("Invalid responsible role: {0}").format(self.responsible))
+
+    def _validate_process_reference(self):
+        if self.process_reference:
+            validate_linked_document_read_permission(
+                "Quality Procedure", self.process_reference
+            )
+
+    def _validate_risk_assessment(self):
+        probability = self._rating_value(self.probability)
+        impact = self._rating_value(self.impact)
+        self.inherent_risk_score = probability * impact if probability and impact else None
+
+        residual_probability = self._rating_value(self.residual_probability)
+        residual_impact = self._rating_value(self.residual_impact)
+        if bool(residual_probability) != bool(residual_impact):
+            frappe.throw(
+                _("Residual Probability and Residual Impact must be completed together.")
+            )
+        self.residual_risk_score = (
+            residual_probability * residual_impact
+            if residual_probability and residual_impact
+            else None
+        )
+
+        if self.status == "Closed":
+            if not self.residual_risk_score:
+                frappe.throw(
+                    _("Complete the residual risk assessment before closing this record.")
+                )
+            if self.action_effectiveness in (None, "", "Not Assessed"):
+                frappe.throw(
+                    _("Assess action effectiveness before closing this record.")
+                )
+            if not self.review_date:
+                frappe.throw(_("Review Date is required before closing this record."))
+
+    @staticmethod
+    def _rating_value(value):
+        if not value:
+            return None
+        try:
+            rating = int(str(value).split("-", 1)[0].strip())
+        except (TypeError, ValueError):
+            frappe.throw(_("Risk ratings must use the configured 1-to-5 scale."))
+        if rating < 1 or rating > 5:
+            frappe.throw(_("Risk ratings must use the configured 1-to-5 scale."))
+        return rating
 
     def _validate_status_transition(self):
         """Enforce the E.MNG.11 status model.

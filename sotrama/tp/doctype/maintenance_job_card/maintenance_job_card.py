@@ -85,6 +85,7 @@ class MaintenanceJobCard(Document):
             frappe.throw(
                 _("Functional Test Result must be Satisfactory or Not Applicable before submission.")
             )
+        self._validate_functional_test_result()
         if (
             self.return_to_service_status != "Approved"
             or not self.return_to_service_approved_by
@@ -95,9 +96,19 @@ class MaintenanceJobCard(Document):
             )
         self._validated_part_rows()
 
+    def _validate_functional_test_result(self):
+        if self.functional_test_result == "Not Applicable" and not (
+            self.functional_test_notes or ""
+        ).strip():
+            frappe.throw(
+                _("Explain why the functional test is not applicable before Return to Service approval.")
+            )
+
     def _validate_system_managed_fields(self):
         fields = (
+            "stock_entry",
             "total_parts_cost",
+            "linked_maintenance_schedule",
             "previous_schedule_last_service_date",
             "previous_schedule_last_service_odometer",
             "previous_schedule_last_service_job_card",
@@ -140,8 +151,8 @@ class MaintenanceJobCard(Document):
                 )
             return
         for fieldname in fields:
-            if fieldname in approval_fields and frappe.flags.get(
-                "in_return_to_service_approval"
+            if fieldname in approval_fields and (
+                frappe.flags.get("in_return_to_service_approval_for") == self.name
             ):
                 continue
             current_value = self.get(fieldname)
@@ -169,7 +180,7 @@ class MaintenanceJobCard(Document):
                 )
         if (
             previous.return_to_service_status != self.return_to_service_status
-            and not frappe.flags.get("in_return_to_service_approval")
+            and frappe.flags.get("in_return_to_service_approval_for") != self.name
         ):
             frappe.throw(_("Return to Service Status is managed by the maintenance workflow."))
 
@@ -1015,18 +1026,29 @@ def approve_return_to_service(job_card_name):
         frappe.throw(
             _("Functional Test Result must be Satisfactory or Not Applicable before approval.")
         )
+    doc._validate_functional_test_result()
     if not doc.technician_signoff_by or not doc.technician_signoff_at:
         frappe.throw(_("Technician sign-off is required before Return to Service approval."))
+    if doc.technician_signoff_by == frappe.session.user:
+        frappe.throw(
+            _(
+                "Return to Service approval must be performed by a different user than the technician who signed off."
+            ),
+            frappe.PermissionError,
+        )
     if doc.return_to_service_status == "Approved":
         frappe.throw(_("Return to Service has already been approved."))
 
     doc.return_to_service_status = "Approved"
     doc.return_to_service_approved_by = frappe.session.user
     doc.return_to_service_approved_at = now_datetime()
-    previous_flag = frappe.flags.get("in_return_to_service_approval")
-    frappe.flags.in_return_to_service_approval = True
+    previous_flag = frappe.flags.get("in_return_to_service_approval_for")
+    frappe.flags.in_return_to_service_approval_for = doc.name
     try:
         doc.save()
     finally:
-        frappe.flags.in_return_to_service_approval = previous_flag
+        if previous_flag is None:
+            frappe.flags.pop("in_return_to_service_approval_for", None)
+        else:
+            frappe.flags.in_return_to_service_approval_for = previous_flag
     return doc.name

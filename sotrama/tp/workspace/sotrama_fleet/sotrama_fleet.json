@@ -106,7 +106,7 @@
    "label": "Reports & Analysis",
    "description": "Review upcoming document expiries and analyze fleet operating costs.",
    "icon": "chart-column",
-    "link_count": 5,
+    "link_count": 6,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -157,10 +157,19 @@
   },
   {
    "hidden": 0,
+   "is_query_report": 0,
+   "label": "E.MNG.11 Risk and Opportunity Register",
+   "link_to": "E.MNG.11 Risk and Opportunity Register",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
    "label": "Setup & Masters",
-   "description": "Maintain vehicle makes, models and maintenance service types.",
+    "description": "Maintain vehicle makes, models and maintenance service types.",
    "icon": "settings-2",
-   "link_count": 3,
+    "link_count": 3,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -184,14 +193,6 @@
    "hidden": 0,
    "label": "Maintenance Job Types",
    "link_to": "Maintenance Job Type",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "label": "Controlled Document Register",
-   "link_to": "Controlled Document Register",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"

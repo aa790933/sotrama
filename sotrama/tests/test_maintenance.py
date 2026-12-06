@@ -125,19 +125,27 @@ class TestMaintenanceJobCard(IntegrationTestCase):
             MaintenanceJobCard._validate_maintenance_schedule(job_card)
 
     def _approve_return_to_service(self, job_card):
-        """Simulate Return to Service approval via db_set to avoid
-        document.save() → insert() re-entrancy on Frappe 16.63.0."""
-        job_card.db_set(
-            {
-                "return_to_service_status": "Approved",
-                "return_to_service_approved_by": "Administrator",
-                "return_to_service_approved_at": now_datetime(),
-            }
+        """Exercise the actual server approval endpoint as a separate Fleet Manager."""
+        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
+            approve_return_to_service,
         )
+
+        with (
+            patch(
+                "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.get_roles",
+                return_value=["Fleet Manager"],
+            ),
+            patch.object(frappe.session, "user", "fleet.manager@example.com"),
+            patch("frappe.model.document.Document.check_permission"),
+        ):
+            approve_return_to_service(job_card.name)
         job_card.reload()
 
     def _completed_job_card(
-        self, functional_test_result="Satisfactory", include_part=False
+        self,
+        functional_test_result="Satisfactory",
+        include_part=False,
+        functional_test_notes=None,
     ):
         job_card = frappe.new_doc("Maintenance Job Card")
         job_card.job_date = today()
@@ -146,6 +154,7 @@ class TestMaintenanceJobCard(IntegrationTestCase):
         job_card.job_nature = "Repair"
         job_card.status = "Draft"
         job_card.functional_test_result = functional_test_result
+        job_card.functional_test_notes = functional_test_notes
         if include_part:
             job_card.append(
                 "parts_used", {"item": self.item.name, "quantity": 1}
@@ -188,6 +197,75 @@ class TestMaintenanceJobCard(IntegrationTestCase):
             self.assertRaisesRegex(
                 frappe.ValidationError,
                 "Functional Test Result must be Satisfactory or Not Applicable",
+            ),
+        ):
+            from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
+                approve_return_to_service,
+            )
+
+            approve_return_to_service(job_card.name)
+
+    def test_not_applicable_functional_test_requires_a_reason_for_approval(self):
+        job_card = self._completed_job_card("Not Applicable")
+
+        with (
+            patch(
+                "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.get_roles",
+                return_value=["Fleet Manager"],
+            ),
+            patch("frappe.model.document.Document.check_permission"),
+            self.assertRaisesRegex(
+                frappe.ValidationError,
+                "Explain why the functional test is not applicable",
+            ),
+        ):
+            from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
+                approve_return_to_service,
+            )
+
+            with patch.object(frappe.session, "user", "fleet.manager@example.com"):
+                approve_return_to_service(job_card.name)
+
+    def test_not_applicable_functional_test_with_reason_can_be_approved(self):
+        job_card = self._completed_job_card(
+            "Not Applicable",
+            functional_test_notes="No functional test applies to this administrative inspection.",
+        )
+
+        self._approve_return_to_service(job_card)
+
+        self.assertEqual(job_card.return_to_service_status, "Approved")
+        self.assertEqual(job_card.return_to_service_approved_by, "fleet.manager@example.com")
+
+    def test_not_applicable_without_reason_cannot_be_submitted_even_if_approval_fields_are_forged(self):
+        job_card = self._completed_job_card("Not Applicable")
+        job_card.db_set(
+            {
+                "return_to_service_status": "Approved",
+                "return_to_service_approved_by": "fleet.manager@example.com",
+                "return_to_service_approved_at": now_datetime(),
+            }
+        )
+        job_card.reload()
+
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            "Explain why the functional test is not applicable",
+        ):
+            job_card.submit()
+
+    def test_technician_cannot_approve_their_own_return_to_service(self):
+        job_card = self._completed_job_card()
+
+        with (
+            patch(
+                "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.get_roles",
+                return_value=["Fleet Manager"],
+            ),
+            patch("frappe.model.document.Document.check_permission"),
+            self.assertRaisesRegex(
+                frappe.PermissionError,
+                "different user than the technician who signed off",
             ),
         ):
             from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
@@ -467,15 +545,20 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         self.created_schedules.append(self.schedule.name)
 
     def _approve_return_to_service(self, job_card):
-        """Simulate Return to Service approval via db_set to avoid
-        document.save() → insert() re-entrancy on Frappe 16.63.0."""
-        job_card.db_set(
-            {
-                "return_to_service_status": "Approved",
-                "return_to_service_approved_by": "Administrator",
-                "return_to_service_approved_at": now_datetime(),
-            }
+        """Exercise the actual server approval endpoint as a separate Fleet Manager."""
+        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
+            approve_return_to_service,
         )
+
+        with (
+            patch(
+                "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.get_roles",
+                return_value=["Fleet Manager"],
+            ),
+            patch.object(frappe.session, "user", "fleet.manager@example.com"),
+            patch("frappe.model.document.Document.check_permission"),
+        ):
+            approve_return_to_service(job_card.name)
         job_card.reload()
 
     def test_completion_creates_one_linked_successor_and_is_idempotent(self):
@@ -883,12 +966,12 @@ class TestMaintenanceIntegration(IntegrationTestCase):
                     f"{doctype}.{fieldname}",
                 )
 
-        print_format = frappe.get_doc("Print Format", "Maintenance Job Card Report")
+        print_format = frappe.get_doc("Print Format", "E.MNT.03 Maintenance Job Card")
         self.assertTrue(print_format.print_format_builder_beta)
         print_layout = json.loads(print_format.format_data)
         print_sections = {section["label"] for section in print_layout["sections"]}
-        self.assertIn("Spare Parts (Stock Items)", print_sections)
-        self.assertIn("Labour (Employees / Mechanics)", print_sections)
+        self.assertIn("Spare Parts and Materials", print_sections)
+        self.assertIn("Technicians and Labour", print_sections)
         print_fieldnames = set()
 
         def collect_print_fields(value):
