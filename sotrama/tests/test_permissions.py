@@ -1036,6 +1036,7 @@ class TestFleetSystemManagedFields(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             job_card._validate_system_managed_fields()
 
+
 class TestOperationalTaskDriverLifecycle(IntegrationTestCase):
     """Prove a task's driver is revalidated by the real submit lifecycle.
 
@@ -1058,6 +1059,17 @@ class TestOperationalTaskDriverLifecycle(IntegrationTestCase):
             }
         )
         vehicle.insert()
+        # Numeric fields default to 0 and Frappe re-fills them on insert, so clear
+        # them in the database and reload: submit then writes no opening meter
+        # snapshot, keeping this fixture focused on the driver rule instead of the
+        # approved-start-reading workflow.
+        frappe.db.set_value(
+            "Fleet Vehicle",
+            vehicle.name,
+            {"current_odometer": None, "current_engine_hours": None},
+            update_modified=False,
+        )
+        vehicle.reload()
         vehicle.submit()
         return vehicle
 
