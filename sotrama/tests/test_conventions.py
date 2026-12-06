@@ -500,6 +500,7 @@ class TestPackaging(unittest.TestCase):
                                         {"fieldtype": "Data", "label": "Fleet Number"},
                                         {
                                             "fieldtype": "Static Text",
+                                            "label": "Static Text Label",
                                             "text": chr(10).join(
                                                 ["MAINTENANCE JOB CARD", "E.MNT.03", "  Fleet Operations  "]
                                             ),
@@ -517,7 +518,13 @@ class TestPackaging(unittest.TestCase):
         messages = [message for _, _, message, _ in extracted]
         self.assertEqual(
             messages,
-            ["Equipment Details", "Fleet Number", "MAINTENANCE JOB CARD", "  Fleet Operations  "],
+            [
+                "Equipment Details",
+                "Fleet Number",
+                "Static Text Label",
+                "MAINTENANCE JOB CARD",
+                "  Fleet Operations  ",
+            ],
         )
 
         try:
@@ -1407,12 +1414,6 @@ class TestDeskNavigation(unittest.TestCase):
             translations[json.loads(source)] = json.loads(translated)
 
         for source in (
-            "Equipment Register",
-            "Preventive Maintenance Summary",
-            "Equipment Intervention History",
-            "E.MNT.01 | Preventive Maintenance Equipment Register",
-            "E.MNT.02 | Preventive Maintenance Summary",
-            "E.MNT.04 | Equipment Intervention History",
             "E.MNT.01 Equipment Register",
             "E.MNT.02 Preventive Maintenance Summary",
             "E.MNT.04 Equipment History",

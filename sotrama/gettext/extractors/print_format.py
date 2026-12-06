@@ -39,6 +39,14 @@ def extract(fileobj, *args, **kwargs):
     def walk(value):
         if isinstance(value, dict):
             fieldtype = value.get("fieldtype")
+            if isinstance(label := value.get("label"), str) and _is_translatable(label):
+                yield (
+                    line_number,
+                    None,
+                    label,
+                    [f"Label in Builder Beta Print Format '{format_name}'"],
+                )
+
             if fieldtype in ("Static Text", "StaticText"):
                 static_text = value.get("text") or ""
                 for line in (static_text.split("\n") if isinstance(static_text, str) else []):
@@ -53,14 +61,6 @@ def extract(fileobj, *args, **kwargs):
                             line,
                             [f"Static text in Builder Beta Print Format '{format_name}'"],
                         )
-            elif isinstance(label := value.get("label"), str) and _is_translatable(label):
-                yield (
-                    line_number,
-                    None,
-                    label,
-                    [f"Label in Builder Beta Print Format '{format_name}'"],
-                )
-
             for key, child in value.items():
                 if key not in {"label", "text"}:
                     yield from walk(child)

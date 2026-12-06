@@ -136,7 +136,7 @@ class VehicleInspection(Document):
             return
 
         reading_datetime = (
-            get_datetime(self.modified or now_datetime())
+            get_datetime(now_datetime())
             if getdate(self.inspection_date) == getdate(today())
             else get_datetime(f"{self.inspection_date} 23:59:59")
         )

@@ -3523,6 +3523,7 @@ class TestMaintenanceJobCardStockScheduleLifecycle(IntegrationTestCase):
                         "item_code": item.name,
                         "qty": 1,
                         "s_warehouse": warehouse,
+                        "allow_zero_valuation_rate": 1,
                     }
                 ],
             }

@@ -570,6 +570,8 @@ class TestRiskOpportunityPrintFormat(IntegrationTestCase):
 			"risk_type": "Risk",
 			"probability": "3 - Possible",
 			"impact": "3 - Moderate",
+			"residual_probability": "2 - Unlikely",
+			"residual_impact": "2 - Minor",
 			"risk_description": "Print format test risk",
 			"evaluation": "Important",
 			"action_plan": "Test action plan",

@@ -786,6 +786,10 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         job_card.maintenance_schedule = self.schedule.name
         job_card.status = "Draft"
         job_card.functional_test_result = "Not Applicable"
+        job_card.functional_test_notes = (
+            "Not applicable in this workflow test; it verifies schedule "
+            "advancement and cancellation restoration."
+        )
         job_card.insert(ignore_permissions=True)
         job_card.db_set(
             {
@@ -838,6 +842,10 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         job_card.maintenance_schedule = self.schedule.name
         job_card.status = "Draft"
         job_card.functional_test_result = "Not Applicable"
+        job_card.functional_test_notes = (
+            "Not applicable in this fixture; it verifies the engine-hour "
+            "schedule update and restoration."
+        )
         job_card.engine_hours_before = 1240
         job_card.engine_hours_after = 1250
         job_card.insert(ignore_permissions=True)
