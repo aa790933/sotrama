@@ -109,6 +109,8 @@ class MaintenanceJobCard(Document):
             "previous_schedule_last_service_engine_hours",
             "previous_schedule_next_due_engine_hours",
             "applied_schedule_last_service_engine_hours",
+            "linked_breakdown",
+            "linked_breakdown_incident",
             "technician_signoff_by",
             "technician_signoff_at",
             "return_to_service_approved_by",
