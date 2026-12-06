@@ -399,10 +399,7 @@ class OperationalTask(Document):
             )
         )
         if self.driver and (
-            not previous
-            or self.docstatus == 0
-            or getattr(self, "_action", None) == "submit"
-            or assignment_changed
+            not previous or self.docstatus == 0 or assignment_changed
         ):
             from sotrama.tp.validation import validate_active_driver
 

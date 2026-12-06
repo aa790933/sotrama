@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from frappe.utils import add_to_date, getdate, now_datetime
 
 from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
 
@@ -1035,38 +1036,91 @@ class TestFleetSystemManagedFields(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             job_card._validate_system_managed_fields()
 
-    def test_operational_task_revalidates_driver_on_submit(self):
-        from sotrama.tp.doctype.operational_task.operational_task import OperationalTask
+class TestOperationalTaskDriverLifecycle(IntegrationTestCase):
+    """Prove a task's driver is revalidated by the real submit lifecycle.
 
-        task = frappe.new_doc("Operational Task")
-        task.vehicle = "VEHICLE-A"
-        task.company = "COMPANY-A"
-        task.driver = "DRIVER-A"
-        task.task_type = "Earthmoving"
-        task.docstatus = 1
-        task._action = "submit"
-        previous = frappe._dict(
-            vehicle=task.vehicle,
-            driver=task.driver,
-            task_type=task.task_type,
-            transport_kind=None,
-            docstatus=0,
+    The previous coverage patched ``get_doc_before_save`` and
+    ``validate_active_driver`` and called ``OperationalTask._validate_vehicle``
+    directly, so a submit path that stopped re-checking the driver would still
+    pass. These tests patch nothing: they submit a real Vehicle and Driver, draft
+    a completed task, and let the controller decide.
+    """
+
+    def setUp(self):
+        self.company = _get_test_company()
+
+    def _submitted_vehicle(self):
+        vehicle = frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": self.company,
+                "license_plate": f"OT-{uuid.uuid4().hex[:10].upper()}",
+            }
         )
-        with (
-            patch.object(task, "get_doc_before_save", return_value=previous),
-            patch("frappe.has_permission", return_value=True),
-            patch(
-                "frappe.db.get_value",
-                return_value=frappe._dict(
-                    vehicle_status="Active", company="COMPANY-A", docstatus=1
-                ),
-            ),
-            patch("sotrama.tp.settings.validate_company_access"),
-            patch("sotrama.tp.validation.validate_active_driver") as validate_driver,
-        ):
-            OperationalTask._validate_vehicle(task)
+        vehicle.insert()
+        vehicle.submit()
+        return vehicle
 
-        validate_driver.assert_called_once_with("DRIVER-A", "COMPANY-A")
+    def _submitted_driver(self):
+        driver = frappe.get_doc(
+            {
+                "doctype": "Fleet Driver",
+                "driver_name": f"Task Driver {uuid.uuid4().hex[:8]}",
+                "company": self.company,
+                "status": "Active",
+            }
+        )
+        driver.insert(ignore_permissions=True)
+        driver.submit()
+        return driver
+
+    def _completed_task(self, vehicle, driver):
+        now = now_datetime()
+        return frappe.get_doc(
+            {
+                "doctype": "Operational Task",
+                "company": self.company,
+                "vehicle": vehicle.name,
+                "driver": driver.name,
+                "task_type": "Earthmoving",
+                "task_date": getdate(now),
+                "status": "Completed",
+                "start_date": add_to_date(now, hours=-3),
+                "end_date": add_to_date(now, hours=-1),
+                "service_performed": "Moved 400 cubic metres of spoil.",
+            }
+        )
+
+    def test_submit_refuses_a_driver_suspended_after_drafting(self):
+        vehicle = self._submitted_vehicle()
+        driver = self._submitted_driver()
+        task = self._completed_task(vehicle, driver)
+        task.insert()
+        self.assertEqual(task.docstatus, 0)
+
+        frappe.db.set_value("Fleet Driver", driver.name, "status", "Suspended")
+        with self.assertRaises(frappe.ValidationError) as raised:
+            task.submit()
+        self.assertIn(
+            f"Driver {driver.name} must be a submitted, Active Driver before assignment.",
+            str(raised.exception),
+        )
+        self.assertEqual(
+            frappe.db.get_value("Operational Task", task.name, "docstatus"), 0
+        )
+
+    def test_valid_task_saves_and_submits(self):
+        vehicle = self._submitted_vehicle()
+        driver = self._submitted_driver()
+        task = self._completed_task(vehicle, driver)
+
+        task.insert()
+        self.assertEqual(task.docstatus, 0)
+        task.submit()
+        self.assertEqual(task.docstatus, 1)
+        self.assertEqual(
+            frappe.db.get_value("Operational Task", task.name, "docstatus"), 1
+        )
 
 
 class TestFleetVehicleCompanyLinkLifecycle(IntegrationTestCase):
