@@ -97,9 +97,7 @@ class MaintenanceJobCard(Document):
 
     def _validate_system_managed_fields(self):
         fields = (
-            "stock_entry",
             "total_parts_cost",
-            "linked_maintenance_schedule",
             "previous_schedule_last_service_date",
             "previous_schedule_last_service_odometer",
             "previous_schedule_last_service_job_card",

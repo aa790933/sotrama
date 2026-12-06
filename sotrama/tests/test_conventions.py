@@ -423,7 +423,7 @@ class TestPackaging(unittest.TestCase):
         self.assertEqual(
             self.project["tool"]["bench"]["frappe-dependencies"],
             {
-                "frappe": ">=16.63.0,<17.0.0",
+                "frappe": ">=16.63.1,<17.0.0",
                 "erpnext": ">=16.62.0,<17.0.0",
                 "hrms": ">=16.60.2,<17.0.0",
             },
@@ -444,6 +444,24 @@ class TestPackaging(unittest.TestCase):
             module = PACKAGE.joinpath(*patch.split(".")[1:]).with_suffix(".py")
             with self.subTest(patch=patch):
                 self.assertTrue(module.is_file(), f"Patch module does not exist: {patch}")
+
+    def test_every_patch_module_is_registered(self):
+        """A patch that ships without a patches.txt entry can never run."""
+        registered = {
+            line.strip()
+            for line in (PACKAGE / "patches.txt").read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith(("#", "["))
+        }
+        for path in sorted((PACKAGE / "patches").rglob("*.py")):
+            if path.name == "__init__.py":
+                continue
+            module = ".".join(path.relative_to(APP_ROOT).with_suffix("").parts)
+            with self.subTest(patch=module):
+                self.assertIn(
+                    module,
+                    registered,
+                    f"Patch module ships without a patches.txt entry: {module}",
+                )
 
     def test_ships_its_desk_assets(self):
         for relative in (

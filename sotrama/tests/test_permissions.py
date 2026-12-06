@@ -1,10 +1,10 @@
 import json
 import uuid
-from contextlib import ExitStack
 from unittest.mock import Mock, patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from frappe.utils import add_to_date, getdate, now_datetime
 
 from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
 
@@ -955,209 +955,246 @@ class TestFleetSystemManagedFields(IntegrationTestCase):
         with patch.dict(frappe.flags, {"in_fleet_maintenance_plan_generation": True}):
             schedule._validate_system_managed_fields()
 
-    def test_maintenance_job_card_cannot_forge_stock_or_schedule_links(self):
-        job_card = frappe.new_doc("Maintenance Job Card")
-        job_card.stock_entry = "MAT-STE-FORGED"
-        with self.assertRaises(frappe.ValidationError):
-            job_card._validate_system_managed_fields()
+class TestOperationalTaskDriverLifecycle(IntegrationTestCase):
+    """Prove a task's driver is revalidated by the real submit lifecycle.
 
-    def test_maintenance_job_card_breakdown_links_are_workflow_managed_and_company_scoped(
-        self,
-    ):
-        job_card = frappe.new_doc("Maintenance Job Card")
-        job_card.linked_breakdown = "BRK-FORGED"
-        with self.assertRaises(frappe.ValidationError):
-            job_card._validate_system_managed_fields()
+    The previous coverage patched ``get_doc_before_save`` and
+    ``validate_active_driver`` and called ``OperationalTask._validate_vehicle``
+    directly, so a submit path that stopped re-checking the driver would still
+    pass. These tests patch nothing: they submit a real Vehicle and Driver, draft
+    a completed task, and let the controller decide.
+    """
 
-        job_card.linked_breakdown = None
-        job_card.linked_breakdown_incident = "BRK-TEST-001"
-        with self.assertRaises(frappe.ValidationError):
-            job_card._validate_system_managed_fields()
+    def setUp(self):
+        self.company = _get_test_company()
 
-        job_card.flags.from_breakdown_incident = True
-        with self.assertRaises(frappe.ValidationError):
-            job_card._validate_system_managed_fields()
+    def _submitted_vehicle(self):
+        vehicle = frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": self.company,
+                "license_plate": f"OT-{uuid.uuid4().hex[:10].upper()}",
+            }
+        )
+        vehicle.current_odometer = 0
+        vehicle.current_engine_hours = 0
+        vehicle.insert()
+        vehicle.submit()
+        # Submit snapshots both meters as opening readings dated now, and an
+        # Operational Task needs an approved reading at its start. Backdate that
+        # snapshot so the fixture keeps the real meter workflow.
+        opening_readings = frappe.get_all(
+            "Vehicle Meter Reading",
+            filters={"vehicle": vehicle.name, "source_type": "Opening Reading"},
+            fields=["name"],
+        )
+        self.assertEqual(len(opening_readings), 2)
+        frappe.db.set_value(
+            "Vehicle Meter Reading",
+            {"vehicle": vehicle.name, "source_type": "Opening Reading"},
+            "reading_datetime",
+            add_to_date(now_datetime(), hours=-5),
+            update_modified=False,
+        )
+        return vehicle
 
-        job_card.company = "COMPANY-A"
-        job_card.vehicle = "VEHICLE-A"
-        with (
-            patch.dict(frappe.flags, {"in_breakdown_job_card_creation": True}),
-            patch(
-                "frappe.db.get_value",
-                return_value=frappe._dict(
-                    company="COMPANY-A", vehicle="VEHICLE-A", docstatus=1
-                ),
+    def _submitted_driver(self):
+        driver = frappe.get_doc(
+            {
+                "doctype": "Fleet Driver",
+                "driver_name": f"Task Driver {uuid.uuid4().hex[:8]}",
+                "company": self.company,
+                "status": "Active",
+            }
+        )
+        driver.insert(ignore_permissions=True)
+        driver.submit()
+        return driver
+
+    def _completed_task(self, vehicle, driver):
+        now = now_datetime()
+        return frappe.get_doc(
+            {
+                "doctype": "Operational Task",
+                "company": self.company,
+                "vehicle": vehicle.name,
+                "driver": driver.name,
+                "task_type": "Earthmoving",
+                "task_date": getdate(now),
+                "status": "Completed",
+                "start_date": add_to_date(now, hours=-3),
+                "end_date": add_to_date(now, hours=-1),
+                "end_odometer": 10,
+                "end_engine_hours": 1,
+                "service_performed": "Moved 400 cubic metres of spoil.",
+            }
+        )
+
+    def test_submit_refuses_a_driver_suspended_after_drafting(self):
+        vehicle = self._submitted_vehicle()
+        driver = self._submitted_driver()
+        task = self._completed_task(vehicle, driver)
+        task.insert()
+        self.assertEqual(task.docstatus, 0)
+
+        frappe.db.set_value("Fleet Driver", driver.name, "status", "Suspended")
+        with self.assertRaises(frappe.ValidationError) as raised:
+            task.submit()
+        self.assertIn(
+            f"Driver {driver.name} must be a submitted, Active Driver before assignment.",
+            str(raised.exception),
+        )
+        self.assertEqual(
+            frappe.db.get_value("Operational Task", task.name, "docstatus"), 0
+        )
+
+    def test_valid_task_saves_and_submits(self):
+        vehicle = self._submitted_vehicle()
+        driver = self._submitted_driver()
+        task = self._completed_task(vehicle, driver)
+
+        task.insert()
+        self.assertEqual(task.docstatus, 0)
+        task.submit()
+        self.assertEqual(task.docstatus, 1)
+        self.assertEqual(
+            frappe.db.get_value("Operational Task", task.name, "docstatus"), 1
+        )
+
+
+class TestFleetVehicleCompanyLinkLifecycle(IntegrationTestCase):
+    """Prove the company-scoped link rules through the real save lifecycle.
+
+    Every check here inserts or saves a real Fleet Vehicle. Nothing patches
+    ``validate``, ``_validate_company_links`` or any other validator, so a
+    controller that stops running the rule fails here instead of only in the
+    source-contract check.
+    """
+
+    def setUp(self):
+        self.company = _get_test_company()
+        base = frappe.db.get_value(
+            "Company", self.company, ["country", "default_currency"], as_dict=True
+        )
+        self.country = base.country
+        self.currency = base.default_currency
+        self.other_company = self._make_company()
+
+    def _make_company(self):
+        """Create a second real Company with the links ERPNext sets up for it."""
+        suffix = uuid.uuid4().hex[:6].upper()
+        company = frappe.get_doc(
+            {
+                "doctype": "Company",
+                "company_name": f"Sotrama Link Check {suffix}",
+                "abbr": f"L{suffix[:3]}",
+                "default_currency": self.currency,
+                "country": self.country,
+                "create_chart_of_accounts_based_on": "Standard Template",
+            }
+        )
+        company.insert(ignore_permissions=True)
+        return company.name
+
+    def _company_link(self, doctype, company, **filters):
+        names = frappe.get_all(
+            doctype, filters={"company": company, **filters}, fields=["name"], limit=1
+        )
+        self.assertTrue(names, f"No {doctype} fixture exists for {company}")
+        return names[0].name
+
+    def _draft_vehicle(self, **values):
+        return frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": self.company,
+                "license_plate": f"LC-{uuid.uuid4().hex[:10].upper()}",
+                **values,
+            }
+        )
+
+    def _submitted_driver(self, company):
+        driver = frappe.get_doc(
+            {
+                "doctype": "Fleet Driver",
+                "driver_name": f"Link Check {uuid.uuid4().hex[:8]}",
+                "company": company,
+                "status": "Active",
+            }
+        )
+        driver.insert(ignore_permissions=True)
+        driver.submit()
+        return driver
+
+    def test_vehicle_insert_refuses_links_from_another_company(self):
+        other = {
+            "parts_warehouse": (
+                self._company_link("Warehouse", self.other_company, is_group=0),
+                "Parts Warehouse must belong to the Vehicle Company.",
             ),
-            patch("frappe.has_permission", return_value=True),
-            patch("sotrama.tp.settings.validate_company_access"),
-        ):
-            job_card._validate_system_managed_fields()
-            job_card._validate_breakdown_links()
-
-        for fieldname in ("linked_breakdown", "linked_breakdown_incident"):
-            job_card.linked_breakdown = None
-            job_card.linked_breakdown_incident = None
-            setattr(job_card, fieldname, "BRK-CROSS-COMPANY")
-            with (
-                patch(
-                    "frappe.db.get_value",
-                    return_value=frappe._dict(
-                        company="COMPANY-B", vehicle="VEHICLE-B", docstatus=1
-                    ),
-                ),
-                patch("frappe.has_permission", return_value=True),
-                patch("sotrama.tp.settings.validate_company_access"),
-                self.assertRaises(frappe.ValidationError),
-            ):
-                job_card._validate_breakdown_links()
-
-            for incident, message in (
-                (
-                    frappe._dict(company="COMPANY-A", vehicle="VEHICLE-B", docstatus=1),
-                    "wrong Vehicle",
-                ),
-                (None, "missing Incident"),
-                (
-                    frappe._dict(company="COMPANY-A", vehicle="VEHICLE-A", docstatus=0),
-                    "unsubmitted Incident",
-                ),
-            ):
-                with (
-                    self.subTest(fieldname=fieldname, message=message),
-                    patch("frappe.db.get_value", return_value=incident),
-                    patch("frappe.has_permission", return_value=True),
-                    patch("sotrama.tp.settings.validate_company_access"),
-                    self.assertRaises(frappe.ValidationError),
-                ):
-                    job_card._validate_breakdown_links()
-
-        job_card.stock_entry = None
-        job_card.linked_maintenance_schedule = "SCH-FORGED"
-        with self.assertRaises(frappe.ValidationError):
-            job_card._validate_system_managed_fields()
-
-    def test_vehicle_validate_runs_the_company_link_checks(self):
-        """`validate()` must run every company-scoped link rule it defines.
-
-        `_validate_company_links` guards Parts Warehouse, Cost Center,
-        Department and the Primary Driver's Company and active status, so a
-        controller that never calls it silently drops those rules.
-        """
-        vehicle = frappe.new_doc("Fleet Vehicle")
-        delegated = (
-            "_validate_license_plate",
-            "_set_defaults",
-            "_set_company_currency",
-            "_update_vehicle_document_statuses",
-            "_validate_unique_fleet_number",
-            "_validate_chassis",
-            "_validate_asset_values",
-            "_validate_meter_cache",
-            "_validate_make_model",
-            "_validate_asset_link",
-            "_validate_company_ownership",
-            "_validate_safety_hold",
-        )
-        with ExitStack() as stack:
-            stack.enter_context(patch("sotrama.tp.settings.validate_company_access"))
-            for name in delegated:
-                stack.enter_context(patch.object(vehicle, name))
-            company_links = stack.enter_context(
-                patch.object(vehicle, "_validate_company_links")
-            )
-            vehicle.validate()
-
-        company_links.assert_called_once_with()
-
-    def test_vehicle_revalidates_primary_driver_on_every_draft_save_and_submit(self):
-        vehicle = frappe.new_doc("Fleet Vehicle")
-        vehicle.company = "SOTRAMA-TEST-COMPANY"
-        vehicle.primary_driver = "DRV-TEST-001"
-        previous = frappe._dict(
-            company=vehicle.company,
-            primary_driver=vehicle.primary_driver,
-            docstatus=0,
-        )
-        with (
-            patch.object(vehicle, "get_doc_before_save", return_value=previous),
-            patch("frappe.db.get_value", return_value=vehicle.company),
-            patch("frappe.db.exists", return_value=True),
-            patch("frappe.has_permission", return_value=True),
-            patch("sotrama.tp.settings.validate_company_access"),
-            patch("sotrama.tp.validation.validate_active_driver") as validate_driver,
-        ):
-            vehicle._validate_company_links()
-        validate_driver.assert_called_once_with("DRV-TEST-001", "SOTRAMA-TEST-COMPANY")
-
-        vehicle.docstatus = 1
-        vehicle._action = "submit"
-        with (
-            patch.object(vehicle, "get_doc_before_save", return_value=previous),
-            patch("frappe.db.get_value", return_value=vehicle.company),
-            patch("frappe.db.exists", return_value=True),
-            patch("frappe.has_permission", return_value=True),
-            patch("sotrama.tp.settings.validate_company_access"),
-            patch("sotrama.tp.validation.validate_active_driver") as validate_driver,
-        ):
-            vehicle._validate_company_links()
-        validate_driver.assert_called_once_with("DRV-TEST-001", "SOTRAMA-TEST-COMPANY")
-
-    def test_vehicle_rejects_a_disabled_department(self):
-        """ERPNext retires Departments with `disabled`; Vehicles must not add retired ones."""
-        vehicle = frappe.new_doc("Fleet Vehicle")
-        vehicle.company = "SOTRAMA-TEST-COMPANY"
-        vehicle.department = "RETIRED-DEPARTMENT"
-
-        def validate_with(disabled):
-            def get_value(doctype, name=None, fields=None, **kwargs):
-                self.assertEqual((doctype, name), ("Department", "RETIRED-DEPARTMENT"))
-                if kwargs.get("as_dict"):
-                    return frappe._dict(company=vehicle.company, disabled=disabled)
-                return vehicle.company
-
-            with (
-                patch("frappe.db.get_value", side_effect=get_value),
-                patch("frappe.has_permission", return_value=True),
-                patch("sotrama.tp.settings.validate_company_access"),
-            ):
-                vehicle._validate_company_links()
-
-        validate_with(0)
-        with self.assertRaises(frappe.ValidationError):
-            validate_with(1)
-
-    def test_operational_task_revalidates_driver_on_submit(self):
-        from sotrama.tp.doctype.operational_task.operational_task import OperationalTask
-
-        task = frappe.new_doc("Operational Task")
-        task.vehicle = "VEHICLE-A"
-        task.company = "COMPANY-A"
-        task.driver = "DRIVER-A"
-        task.task_type = "Earthmoving"
-        task.docstatus = 1
-        task._action = "submit"
-        previous = frappe._dict(
-            vehicle=task.vehicle,
-            driver=task.driver,
-            task_type=task.task_type,
-            transport_kind=None,
-            docstatus=0,
-        )
-        with (
-            patch.object(task, "get_doc_before_save", return_value=previous),
-            patch("frappe.has_permission", return_value=True),
-            patch(
-                "frappe.db.get_value",
-                return_value=frappe._dict(
-                    vehicle_status="Active", company="COMPANY-A", docstatus=1
-                ),
+            "cost_center": (
+                self._company_link("Cost Center", self.other_company, is_group=0),
+                "Cost Center must belong to the Vehicle Company.",
             ),
-            patch("sotrama.tp.settings.validate_company_access"),
-            patch("sotrama.tp.validation.validate_active_driver") as validate_driver,
-        ):
-            OperationalTask._validate_vehicle(task)
+            "department": (
+                self._company_link("Department", self.other_company),
+                "Department must belong to the Vehicle Company.",
+            ),
+            "primary_driver": (
+                self._submitted_driver(self.other_company).name,
+                "Primary Driver must belong to the Vehicle Company.",
+            ),
+        }
+        for fieldname, (value, message) in other.items():
+            with self.subTest(fieldname=fieldname):
+                vehicle = self._draft_vehicle(**{fieldname: value})
+                with self.assertRaises(frappe.ValidationError) as raised:
+                    vehicle.insert()
+                self.assertIn(message, str(raised.exception))
 
-        validate_driver.assert_called_once_with("DRIVER-A", "COMPANY-A")
+    def test_vehicle_insert_refuses_a_disabled_link(self):
+        department = self._company_link("Department", self.company)
+        warehouse = self._company_link("Warehouse", self.company, is_group=0)
+        frappe.db.set_value("Department", department, "disabled", 1)
+        frappe.db.set_value("Warehouse", warehouse, "disabled", 1)
+
+        for values, message in (
+            ({"department": department}, "Department must be an enabled Department."),
+            (
+                {"parts_warehouse": warehouse},
+                "Parts Warehouse must be an enabled leaf Warehouse.",
+            ),
+        ):
+            with self.subTest(values=values):
+                vehicle = self._draft_vehicle(**values)
+                with self.assertRaises(frappe.ValidationError) as raised:
+                    vehicle.insert()
+                self.assertIn(message, str(raised.exception))
+
+    def test_vehicle_saves_with_own_links_and_revalidates_the_driver_on_resave(self):
+        driver = self._submitted_driver(self.company)
+        vehicle = self._draft_vehicle(
+            parts_warehouse=self._company_link("Warehouse", self.company, is_group=0),
+            cost_center=self._company_link("Cost Center", self.company, is_group=0),
+            department=self._company_link("Department", self.company),
+            primary_driver=driver.name,
+        )
+        vehicle.insert()
+        self.assertEqual(vehicle.docstatus, 0)
+
+        frappe.db.set_value("Fleet Driver", driver.name, "status", "Suspended")
+        with self.assertRaises(frappe.ValidationError) as raised:
+            vehicle.save()
+        self.assertIn(
+            f"Driver {driver.name} must be a submitted, Active Driver before assignment.",
+            str(raised.exception),
+        )
+
+        frappe.db.set_value("Fleet Driver", driver.name, "status", "Active")
+        # The refused save bumped the in-memory ``modified``; reload before retrying.
+        vehicle.reload()
+        vehicle.save()
+        self.assertTrue(frappe.db.exists("Fleet Vehicle", vehicle.name))
 
 
 class TestFleetPermissionsIntegration(IntegrationTestCase):
@@ -3225,3 +3262,341 @@ class TestFleetChildTableAndAttachmentSecurity(IntegrationTestCase):
             ["FILE-DIRECT"],
         )
         self.assertEqual(docinfo.attachment_logs, [])
+
+
+class TestMaintenanceJobCardBreakdownLifecycle(IntegrationTestCase):
+    """Prove breakdown links are workflow-managed and company-scoped.
+
+    The previous coverage called ``_validate_system_managed_fields`` and
+    ``_validate_breakdown_links`` directly with patched ``frappe.db.get_value``,
+    ``frappe.has_permission`` and ``validate_company_access``, so a job card
+    that stopped enforcing these rules on the real path stayed green. These
+    tests patch nothing: a real Breakdown Incident submit creates its job card,
+    and every refusal comes from a real insert or save.
+    """
+
+    def setUp(self):
+        self.company = _get_test_company()
+
+    def _submitted_vehicle(self, company=None):
+        vehicle = frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": company or self.company,
+                "license_plate": f"JC-{uuid.uuid4().hex[:10].upper()}",
+            }
+        )
+        vehicle.current_odometer = 0
+        vehicle.current_engine_hours = 0
+        vehicle.insert(ignore_permissions=True)
+        vehicle.submit()
+        return vehicle
+
+    def _draft_incident(self, vehicle):
+        return frappe.get_doc(
+            {
+                "doctype": "Breakdown Incident",
+                "company": vehicle.company,
+                "vehicle": vehicle.name,
+                "incident_date": now_datetime(),
+                "description": "Hydraulic hose burst on the return line.",
+            }
+        )
+
+    def _submitted_incident(self, vehicle):
+        incident = self._draft_incident(vehicle)
+        incident.insert(ignore_permissions=True)
+        incident.submit()
+        return incident
+
+    def _draft_job_card(self, vehicle, **values):
+        return frappe.get_doc(
+            {
+                "doctype": "Maintenance Job Card",
+                "company": vehicle.company,
+                "vehicle": vehicle.name,
+                "job_nature": "Breakdown",
+                "job_date": getdate(now_datetime()),
+                **values,
+            }
+        )
+
+    def _make_company(self):
+        """Create a second real Company, as the Fleet Vehicle tests do."""
+        base = frappe.db.get_value(
+            "Company", self.company, ["country", "default_currency"], as_dict=True
+        )
+        suffix = uuid.uuid4().hex[:6].upper()
+        company = frappe.get_doc(
+            {
+                "doctype": "Company",
+                "company_name": f"Sotrama Job Card Check {suffix}",
+                "abbr": f"J{suffix[:3]}",
+                "default_currency": base.default_currency,
+                "country": base.country,
+                "create_chart_of_accounts_based_on": "Standard Template",
+            }
+        )
+        company.insert(ignore_permissions=True)
+        return company.name
+
+    def test_breakdown_submit_creates_the_linked_job_card(self):
+        vehicle = self._submitted_vehicle()
+        incident = self._submitted_incident(vehicle)
+
+        incident.reload()
+        self.assertTrue(incident.linked_job_card)
+        job_card = frappe.get_doc("Maintenance Job Card", incident.linked_job_card)
+        self.assertEqual(job_card.linked_breakdown_incident, incident.name)
+        self.assertEqual(job_card.vehicle, vehicle.name)
+        self.assertEqual(job_card.company, vehicle.company)
+
+        # The workflow-owned card still saves and keeps its link.
+        job_card.save()
+        self.assertEqual(job_card.docstatus, 0)
+        self.assertEqual(job_card.linked_breakdown_incident, incident.name)
+
+    def test_user_written_breakdown_links_are_refused_by_the_workflow_rule(self):
+        vehicle = self._submitted_vehicle()
+        incident = self._submitted_incident(vehicle)
+
+        for fieldname in ("linked_breakdown", "linked_breakdown_incident"):
+            with self.subTest(fieldname=fieldname):
+                job_card = self._draft_job_card(vehicle, **{fieldname: incident.name})
+                with self.assertRaises(frappe.ValidationError) as raised:
+                    job_card.insert(ignore_permissions=True)
+                self.assertIn(
+                    "Stock Entry and schedule history fields are managed by the "
+                    "maintenance workflow.",
+                    str(raised.exception),
+                )
+
+    def test_breakdown_link_must_match_the_job_card_vehicle(self):
+        vehicle = self._submitted_vehicle()
+        incident = self._submitted_incident(vehicle)
+        other_vehicle = self._submitted_vehicle()
+
+        job_card = self._draft_job_card(
+            other_vehicle, linked_breakdown_incident=incident.name
+        )
+        with self.assertRaises(frappe.ValidationError) as raised:
+            job_card.insert(ignore_permissions=True)
+        self.assertIn(
+            "Linked Breakdown Incident must belong to the same Company and "
+            "Vehicle as this Job Card.",
+            str(raised.exception),
+        )
+
+    def test_breakdown_link_from_another_company_is_refused(self):
+        other_company = self._make_company()
+        other_vehicle = self._submitted_vehicle(company=other_company)
+        incident = self._draft_incident(other_vehicle)
+        incident.insert(ignore_permissions=True)
+        vehicle = self._submitted_vehicle()
+
+        job_card = self._draft_job_card(vehicle, linked_breakdown=incident.name)
+        with self.assertRaises(frappe.ValidationError) as raised:
+            job_card.insert(ignore_permissions=True)
+        self.assertIn(
+            "Linked Breakdown Incident must belong to the same Company and "
+            "Vehicle as this Job Card.",
+            str(raised.exception),
+        )
+
+    def test_breakdown_link_must_point_at_a_submitted_incident(self):
+        vehicle = self._submitted_vehicle()
+        incident = self._draft_incident(vehicle)
+        incident.insert(ignore_permissions=True)
+
+        job_card = self._draft_job_card(vehicle, linked_breakdown_incident=incident.name)
+        with self.assertRaises(frappe.ValidationError) as raised:
+            job_card.insert(ignore_permissions=True)
+        self.assertIn(
+            "Linked Breakdown Incident must be submitted.", str(raised.exception)
+        )
+
+
+class TestMaintenanceJobCardStockScheduleLifecycle(IntegrationTestCase):
+    """Prove stock and schedule links stay workflow-managed on the real path.
+
+    The previous coverage built a ``new_doc`` and called
+    ``_validate_system_managed_fields`` directly, so a real insert or save that
+    stopped refusing a user-written ``stock_entry`` or
+    ``linked_maintenance_schedule`` stayed green. These tests patch nothing: the
+    forged links point at real records, so link validation cannot be the
+    refusal, and every message comes from a real document write.
+    """
+
+    def setUp(self):
+        self.company = _get_test_company()
+
+    def _submitted_vehicle(self):
+        vehicle = frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": self.company,
+                "license_plate": f"SS-{uuid.uuid4().hex[:10].upper()}",
+            }
+        )
+        vehicle.current_odometer = 0
+        vehicle.current_engine_hours = 0
+        vehicle.insert(ignore_permissions=True)
+        vehicle.submit()
+        return vehicle
+
+    def _draft_job_card(self, vehicle, **values):
+        return frappe.get_doc(
+            {
+                "doctype": "Maintenance Job Card",
+                "company": vehicle.company,
+                "vehicle": vehicle.name,
+                "job_nature": "Repair",
+                "job_date": getdate(now_datetime()),
+                **values,
+            }
+        )
+
+    def _stock_item(self):
+        """Create a stock Item, seeding the masters a bare test site lacks."""
+        item_group = frappe.db.get_value("Item Group", {"is_group": 0}, "name")
+        if not item_group:
+            if not frappe.db.exists("Item Group", "All Item Groups"):
+                frappe.get_doc(
+                    {
+                        "doctype": "Item Group",
+                        "item_group_name": "All Item Groups",
+                        "is_group": 1,
+                    }
+                ).insert(ignore_permissions=True)
+            item_group = frappe.get_doc(
+                {
+                    "doctype": "Item Group",
+                    "item_group_name": f"Sotrama Stock Link Parts {uuid.uuid4().hex[:6]}",
+                    "parent_item_group": "All Item Groups",
+                    "is_group": 0,
+                }
+            ).insert(ignore_permissions=True)
+            item_group = item_group.name
+        stock_uom = frappe.db.get_value("UOM", {}, "name")
+        if not stock_uom:
+            stock_uom = frappe.get_doc(
+                {"doctype": "UOM", "uom_name": "Sotrama Stock Link Unit"}
+            ).insert(ignore_permissions=True)
+            stock_uom = stock_uom.name
+        return frappe.get_doc(
+            {
+                "doctype": "Item",
+                "item_code": f"SOTRAMA-SS-{uuid.uuid4().hex[:8].upper()}",
+                "item_name": "Sotrama Stock Link Part",
+                "item_group": item_group,
+                "stock_uom": stock_uom,
+                "is_stock_item": 1,
+                "uoms": [{"uom": stock_uom, "conversion_factor": 1}],
+            }
+        ).insert(ignore_permissions=True)
+
+    def _draft_stock_entry(self):
+        """Create a real Stock Entry so only the workflow rule can refuse it."""
+        item = self._stock_item()
+        warehouse = frappe.db.get_value(
+            "Warehouse", {"company": self.company, "is_group": 0}, "name"
+        )
+        stock_entry = frappe.get_doc(
+            {
+                "doctype": "Stock Entry",
+                "stock_entry_type": "Material Issue",
+                "company": self.company,
+                "items": [
+                    {
+                        "item_code": item.name,
+                        "qty": 1,
+                        "s_warehouse": warehouse,
+                    }
+                ],
+            }
+        )
+        stock_entry.insert(ignore_permissions=True)
+        return stock_entry
+
+    def _submitted_plan(self, vehicle):
+        job_type = frappe.get_doc(
+            {
+                "doctype": "Maintenance Job Type",
+                "job_category": "General",
+                "job_type_name": f"Stock Link Service {uuid.uuid4().hex[:8]}",
+            }
+        ).insert(ignore_permissions=True)
+        plan = frappe.get_doc(
+            {
+                "doctype": "Fleet Maintenance Plan",
+                "vehicle": vehicle.name,
+                "job_type": job_type.name,
+                "schedule_type": "Calendar",
+                "interval_months": 6,
+                "last_service_date": getdate(now_datetime()),
+            }
+        )
+        plan.insert(ignore_permissions=True)
+        plan.submit()
+        return plan
+
+    def test_user_written_workflow_links_are_refused_on_insert(self):
+        vehicle = self._submitted_vehicle()
+        stock_entry = self._draft_stock_entry()
+        plan = self._submitted_plan(vehicle)
+
+        for fieldname, value in (
+            ("stock_entry", stock_entry.name),
+            ("linked_maintenance_schedule", plan.name),
+        ):
+            with self.subTest(fieldname=fieldname):
+                job_card = self._draft_job_card(vehicle, **{fieldname: value})
+                with self.assertRaises(frappe.ValidationError) as raised:
+                    job_card.insert(ignore_permissions=True)
+                self.assertIn(
+                    "Stock Entry and schedule history fields are managed by the "
+                    "maintenance workflow.",
+                    str(raised.exception),
+                )
+
+    def test_a_saved_card_refuses_changed_workflow_links(self):
+        vehicle = self._submitted_vehicle()
+        stock_entry = self._draft_stock_entry()
+        plan = self._submitted_plan(vehicle)
+
+        job_card = self._draft_job_card(vehicle)
+        job_card.insert(ignore_permissions=True)
+        self.assertEqual(job_card.docstatus, 0)
+
+        job_card.stock_entry = stock_entry.name
+        with self.assertRaises(frappe.ValidationError) as raised:
+            job_card.save()
+        self.assertIn(
+            "Stock Entry is managed by the maintenance workflow.",
+            str(raised.exception),
+        )
+
+        # A refused save already bumped `modified`, so reload before retrying.
+        job_card.reload()
+        job_card.linked_maintenance_schedule = plan.name
+        with self.assertRaises(frappe.ValidationError) as raised:
+            job_card.save()
+        self.assertIn(
+            "Linked Fleet Maintenance Plan is managed by the maintenance workflow.",
+            str(raised.exception),
+        )
+
+        job_card.reload()
+        self.assertFalse(job_card.stock_entry)
+        self.assertFalse(job_card.linked_maintenance_schedule)
+
+    def test_a_card_without_workflow_links_still_saves(self):
+        vehicle = self._submitted_vehicle()
+        job_card = self._draft_job_card(vehicle)
+
+        job_card.insert(ignore_permissions=True)
+        job_card.save()
+
+        self.assertEqual(job_card.docstatus, 0)
+        self.assertFalse(job_card.stock_entry)
+        self.assertFalse(job_card.linked_maintenance_schedule)
