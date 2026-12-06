@@ -1059,18 +1059,24 @@ class TestOperationalTaskDriverLifecycle(IntegrationTestCase):
             }
         )
         vehicle.insert()
-        # Numeric fields default to 0 and Frappe re-fills them on insert, so clear
-        # them in the database and reload: submit then writes no opening meter
-        # snapshot, keeping this fixture focused on the driver rule instead of the
-        # approved-start-reading workflow.
+        vehicle.submit()
+        # Submitting snapshots the (default 0) meters as opening readings dated
+        # now. Backdate that snapshot so a task that started hours ago still has
+        # an approved reading at its start, which _populate_start_meter_readings
+        # requires once a Vehicle tracks its meters.
+        opening_readings = frappe.get_all(
+            "Vehicle Meter Reading",
+            filters={"vehicle": vehicle.name, "source_type": "Opening Reading"},
+            fields=["name"],
+        )
+        self.assertEqual(len(opening_readings), 2)
         frappe.db.set_value(
-            "Fleet Vehicle",
-            vehicle.name,
-            {"current_odometer": None, "current_engine_hours": None},
+            "Vehicle Meter Reading",
+            {"vehicle": vehicle.name, "source_type": "Opening Reading"},
+            "reading_datetime",
+            add_to_date(now_datetime(), hours=-5),
             update_modified=False,
         )
-        vehicle.reload()
-        vehicle.submit()
         return vehicle
 
     def _submitted_driver(self):
@@ -1099,6 +1105,8 @@ class TestOperationalTaskDriverLifecycle(IntegrationTestCase):
                 "status": "Completed",
                 "start_date": add_to_date(now, hours=-3),
                 "end_date": add_to_date(now, hours=-1),
+                "end_odometer": 10,
+                "end_engine_hours": 1,
                 "service_performed": "Moved 400 cubic metres of spoil.",
             }
         )
