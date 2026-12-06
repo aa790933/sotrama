@@ -5261,3 +5261,12 @@ msgstr "Fiche des risques et opportunités | Version 00"
 
 msgid "Individual risk and opportunity records supporting the E.MNG.11 register."
 msgstr "Enregistrements individuels des risques et opportunités alimentant le registre E.MNG.11."
+
+msgid "Cannot remove legacy DocType {0}: it still contains {1} records. Export and reconcile these records with {2} before retrying the upgrade."
+msgstr "Impossible de supprimer l’ancien type de document {0} : il contient encore {1} enregistrements. Exportez ces données et rapprochez-les de {2} avant de relancer la mise à niveau."
+
+msgid "Only completed or cancelled tasks can update a logistics allocation."
+msgstr "Seules les tâches terminées ou annulées peuvent mettre à jour une affectation logistique."
+
+msgid "Operational Task and Fleet Logistics Plan must belong to the same Company and plan."
+msgstr "La tâche opérationnelle et le plan logistique du parc doivent appartenir à la même société et au même plan."

@@ -522,6 +522,9 @@ class TestSotramaTranslations(IntegrationTestCase):
             self.assertIn(f'msgid "{source}"\nmsgstr "{expected}"', catalog)
 
     def test_frappe_loads_compiled_french_translations_when_available(self):
+        def translate_to_french(message):
+            return frappe._(message, lang="fr")
+
         translation_paths = (
             Path(
                 frappe.get_site_path(
@@ -537,13 +540,13 @@ class TestSotramaTranslations(IntegrationTestCase):
         if not any(path.is_file() for path in translation_paths):
             self.skipTest("French translations have not been compiled on this site.")
 
-        self.assertEqual(frappe._("Fleet Vehicle", lang="fr"), "Véhicule")
+        self.assertEqual(translate_to_french("Fleet Vehicle"), "Véhicule")
         self.assertEqual(
-            frappe._("Registration Certificate", lang="fr"),
+            translate_to_french("Registration Certificate"),
             "Certificat d'immatriculation (carte grise)",
         )
         self.assertEqual(
-            frappe._("VEHICLE INSPECTION", lang="fr"), "CONTRÔLE DU VÉHICULE"
+            translate_to_french("VEHICLE INSPECTION"), "CONTRÔLE DU VÉHICULE"
         )
 
     def test_french_catalog_covers_custom_doctype_labels_options_and_ui_messages(self):

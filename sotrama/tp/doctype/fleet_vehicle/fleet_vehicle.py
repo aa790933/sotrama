@@ -437,14 +437,11 @@ class FleetVehicle(Document):
             fields=["name", "description"],
             limit=0,
         )
-        legacy_alert_prefixes = {
-            _("Vehicle Document Expiring: {0} (Vehicle: {1})", lang="en").split(
-                "{0}", 1
-            )[0],
-            _("Vehicle Document Expiring: {0} (Vehicle: {1})", lang="fr").split(
-                "{0}", 1
-            )[0],
-        }
+        from sotrama.tp.doctype.vehicle_document.vehicle_document import (
+            get_legacy_alert_title_prefixes,
+        )
+
+        legacy_alert_prefixes = get_legacy_alert_title_prefixes()
         for todo in open_todos:
             description = todo.description or ""
             if "Vehicle Document Row:" in description or any(
