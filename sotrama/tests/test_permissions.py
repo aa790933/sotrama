@@ -1198,6 +1198,8 @@ class TestFleetVehicleCompanyLinkLifecycle(IntegrationTestCase):
         )
 
         frappe.db.set_value("Fleet Driver", driver.name, "status", "Active")
+        # The refused save bumped the in-memory ``modified``; reload before retrying.
+        vehicle.reload()
         vehicle.save()
         self.assertTrue(frappe.db.exists("Fleet Vehicle", vehicle.name))
 

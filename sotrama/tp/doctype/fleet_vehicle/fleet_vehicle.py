@@ -26,7 +26,6 @@ class FleetVehicle(Document):
         self._validate_meter_cache()
         self._validate_make_model()
         self._validate_asset_link()
-        self._validate_company_links()
         self._validate_company_ownership()
         self._validate_safety_hold()
 
