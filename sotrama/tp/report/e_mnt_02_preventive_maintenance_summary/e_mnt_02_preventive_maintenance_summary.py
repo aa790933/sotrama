@@ -2,7 +2,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import strip_html_tags
+from frappe.utils import flt, getdate, strip_html_tags, today
 
 
 def execute(filters=None):
@@ -73,6 +73,7 @@ def execute(filters=None):
             "service_description": strip_html_tags(
                 job_type_map.get(plan.job_type, {}).get("description") or ""
             ),
+            "due_status": get_due_status(plan, vehicle),
             "standard_labour_hours": job_type_map.get(plan.job_type, {}).get(
                 "standard_labour_hours"
             ),
@@ -91,6 +92,39 @@ def execute(filters=None):
         for plan in plans
         if (vehicle := vehicle_map.get(plan.vehicle))
     ]
+
+
+def get_due_status(plan, vehicle, as_of_date=None):
+    """Compare the plan's actual due threshold with today's date or current meter."""
+    as_of_date = getdate(as_of_date or today())
+    if plan.schedule_type == "Calendar":
+        due_value = plan.next_due_date
+        current_value = as_of_date
+    elif plan.schedule_type == "Mileage":
+        due_value = plan.next_due_odometer
+        current_value = vehicle.current_odometer
+    elif plan.schedule_type == "Operating Hours":
+        due_value = plan.next_due_engine_hours
+        current_value = vehicle.current_engine_hours
+    else:
+        return _("Not Set")
+
+    if due_value in (None, ""):
+        return _("Not Set")
+    if current_value in (None, ""):
+        return _("Meter Unavailable")
+
+    if plan.schedule_type == "Calendar":
+        due_value = getdate(due_value)
+        current_value = getdate(current_value)
+    else:
+        due_value = flt(due_value)
+        current_value = flt(current_value)
+    if current_value > due_value:
+        return _("Overdue")
+    if current_value == due_value:
+        return _("Due")
+    return _("Upcoming")
 
 
 def get_columns():
@@ -141,6 +175,7 @@ def get_columns():
             ("Service / Inspection Required", "job_type", 165),
             ("Job Category", "job_category", 110),
             ("Service Description", "service_description", 200),
+            ("Due Status", "due_status", 105),
             ("Standard Labour Hours", "standard_labour_hours", 120),
             ("Interval Type", "schedule_type", 100),
             ("Interval Months", "interval_months", 100),

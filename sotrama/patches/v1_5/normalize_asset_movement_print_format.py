@@ -20,6 +20,16 @@ def execute():
         return
 
     if frappe.db.exists("Print Format", new_name):
+        new_format = frappe.db.get_value(
+            "Print Format", new_name, ["standard", "custom_format"], as_dict=True
+        )
+        if not new_format or new_format.standard != "Yes" or new_format.custom_format:
+            frappe.logger().warning(
+                "Preserving customized replacement Print Format %s; legacy format %s was not removed.",
+                new_name,
+                old_name,
+            )
+            return
         frappe.delete_doc("Print Format", old_name, force=True, ignore_permissions=True)
     else:
         frappe.rename_doc("Print Format", old_name, new_name, force=True)

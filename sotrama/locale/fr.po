@@ -4545,6 +4545,24 @@ msgstr "Enregistrement des preuves"
 msgid "Fleet Maintenance Plan records for construction and public-works fleet operations."
 msgstr "Enregistrements du plan de maintenance de flotte pour les opérations de construction et de travaux publics."
 
+msgid "Due Status"
+msgstr "État de l'échéance"
+
+msgid "Due"
+msgstr "À échéance"
+
+msgid "Meter Unavailable"
+msgstr "Compteur indisponible"
+
+msgid "Not Set"
+msgstr "Non défini"
+
+msgid "Overdue"
+msgstr "En retard"
+
+msgid "Upcoming"
+msgstr "À venir"
+
 msgid "ISO 9001:2015 Risk & Opportunity Register per E.MNG.11"
 msgstr "Registre des risques et opportunités ISO 9001:2015 selon E.MNG.11"
 

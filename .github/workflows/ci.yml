@@ -227,7 +227,7 @@ jobs:
           cp apps/sotrama/sotrama/locale/fr.po "$RUNNER_TEMP/sotrama-fr.po.before-sync"
           bench generate-pot-file --app sotrama
           bench update-po-files --app sotrama --locale fr
-          python - <<'PY'
+          ./env/bin/python - <<'PY'
           import os
           from pathlib import Path
           from babel.messages.pofile import read_po
@@ -277,7 +277,7 @@ jobs:
         run: |
           bench compile-po-to-mo --app sotrama --locale fr --force
           test -s sites/assets/locale/fr/LC_MESSAGES/sotrama.mo
-          python - <<'PY'
+          ./env/bin/python - <<'PY'
           from pathlib import Path
           from babel.messages.mofile import read_mo
           from babel.messages.pofile import read_po

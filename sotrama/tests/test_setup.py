@@ -127,6 +127,38 @@ class TestSotramaSetup(IntegrationTestCase):
 
         delete_doc.assert_not_called()
 
+    def test_risk_rename_patch_preserves_customized_replacement_print_format(self):
+        from sotrama.patches.v1_5.rename_risk_opportunity import execute
+
+        legacy_names = {"E.MNG.11 Risk Opportunity Record"}
+
+        def exists(doctype, name):
+            if doctype == "Print Format":
+                return name in legacy_names | {"Risk Opportunity Record"}
+            return False
+
+        with (
+            patch.object(frappe.db, "exists", side_effect=exists),
+            patch.object(
+                frappe.db,
+                "get_value",
+                side_effect=[
+                    frappe._dict(standard="Yes", custom_format=0),
+                    frappe._dict(standard="No", custom_format=1),
+                    frappe._dict(standard="No", custom_format=1),
+                ],
+            ),
+            patch.object(frappe, "delete_doc") as delete_doc,
+            patch.object(frappe, "rename_doc") as rename_doc,
+            patch.object(frappe, "get_doc") as get_doc,
+            patch.object(frappe, "clear_cache"),
+        ):
+            execute()
+
+        delete_doc.assert_not_called()
+        rename_doc.assert_not_called()
+        get_doc.assert_not_called()
+
     def test_logistics_print_formats_are_installed_as_builder_beta(self):
         for name in (
             "E.LOG.01 Logistics Plan",
@@ -908,7 +940,10 @@ class TestSotramaFleetFormConfiguration(IntegrationTestCase):
             app_hooks["never_skip_patches"],
             [
                 "sotrama.patches.v1_4.initial_data_cleanup",
+                "sotrama.patches.v1_5.rename_risk_opportunity",
                 "sotrama.patches.v1_5.initial_meter_readings",
+                "sotrama.patches.v1_5.normalize_asset_movement_print_format",
+                "sotrama.patches.v1_5.normalize_maintenance_print_formats",
             ],
         )
         patches = (
@@ -949,6 +984,31 @@ class TestSotramaPatchMigrations(IntegrationTestCase):
             ignore_permissions=True,
         )
         print_format.save.assert_not_called()
+
+    def test_asset_movement_patch_preserves_legacy_format_when_replacement_is_customized(self):
+        from sotrama.patches.v1_5.normalize_asset_movement_print_format import execute
+
+        with (
+            patch.object(frappe.db, "exists", side_effect=[True, True]),
+            patch.object(
+                frappe.db,
+                "get_value",
+                side_effect=[
+                    frappe._dict(standard="Yes", custom_format=0),
+                    frappe._dict(standard="No", custom_format=1),
+                ],
+            ),
+            patch.object(frappe, "delete_doc") as delete_doc,
+            patch.object(frappe, "rename_doc") as rename_doc,
+            patch.object(frappe, "get_doc") as get_doc,
+            patch.object(frappe, "clear_cache") as clear_cache,
+        ):
+            execute()
+
+        delete_doc.assert_not_called()
+        rename_doc.assert_not_called()
+        get_doc.assert_not_called()
+        clear_cache.assert_not_called()
 
     def test_maintenance_print_format_cleanup_removes_only_superseded_standard_formats(self):
         from sotrama.patches.v1_5.normalize_maintenance_print_formats import execute

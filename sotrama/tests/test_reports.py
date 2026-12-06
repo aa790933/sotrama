@@ -109,6 +109,7 @@ class TestFleetReports(IntegrationTestCase):
         self.assertEqual(row["next_due_odometer"], 15000)
         self.assertEqual(row["job_category"], "Engine")
         self.assertEqual(row["service_description"], "Replace engine oil and filter")
+        self.assertEqual(row["due_status"], "Upcoming")
         self.assertEqual(row["standard_labour_hours"], 2)
         self.assertEqual(get_list.call_count, 3)
         self.assertEqual(get_list.call_args_list[2].args[0], "Maintenance Job Type")
@@ -117,6 +118,39 @@ class TestFleetReports(IntegrationTestCase):
         self.assertEqual(column_map["interval_km"]["fieldtype"], "Float")
         self.assertEqual(column_map["interval_hours"]["fieldtype"], "Float")
         self.assertEqual(column_map["interval_months"]["fieldtype"], "Int")
+        self.assertEqual(column_map["due_status"]["label"], "Due Status")
+
+    def test_preventive_maintenance_due_status_uses_exact_due_thresholds(self):
+        from sotrama.tp.report.e_mnt_02_preventive_maintenance_summary.e_mnt_02_preventive_maintenance_summary import (
+            get_due_status,
+        )
+
+        cases = (
+            ("Calendar", "2026-12-05", None, None, None, "2026-12-06", "Overdue"),
+            ("Calendar", "2026-12-06", None, None, None, "2026-12-06", "Due"),
+            ("Calendar", "2026-12-07", None, None, None, "2026-12-06", "Upcoming"),
+            ("Calendar", None, None, None, None, "2026-12-06", "Not Set"),
+            ("Mileage", None, 1000, None, 1001, "2026-12-06", "Overdue"),
+            ("Mileage", None, 1000, None, 1000, "2026-12-06", "Due"),
+            ("Mileage", None, 1000, None, 999, "2026-12-06", "Upcoming"),
+            ("Mileage", None, 1000, None, None, "2026-12-06", "Meter Unavailable"),
+            ("Operating Hours", None, None, 100, 101, "2026-12-06", "Overdue"),
+            ("Operating Hours", None, None, 100, 100, "2026-12-06", "Due"),
+            ("Operating Hours", None, None, 100, 99, "2026-12-06", "Upcoming"),
+        )
+        for schedule_type, due_date, due_km, due_hours, current_meter, as_of, expected in cases:
+            plan = frappe._dict(
+                schedule_type=schedule_type,
+                next_due_date=due_date,
+                next_due_odometer=due_km,
+                next_due_engine_hours=due_hours,
+            )
+            vehicle = frappe._dict(
+                current_odometer=current_meter if schedule_type == "Mileage" else None,
+                current_engine_hours=current_meter if schedule_type == "Operating Hours" else None,
+            )
+            with self.subTest(schedule_type=schedule_type, expected=expected):
+                self.assertEqual(get_due_status(plan, vehicle, as_of), expected)
 
     def test_fleet_report_company_lookup_uses_only_permission_visible_vehicles(self):
         from sotrama.tp.settings import search_fleet_report_companies

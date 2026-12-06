@@ -17,6 +17,17 @@ import frappe
 from frappe import _
 
 
+def _is_standard_print_format(name):
+    print_format = frappe.db.get_value(
+        "Print Format", name, ["standard", "custom_format"], as_dict=True
+    )
+    return bool(
+        print_format
+        and print_format.standard == "Yes"
+        and not print_format.custom_format
+    )
+
+
 def execute():
     """Execute the renaming migration."""
     # Define the rename mappings
@@ -32,16 +43,18 @@ def execute():
     for doctype, old_name, new_name in renames:
         if frappe.db.exists(doctype, old_name):
             if doctype == "Print Format":
-                old_format = frappe.db.get_value(
-                    "Print Format", old_name, ["standard", "custom_format"], as_dict=True
-                )
-                if (
-                    not old_format
-                    or old_format.standard != "Yes"
-                    or old_format.custom_format
-                ):
+                if not _is_standard_print_format(old_name):
                     frappe.logger().warning(
                         "Preserving customized legacy Print Format %s during Risk Opportunity cleanup.",
+                        old_name,
+                    )
+                    continue
+                if frappe.db.exists(doctype, new_name) and not _is_standard_print_format(
+                    new_name
+                ):
+                    frappe.logger().warning(
+                        "Preserving customized replacement Print Format %s; legacy format %s was not removed.",
+                        new_name,
                         old_name,
                     )
                     continue
@@ -78,12 +91,17 @@ def execute():
 
     # Ensure the Print Format doc_type is correct after rename
     if frappe.db.exists("Print Format", "Risk Opportunity Record"):
-        pf = frappe.get_doc("Print Format", "Risk Opportunity Record")
-        if pf.doc_type != "Risk Opportunity":
-            pf.doc_type = "Risk Opportunity"
-            pf.save(ignore_permissions=True)
-            frappe.logger().info(
-                "Updated Print Format doc_type to 'Risk Opportunity'"
+        if _is_standard_print_format("Risk Opportunity Record"):
+            pf = frappe.get_doc("Print Format", "Risk Opportunity Record")
+            if pf.doc_type != "Risk Opportunity":
+                pf.doc_type = "Risk Opportunity"
+                pf.save(ignore_permissions=True)
+                frappe.logger().info(
+                    "Updated Print Format doc_type to 'Risk Opportunity'"
+                )
+        else:
+            frappe.logger().warning(
+                "Preserving customized replacement Print Format Risk Opportunity Record."
             )
 
     # Clear cache to ensure renamed entities are picked up
