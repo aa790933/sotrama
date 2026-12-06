@@ -512,11 +512,24 @@ class TestPackaging(unittest.TestCase):
                 }
             ),
         }
-        messages = [message for _, message, _ in extract(io.BytesIO(json.dumps(record).encode()))]
+        extracted = list(extract(io.BytesIO(json.dumps(record).encode())))
+        self.assertTrue(all(len(entry) == 4 for entry in extracted))
+        messages = [message for _, _, message, _ in extracted]
         self.assertEqual(
             messages,
             ["Fleet Number", "MAINTENANCE JOB CARD", "  Fleet Operations  "],
         )
+
+        try:
+            from babel.messages.extract import extract as babel_extract
+        except ModuleNotFoundError as exc:
+            if exc.name != "babel":
+                raise
+        else:
+            babel_messages = list(
+                babel_extract(extract, io.BytesIO(json.dumps(record).encode()))
+            )
+            self.assertEqual([message for _, message, _, _ in babel_messages], messages)
 
     def test_doctype_fields_do_not_shadow_frappe_meta_methods(self):
         # Frappe v16.63.1 calls Meta.process() after loading the DocType.

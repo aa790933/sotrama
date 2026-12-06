@@ -49,16 +49,18 @@ def extract(fileobj, *args, **kwargs):
                     ):
                         yield (
                             line_number,
+                            None,
                             line,
-                            f"Static text in Builder Beta Print Format '{format_name}'",
+                            [f"Static text in Builder Beta Print Format '{format_name}'"],
                         )
             elif (value.get("fieldtype") or value.get("fieldname")) and isinstance(
                 label := value.get("label"), str
             ) and _is_translatable(label):
                 yield (
                     line_number,
+                    None,
                     label,
-                    f"Label in Builder Beta Print Format '{format_name}'",
+                    [f"Label in Builder Beta Print Format '{format_name}'"],
                 )
 
             for key, child in value.items():
