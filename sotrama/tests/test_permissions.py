@@ -955,12 +955,6 @@ class TestFleetSystemManagedFields(IntegrationTestCase):
         with patch.dict(frappe.flags, {"in_fleet_maintenance_plan_generation": True}):
             schedule._validate_system_managed_fields()
 
-    def test_maintenance_job_card_cannot_forge_stock_or_schedule_links(self):
-        job_card = frappe.new_doc("Maintenance Job Card")
-        job_card.stock_entry = "MAT-STE-FORGED"
-        with self.assertRaises(frappe.ValidationError):
-            job_card._validate_system_managed_fields()
-
 class TestOperationalTaskDriverLifecycle(IntegrationTestCase):
     """Prove a task's driver is revalidated by the real submit lifecycle.
 
@@ -3420,3 +3414,162 @@ class TestMaintenanceJobCardBreakdownLifecycle(IntegrationTestCase):
         self.assertIn(
             "Linked Breakdown Incident must be submitted.", str(raised.exception)
         )
+
+
+class TestMaintenanceJobCardStockScheduleLifecycle(IntegrationTestCase):
+    """Prove stock and schedule links stay workflow-managed on the real path.
+
+    The previous coverage built a ``new_doc`` and called
+    ``_validate_system_managed_fields`` directly, so a real insert or save that
+    stopped refusing a user-written ``stock_entry`` or
+    ``linked_maintenance_schedule`` stayed green. These tests patch nothing: the
+    forged links point at real records, so link validation cannot be the
+    refusal, and every message comes from a real document write.
+    """
+
+    def setUp(self):
+        self.company = _get_test_company()
+
+    def _submitted_vehicle(self):
+        vehicle = frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": self.company,
+                "license_plate": f"SS-{uuid.uuid4().hex[:10].upper()}",
+            }
+        )
+        vehicle.current_odometer = 0
+        vehicle.current_engine_hours = 0
+        vehicle.insert(ignore_permissions=True)
+        vehicle.submit()
+        return vehicle
+
+    def _draft_job_card(self, vehicle, **values):
+        return frappe.get_doc(
+            {
+                "doctype": "Maintenance Job Card",
+                "company": vehicle.company,
+                "vehicle": vehicle.name,
+                "job_nature": "Repair",
+                "job_date": getdate(now_datetime()),
+                **values,
+            }
+        )
+
+    def _draft_stock_entry(self):
+        """Create a real Stock Entry so only the workflow rule can refuse it."""
+        item_group = frappe.db.get_value("Item Group", {"is_group": 0}, "name")
+        stock_uom = frappe.db.get_value("UOM", {}, "name")
+        item = frappe.get_doc(
+            {
+                "doctype": "Item",
+                "item_code": f"SOTRAMA-SS-{uuid.uuid4().hex[:8].upper()}",
+                "item_name": "Sotrama Stock Link Part",
+                "item_group": item_group,
+                "stock_uom": stock_uom,
+                "is_stock_item": 1,
+                "uoms": [{"uom": stock_uom, "conversion_factor": 1}],
+            }
+        ).insert(ignore_permissions=True)
+        warehouse = frappe.db.get_value(
+            "Warehouse", {"company": self.company, "is_group": 0}, "name"
+        )
+        stock_entry = frappe.get_doc(
+            {
+                "doctype": "Stock Entry",
+                "stock_entry_type": "Material Issue",
+                "company": self.company,
+                "items": [
+                    {
+                        "item_code": item.name,
+                        "qty": 1,
+                        "s_warehouse": warehouse,
+                    }
+                ],
+            }
+        )
+        stock_entry.insert(ignore_permissions=True)
+        return stock_entry
+
+    def _submitted_plan(self, vehicle):
+        job_type = frappe.get_doc(
+            {
+                "doctype": "Maintenance Job Type",
+                "job_category": "General",
+                "job_type_name": f"Stock Link Service {uuid.uuid4().hex[:8]}",
+            }
+        ).insert(ignore_permissions=True)
+        plan = frappe.get_doc(
+            {
+                "doctype": "Fleet Maintenance Plan",
+                "vehicle": vehicle.name,
+                "job_type": job_type.name,
+                "schedule_type": "Calendar",
+                "interval_months": 6,
+                "last_service_date": getdate(now_datetime()),
+            }
+        )
+        plan.insert(ignore_permissions=True)
+        plan.submit()
+        return plan
+
+    def test_user_written_workflow_links_are_refused_on_insert(self):
+        vehicle = self._submitted_vehicle()
+        stock_entry = self._draft_stock_entry()
+        plan = self._submitted_plan(vehicle)
+
+        for fieldname, value in (
+            ("stock_entry", stock_entry.name),
+            ("linked_maintenance_schedule", plan.name),
+        ):
+            with self.subTest(fieldname=fieldname):
+                job_card = self._draft_job_card(vehicle, **{fieldname: value})
+                with self.assertRaises(frappe.ValidationError) as raised:
+                    job_card.insert(ignore_permissions=True)
+                self.assertIn(
+                    "Stock Entry and schedule history fields are managed by the "
+                    "maintenance workflow.",
+                    str(raised.exception),
+                )
+
+    def test_a_saved_card_refuses_changed_workflow_links(self):
+        vehicle = self._submitted_vehicle()
+        stock_entry = self._draft_stock_entry()
+        plan = self._submitted_plan(vehicle)
+
+        job_card = self._draft_job_card(vehicle)
+        job_card.insert(ignore_permissions=True)
+        self.assertEqual(job_card.docstatus, 0)
+
+        job_card.stock_entry = stock_entry.name
+        with self.assertRaises(frappe.ValidationError) as raised:
+            job_card.save()
+        self.assertIn(
+            "Stock Entry is managed by the maintenance workflow.",
+            str(raised.exception),
+        )
+
+        # A refused save already bumped `modified`, so reload before retrying.
+        job_card.reload()
+        job_card.linked_maintenance_schedule = plan.name
+        with self.assertRaises(frappe.ValidationError) as raised:
+            job_card.save()
+        self.assertIn(
+            "Linked Fleet Maintenance Plan is managed by the maintenance workflow.",
+            str(raised.exception),
+        )
+
+        job_card.reload()
+        self.assertFalse(job_card.stock_entry)
+        self.assertFalse(job_card.linked_maintenance_schedule)
+
+    def test_a_card_without_workflow_links_still_saves(self):
+        vehicle = self._submitted_vehicle()
+        job_card = self._draft_job_card(vehicle)
+
+        job_card.insert(ignore_permissions=True)
+        job_card.save()
+
+        self.assertEqual(job_card.docstatus, 0)
+        self.assertFalse(job_card.stock_entry)
+        self.assertFalse(job_card.linked_maintenance_schedule)
