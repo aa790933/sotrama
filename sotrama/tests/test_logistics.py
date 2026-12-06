@@ -362,11 +362,9 @@ class TestFleetLogisticsPlan(IntegrationTestCase):
 
         with (
             patch.object(FleetLogisticsPlan, "get_doc_before_save", return_value=previous),
-            patch.object(
+            patch.dict(
                 frappe.flags,
-                "in_logistics_plan_allocation_update_for",
-                plan.name,
-                create=True,
+                {"in_logistics_plan_allocation_update_for": plan.name},
             ),
         ):
             plan._validate_submitted_allocations_are_immutable()

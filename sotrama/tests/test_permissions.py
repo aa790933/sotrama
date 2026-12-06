@@ -2078,6 +2078,9 @@ class TestFleetPermissionsIntegration(IntegrationTestCase):
                     "company": name,
                     "risk_description": "Company scope regression check",
                     "evaluation": "Moderate",
+                    "risk_type": "Risk",
+                    "probability": "3 - Possible",
+                    "impact": "3 - Moderate",
                 }
             ).insert(ignore_permissions=True)
             for name in (company, other_company.name)
@@ -3429,6 +3432,15 @@ class TestMaintenanceJobCardStockScheduleLifecycle(IntegrationTestCase):
 
     def setUp(self):
         self.company = _get_test_company()
+        if not frappe.db.exists("Stock Entry Type", "Material Issue"):
+            frappe.get_doc(
+                {
+                    "doctype": "Stock Entry Type",
+                    "name": "Material Issue",
+                    "purpose": "Material Issue",
+                    "is_standard": 1,
+                }
+            ).insert(ignore_permissions=True)
 
     def _submitted_vehicle(self):
         vehicle = frappe.get_doc(

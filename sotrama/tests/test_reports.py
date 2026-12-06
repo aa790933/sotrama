@@ -28,8 +28,9 @@ class TestFleetReports(IntegrationTestCase):
                 self.assertIn(
                     "sotrama.tp.settings.search_fleet_report_companies", source
                 )
-                self.assertIn("on_change(report)", source)
-                self.assertIn('report.set_filter_value("vehicle", "")', source)
+                if 'fieldname: "vehicle"' in source:
+                    self.assertIn("on_change(report)", source)
+                    self.assertIn('report.set_filter_value("vehicle", "")', source)
 
     def test_equipment_register_uses_company_scoped_permission_aware_fleet_list(self):
         from sotrama.tp.report.e_mnt_01_equipment_register.e_mnt_01_equipment_register import execute

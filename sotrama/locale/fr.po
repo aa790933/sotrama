@@ -5276,3 +5276,6 @@ msgstr "Le statut de la tâche opérationnelle ne correspond pas à la mise à j
 
 msgid "Reserved for the future controlled-document revision workflow. This DocType is draft-only and hidden from operational Fleet workspaces until independent review, approval, revision history and private-file controls are implemented."
 msgstr "Réservé au futur processus de révision des documents maîtrisés. Ce type de document est provisoire et masqué des espaces de travail opérationnels du parc jusqu’à la mise en place d’une revue indépendante, d’une approbation, d’un historique des révisions et de contrôles d’accès aux fichiers privés."
+
+msgid "Review upcoming document expiries and fleet maintenance reports."
+msgstr "Consultez les prochaines échéances des documents et les rapports de maintenance du parc."

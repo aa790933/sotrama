@@ -27,6 +27,8 @@ class TestRiskOpportunity(IntegrationTestCase):
 			"risk_type": "Risk",
 			"probability": "3 - Possible",
 			"impact": "3 - Moderate",
+			"residual_probability": "3 - Possible",
+			"residual_impact": "3 - Moderate",
 			"risk_description": "Test risk: Equipment failure",
 			"evaluation": "Important",
 			"action_plan": "Implement preventive maintenance",

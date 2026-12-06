@@ -11,12 +11,28 @@ from frappe.utils import add_days, getdate, now_datetime, today
 from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
 
 
+def _create_fleet_manager_test_user():
+    email = f"fleet-manager-{uuid.uuid4().hex[:8]}@example.invalid"
+    user = frappe.get_doc(
+        {
+            "doctype": "User",
+            "email": email,
+            "first_name": "Fleet Manager Test",
+            "user_type": "System User",
+            "send_welcome_email": 0,
+        }
+    ).insert(ignore_permissions=True)
+    user.add_roles("Fleet Manager")
+    return email
+
+
 class TestMaintenanceJobCard(IntegrationTestCase):
     """Test Maintenance Job Card cost calculations."""
 
     def setUp(self):
         """Create test dependencies."""
         self.company = _get_test_company()
+        self.fleet_manager_user = _create_fleet_manager_test_user()
         self.vehicle = frappe.new_doc("Fleet Vehicle")
         self.vehicle.company = self.company
         self.vehicle.license_plate = f"TEST-MAIN-{uuid.uuid4().hex[:8].upper()}"
@@ -135,7 +151,7 @@ class TestMaintenanceJobCard(IntegrationTestCase):
                 "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.get_roles",
                 return_value=["Fleet Manager"],
             ),
-            patch.object(frappe.session, "user", "fleet.manager@example.com"),
+            patch.dict(frappe.session, {"user": self.fleet_manager_user}),
             patch("frappe.model.document.Document.check_permission"),
         ):
             approve_return_to_service(job_card.name)
@@ -223,7 +239,7 @@ class TestMaintenanceJobCard(IntegrationTestCase):
                 approve_return_to_service,
             )
 
-            with patch.object(frappe.session, "user", "fleet.manager@example.com"):
+            with patch.dict(frappe.session, {"user": self.fleet_manager_user}):
                 approve_return_to_service(job_card.name)
 
     def test_not_applicable_functional_test_with_reason_can_be_approved(self):
@@ -235,14 +251,14 @@ class TestMaintenanceJobCard(IntegrationTestCase):
         self._approve_return_to_service(job_card)
 
         self.assertEqual(job_card.return_to_service_status, "Approved")
-        self.assertEqual(job_card.return_to_service_approved_by, "fleet.manager@example.com")
+        self.assertEqual(job_card.return_to_service_approved_by, self.fleet_manager_user)
 
     def test_not_applicable_without_reason_cannot_be_submitted_even_if_approval_fields_are_forged(self):
         job_card = self._completed_job_card("Not Applicable")
         job_card.db_set(
             {
                 "return_to_service_status": "Approved",
-                "return_to_service_approved_by": "fleet.manager@example.com",
+                "return_to_service_approved_by": self.fleet_manager_user,
                 "return_to_service_approved_at": now_datetime(),
             }
         )
@@ -520,6 +536,7 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
     def setUp(self):
         frappe.set_user("Administrator")
         self.company = _get_test_company()
+        self.fleet_manager_user = _create_fleet_manager_test_user()
         self.vehicle = frappe.new_doc("Fleet Vehicle")
         self.vehicle.company = self.company
         self.vehicle.license_plate = f"TEST-SCH-{uuid.uuid4().hex[:6]}"
@@ -555,7 +572,7 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
                 "sotrama.tp.doctype.maintenance_job_card.maintenance_job_card.frappe.get_roles",
                 return_value=["Fleet Manager"],
             ),
-            patch.object(frappe.session, "user", "fleet.manager@example.com"),
+            patch.dict(frappe.session, {"user": self.fleet_manager_user}),
             patch("frappe.model.document.Document.check_permission"),
         ):
             approve_return_to_service(job_card.name)

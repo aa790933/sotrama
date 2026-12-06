@@ -104,9 +104,9 @@
   {
    "hidden": 0,
    "label": "Reports & Analysis",
-   "description": "Review upcoming document expiries and analyze fleet operating costs.",
+   "description": "Review upcoming document expiries and fleet maintenance reports.",
    "icon": "chart-column",
-    "link_count": 6,
+    "link_count": 5,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -115,15 +115,6 @@
    "is_query_report": 0,
    "label": "Upcoming Document Expiries",
    "link_to": "Upcoming Document Expiries",
-   "link_type": "Report",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Fleet Cost Analysis",
-   "link_to": "Fleet Cost Analysis",
    "link_type": "Report",
    "onboard": 0,
    "type": "Link"

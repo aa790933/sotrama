@@ -53,9 +53,7 @@ def extract(fileobj, *args, **kwargs):
                             line,
                             [f"Static text in Builder Beta Print Format '{format_name}'"],
                         )
-            elif (value.get("fieldtype") or value.get("fieldname")) and isinstance(
-                label := value.get("label"), str
-            ) and _is_translatable(label):
+            elif isinstance(label := value.get("label"), str) and _is_translatable(label):
                 yield (
                     line_number,
                     None,

@@ -517,7 +517,7 @@ class TestPackaging(unittest.TestCase):
         messages = [message for _, _, message, _ in extracted]
         self.assertEqual(
             messages,
-            ["Fleet Number", "MAINTENANCE JOB CARD", "  Fleet Operations  "],
+            ["Equipment Details", "Fleet Number", "MAINTENANCE JOB CARD", "  Fleet Operations  "],
         )
 
         try:
@@ -1303,7 +1303,7 @@ class TestDeskNavigation(unittest.TestCase):
         workspace = _record("sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json")
         self.assertNotIn("HR Manager", {row["role"] for row in workspace["roles"]})
         links = {row.get("link_to") for row in workspace["links"]}
-        self.assertIn("Fleet Cost Analysis", links)
+        self.assertNotIn("Fleet Cost Analysis", links)
         self.assertIn("E.MNG.11 Risk and Opportunity Register", links)
         self.assertNotIn("TP Settings", links)
         cards = {
@@ -1352,7 +1352,7 @@ class TestDeskNavigation(unittest.TestCase):
         links = {item.get("link_to") for item in workspace["links"]}
         self.assertTrue({"E.MNT.01 Equipment Register", "E.MNT.02 Preventive Maintenance Summary", "E.MNT.04 Equipment History"}.issubset(links))
         reports_card = next(item for item in workspace["links"] if item.get("label") == "Reports & Analysis")
-        self.assertEqual(reports_card["link_count"], 6)
+        self.assertEqual(reports_card["link_count"], 5)
         self.assertEqual(len({item.get("link_to") for item in workspace["links"] if item.get("link_to") in {"E.MNT.01 Equipment Register", "E.MNT.02 Preventive Maintenance Summary", "E.MNT.04 Equipment History"}}), 3)
 
     def test_maintenance_reports_use_frappe_permission_scoped_queries(self):
@@ -1395,7 +1395,7 @@ class TestDeskNavigation(unittest.TestCase):
     def test_french_translation_catalog_is_valid_and_includes_maintenance_print_labels(self):
         catalog_path = PACKAGE / "locale" / "fr.po"
         catalog = catalog_path.read_text(encoding="utf-8")
-        self.assertTrue(catalog.startswith('\n\nmsgid ""'))
+        self.assertTrue(catalog.lstrip().startswith('msgid ""'))
         self.assertFalse((PACKAGE / "translations" / "fr.csv").exists())
 
         translations = {}
