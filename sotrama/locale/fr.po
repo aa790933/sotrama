@@ -5270,3 +5270,9 @@ msgstr "Seules les tâches terminées ou annulées peuvent mettre à jour une af
 
 msgid "Operational Task and Fleet Logistics Plan must belong to the same Company and plan."
 msgstr "La tâche opérationnelle et le plan logistique du parc doivent appartenir à la même société et au même plan."
+
+msgid "Operational Task status does not match the requested allocation update."
+msgstr "Le statut de la tâche opérationnelle ne correspond pas à la mise à jour d’affectation demandée."
+
+msgid "Reserved for the future controlled-document revision workflow. This DocType is draft-only and hidden from operational Fleet workspaces until independent review, approval, revision history and private-file controls are implemented."
+msgstr "Réservé au futur processus de révision des documents maîtrisés. Ce type de document est provisoire et masqué des espaces de travail opérationnels du parc jusqu’à la mise en place d’une revue indépendante, d’une approbation, d’un historique des révisions et de contrôles d’accès aux fichiers privés."
