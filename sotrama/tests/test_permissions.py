@@ -1058,12 +1058,13 @@ class TestOperationalTaskDriverLifecycle(IntegrationTestCase):
                 "license_plate": f"OT-{uuid.uuid4().hex[:10].upper()}",
             }
         )
+        vehicle.current_odometer = 0
+        vehicle.current_engine_hours = 0
         vehicle.insert()
         vehicle.submit()
-        # Submitting snapshots the (default 0) meters as opening readings dated
-        # now. Backdate that snapshot so a task that started hours ago still has
-        # an approved reading at its start, which _populate_start_meter_readings
-        # requires once a Vehicle tracks its meters.
+        # Submit snapshots both meters as opening readings dated now, and an
+        # Operational Task needs an approved reading at its start. Backdate that
+        # snapshot so the fixture keeps the real meter workflow.
         opening_readings = frappe.get_all(
             "Vehicle Meter Reading",
             filters={"vehicle": vehicle.name, "source_type": "Opening Reading"},
