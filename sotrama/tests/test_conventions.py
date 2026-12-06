@@ -423,7 +423,7 @@ class TestPackaging(unittest.TestCase):
         self.assertEqual(
             self.project["tool"]["bench"]["frappe-dependencies"],
             {
-                "frappe": ">=16.63.0,<17.0.0",
+                "frappe": ">=16.63.1,<17.0.0",
                 "erpnext": ">=16.62.0,<17.0.0",
                 "hrms": ">=16.60.2,<17.0.0",
             },

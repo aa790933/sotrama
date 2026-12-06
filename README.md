@@ -20,8 +20,8 @@ do not grant access to Company, HR or Fleet records.
 - ERPNext: **16.60.0 or later, below 17.0.0**
 - Frappe HR (HRMS): **16.60.0 or later, below 17.0.0**
 
-The current source review was checked against Frappe **16.60.2**, ERPNext
-**16.60.0** and HRMS **16.60.0**. HRMS 16.60 requires Frappe 16.60.0 or later.
+The current source review was checked against Frappe **16.63.1**, ERPNext
+**16.62.0** and HRMS **16.60.2**. HRMS 16.60 requires Frappe 16.60.0 or later.
 The application and target release version is **1.3.6**. This source tree is
 the release candidate for `v1.3.6`; publish it only after CI and packaging
 verification succeed.
