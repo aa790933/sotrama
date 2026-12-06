@@ -1,6 +1,5 @@
 import json
 import uuid
-from contextlib import ExitStack
 from unittest.mock import Mock, patch
 
 import frappe
@@ -1036,96 +1035,6 @@ class TestFleetSystemManagedFields(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             job_card._validate_system_managed_fields()
 
-    def test_vehicle_validate_runs_the_company_link_checks(self):
-        """`validate()` must run every company-scoped link rule it defines.
-
-        `_validate_company_links` guards Parts Warehouse, Cost Center,
-        Department and the Primary Driver's Company and active status, so a
-        controller that never calls it silently drops those rules.
-        """
-        vehicle = frappe.new_doc("Fleet Vehicle")
-        delegated = (
-            "_validate_license_plate",
-            "_set_defaults",
-            "_set_company_currency",
-            "_update_vehicle_document_statuses",
-            "_validate_unique_fleet_number",
-            "_validate_chassis",
-            "_validate_asset_values",
-            "_validate_meter_cache",
-            "_validate_make_model",
-            "_validate_asset_link",
-            "_validate_company_ownership",
-            "_validate_safety_hold",
-        )
-        with ExitStack() as stack:
-            stack.enter_context(patch("sotrama.tp.settings.validate_company_access"))
-            for name in delegated:
-                stack.enter_context(patch.object(vehicle, name))
-            company_links = stack.enter_context(
-                patch.object(vehicle, "_validate_company_links")
-            )
-            vehicle.validate()
-
-        company_links.assert_called_once_with()
-
-    def test_vehicle_revalidates_primary_driver_on_every_draft_save_and_submit(self):
-        vehicle = frappe.new_doc("Fleet Vehicle")
-        vehicle.company = "SOTRAMA-TEST-COMPANY"
-        vehicle.primary_driver = "DRV-TEST-001"
-        previous = frappe._dict(
-            company=vehicle.company,
-            primary_driver=vehicle.primary_driver,
-            docstatus=0,
-        )
-        with (
-            patch.object(vehicle, "get_doc_before_save", return_value=previous),
-            patch("frappe.db.get_value", return_value=vehicle.company),
-            patch("frappe.db.exists", return_value=True),
-            patch("frappe.has_permission", return_value=True),
-            patch("sotrama.tp.settings.validate_company_access"),
-            patch("sotrama.tp.validation.validate_active_driver") as validate_driver,
-        ):
-            vehicle._validate_company_links()
-        validate_driver.assert_called_once_with("DRV-TEST-001", "SOTRAMA-TEST-COMPANY")
-
-        vehicle.docstatus = 1
-        vehicle._action = "submit"
-        with (
-            patch.object(vehicle, "get_doc_before_save", return_value=previous),
-            patch("frappe.db.get_value", return_value=vehicle.company),
-            patch("frappe.db.exists", return_value=True),
-            patch("frappe.has_permission", return_value=True),
-            patch("sotrama.tp.settings.validate_company_access"),
-            patch("sotrama.tp.validation.validate_active_driver") as validate_driver,
-        ):
-            vehicle._validate_company_links()
-        validate_driver.assert_called_once_with("DRV-TEST-001", "SOTRAMA-TEST-COMPANY")
-
-    def test_vehicle_rejects_a_disabled_department(self):
-        """ERPNext retires Departments with `disabled`; Vehicles must not add retired ones."""
-        vehicle = frappe.new_doc("Fleet Vehicle")
-        vehicle.company = "SOTRAMA-TEST-COMPANY"
-        vehicle.department = "RETIRED-DEPARTMENT"
-
-        def validate_with(disabled):
-            def get_value(doctype, name=None, fields=None, **kwargs):
-                self.assertEqual((doctype, name), ("Department", "RETIRED-DEPARTMENT"))
-                if kwargs.get("as_dict"):
-                    return frappe._dict(company=vehicle.company, disabled=disabled)
-                return vehicle.company
-
-            with (
-                patch("frappe.db.get_value", side_effect=get_value),
-                patch("frappe.has_permission", return_value=True),
-                patch("sotrama.tp.settings.validate_company_access"),
-            ):
-                vehicle._validate_company_links()
-
-        validate_with(0)
-        with self.assertRaises(frappe.ValidationError):
-            validate_with(1)
-
     def test_operational_task_revalidates_driver_on_submit(self):
         from sotrama.tp.doctype.operational_task.operational_task import OperationalTask
 
@@ -1158,6 +1067,139 @@ class TestFleetSystemManagedFields(IntegrationTestCase):
             OperationalTask._validate_vehicle(task)
 
         validate_driver.assert_called_once_with("DRIVER-A", "COMPANY-A")
+
+
+class TestFleetVehicleCompanyLinkLifecycle(IntegrationTestCase):
+    """Prove the company-scoped link rules through the real save lifecycle.
+
+    Every check here inserts or saves a real Fleet Vehicle. Nothing patches
+    ``validate``, ``_validate_company_links`` or any other validator, so a
+    controller that stops running the rule fails here instead of only in the
+    source-contract check.
+    """
+
+    def setUp(self):
+        self.company = _get_test_company()
+        base = frappe.db.get_value(
+            "Company", self.company, ["country", "default_currency"], as_dict=True
+        )
+        self.country = base.country
+        self.currency = base.default_currency
+        self.other_company = self._make_company()
+
+    def _make_company(self):
+        """Create a second real Company with the links ERPNext sets up for it."""
+        suffix = uuid.uuid4().hex[:6].upper()
+        company = frappe.get_doc(
+            {
+                "doctype": "Company",
+                "company_name": f"Sotrama Link Check {suffix}",
+                "abbr": f"L{suffix[:3]}",
+                "default_currency": self.currency,
+                "country": self.country,
+                "create_chart_of_accounts_based_on": "Standard Template",
+            }
+        )
+        company.insert(ignore_permissions=True)
+        return company.name
+
+    def _company_link(self, doctype, company, **filters):
+        names = frappe.get_all(
+            doctype, filters={"company": company, **filters}, fields=["name"], limit=1
+        )
+        self.assertTrue(names, f"No {doctype} fixture exists for {company}")
+        return names[0].name
+
+    def _draft_vehicle(self, **values):
+        return frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": self.company,
+                "license_plate": f"LC-{uuid.uuid4().hex[:10].upper()}",
+                **values,
+            }
+        )
+
+    def _submitted_driver(self, company):
+        driver = frappe.get_doc(
+            {
+                "doctype": "Fleet Driver",
+                "driver_name": f"Link Check {uuid.uuid4().hex[:8]}",
+                "company": company,
+                "status": "Active",
+            }
+        )
+        driver.insert(ignore_permissions=True)
+        driver.submit()
+        return driver
+
+    def test_vehicle_insert_refuses_links_from_another_company(self):
+        other = {
+            "parts_warehouse": (
+                self._company_link("Warehouse", self.other_company, is_group=0),
+                "Parts Warehouse must belong to the Vehicle Company.",
+            ),
+            "cost_center": (
+                self._company_link("Cost Center", self.other_company, is_group=0),
+                "Cost Center must belong to the Vehicle Company.",
+            ),
+            "department": (
+                self._company_link("Department", self.other_company),
+                "Department must belong to the Vehicle Company.",
+            ),
+            "primary_driver": (
+                self._submitted_driver(self.other_company).name,
+                "Primary Driver must belong to the Vehicle Company.",
+            ),
+        }
+        for fieldname, (value, message) in other.items():
+            with self.subTest(fieldname=fieldname):
+                vehicle = self._draft_vehicle(**{fieldname: value})
+                with self.assertRaises(frappe.ValidationError) as raised:
+                    vehicle.insert()
+                self.assertIn(message, str(raised.exception))
+
+    def test_vehicle_insert_refuses_a_disabled_link(self):
+        department = self._company_link("Department", self.company)
+        warehouse = self._company_link("Warehouse", self.company, is_group=0)
+        frappe.db.set_value("Department", department, "disabled", 1)
+        frappe.db.set_value("Warehouse", warehouse, "disabled", 1)
+
+        for values, message in (
+            ({"department": department}, "Department must be an enabled Department."),
+            (
+                {"parts_warehouse": warehouse},
+                "Parts Warehouse must be an enabled leaf Warehouse.",
+            ),
+        ):
+            with self.subTest(values=values):
+                vehicle = self._draft_vehicle(**values)
+                with self.assertRaises(frappe.ValidationError) as raised:
+                    vehicle.insert()
+                self.assertIn(message, str(raised.exception))
+
+    def test_vehicle_saves_with_own_links_and_revalidates_the_driver_on_resave(self):
+        driver = self._submitted_driver(self.company)
+        vehicle = self._draft_vehicle(
+            parts_warehouse=self._company_link("Warehouse", self.company, is_group=0),
+            cost_center=self._company_link("Cost Center", self.company, is_group=0),
+            department=self._company_link("Department", self.company),
+            primary_driver=driver.name,
+        )
+        vehicle.insert()
+        self.assertEqual(vehicle.docstatus, 0)
+
+        frappe.db.set_value("Fleet Driver", driver.name, "status", "Suspended")
+        with self.assertRaises(frappe.ValidationError) as raised:
+            vehicle.save()
+        self.assertIn(
+            f"Driver {driver.name} must be a submitted, Active Driver before assignment.",
+            str(raised.exception),
+        )
+
+        frappe.db.set_value("Fleet Driver", driver.name, "status", "Active")
+        vehicle.save()
+        self.assertTrue(frappe.db.exists("Fleet Vehicle", vehicle.name))
 
 
 class TestFleetPermissionsIntegration(IntegrationTestCase):
