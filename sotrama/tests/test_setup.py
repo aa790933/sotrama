@@ -668,7 +668,12 @@ class TestSotramaTranslations(IntegrationTestCase):
 
             def check_print_format_content(value, location, path=path):
                 if isinstance(value, dict):
-                    if value.get("label"):
+                    # StaticText.html renders df.text only: a Static Text label is
+                    # never passed to _(), so it needs no catalogue entry.
+                    if value.get("label") and value.get("fieldtype") not in (
+                        "Static Text",
+                        "StaticText",
+                    ):
                         assert_translated(
                             value["label"],
                             f"French print-format label: {path}:{location}",
@@ -680,8 +685,9 @@ class TestSotramaTranslations(IntegrationTestCase):
                             # a multi-line block is never one gettext message.
                             for line in value["text"].split("\n"):
                                 if is_translatable_static_text_line(line):
+                                    # frappe._ strips the msgid before lookup.
                                     assert_translated(
-                                        line,
+                                        line.strip(),
                                         f"French print-format text: {path}:{location}",
                                     )
                         else:
