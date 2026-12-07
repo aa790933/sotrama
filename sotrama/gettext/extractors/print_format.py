@@ -5,7 +5,10 @@ DocType, report, web form, workspace and customisation JSON, while the strings a
 Builder Beta layout renders live inside ``format_data`` — a JSON *string*, which
 the DocType extractor never looks into. This module fills that gap and follows
 the shape of the official extractors in ``frappe/gettext/extractors``: every
-entry is ``(lineno, "_", message, [comment])``.
+entry is ``(lineno, "_", message, [comment])`` and the line number is resolved
+per string with the same key lookup the official extractors use
+(``get_line_number`` in ``frappe/gettext/extractors/utils.py``), never one
+shared line for the whole file.
 
 The strings are exactly the ones the runtime templates pass to ``_()``:
 
@@ -31,7 +34,44 @@ _DIGIT = re.compile(r"\d")
 
 
 def _is_translatable(value):
-    return bool(re.search(r"[a-zA-Z]", value) and not value.startswith("fa fa-") and not value.endswith("px"))
+    """Apply the four rules of ``frappe.gettext.extractors.utils.is_translatable``.
+
+    Frappe skips icons (``fa fa-*``), pixel sizes (``*px``) and code
+    expressions (``eval:*``); the fourth rule matters here because a Builder
+    field may be labelled from a document expression such as
+    ``eval:doc.status``, which is code, not language.
+    """
+    return bool(
+        re.search(r"[a-zA-Z]", value)
+        and not value.startswith("fa fa-")
+        and not value.endswith("px")
+        and not value.startswith("eval:")
+    )
+
+
+def get_line_number(text, key, value):
+    """Return the line of the ``"key": "value"`` pair in the JSON ``text``.
+
+    Mirrors ``frappe/gettext/extractors/utils.py``. A Builder Beta layout stores
+    its layout as a JSON *string*, so the strings inside it appear in the file as
+    escaped pairs (``\\"label\\":\\"Fleet Number\\"``) on the line that holds
+    ``format_data``; both renderings are looked up, and ``None`` is returned when
+    the pair is not found so the caller can fall back.
+    """
+    encoded_key, encoded_value = json.dumps(key), json.dumps(value)
+    escaped_key, escaped_value = encoded_key.replace('"', '\\"'), encoded_value.replace('"', '\\"')
+    needles = (
+        f"{encoded_key}: {encoded_value}",
+        f"{encoded_key}:{encoded_value}",
+        f"{escaped_key}: {escaped_value}",
+        f"{escaped_key}:{escaped_value}",
+        escaped_value,
+    )
+    for needle in needles:
+        index = text.find(needle)
+        if index >= 0:
+            return text.count("\n", 0, index) + 1
+    return None
 
 
 def is_translatable_static_text_line(line):
@@ -62,16 +102,27 @@ def extract(fileobj, *args, **kwargs):
     if record.get("custom_format") not in (0, "0", False, None):
         return
 
-    try:
-        layout = json.loads(record.get("format_data") or "{}")
-    except (TypeError, ValueError):
+    format_data = record.get("format_data")
+    if isinstance(format_data, str):
+        try:
+            layout = json.loads(format_data or "{}")
+        except (TypeError, ValueError):
+            return
+    elif isinstance(format_data, dict):
+        # Prettified exports may already carry the decoded layout; reading it
+        # lets each string resolve to its own physical line.
+        layout = format_data
+    else:
         return
     if not isinstance(layout, dict):
         return
 
     format_data_position = text.find('"format_data":')
-    line_number = text.count("\n", 0, format_data_position) + 1 if format_data_position >= 0 else 1
+    layout_line = text.count("\n", 0, format_data_position) + 1 if format_data_position >= 0 else 1
     format_name = record.get("name") or "(unnamed Print Format)"
+
+    def location(key, value):
+        return get_line_number(text, key, value) or layout_line
 
     def walk(value):
         if isinstance(value, dict):
@@ -83,15 +134,16 @@ def extract(fileobj, *args, **kwargs):
                     if is_translatable_static_text_line(line):
                         # frappe._ strips the msgid before looking it up, so the
                         # catalogue key must be the stripped line.
+                        message = line.strip()
                         yield (
-                            line_number,
+                            location("text", line),
                             "_",
-                            line.strip(),
+                            message,
                             [f"Static text in Builder Beta Print Format '{format_name}'"],
                         )
             elif isinstance(label := value.get("label"), str) and _is_translatable(label):
                 yield (
-                    line_number,
+                    location("label", label),
                     "_",
                     label.strip(),
                     [f"Label in Builder Beta Print Format '{format_name}'"],
