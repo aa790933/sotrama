@@ -13,7 +13,9 @@ The strings are exactly the ones the runtime templates pass to ``_()``:
 * ``templates/print_format/macros/{Data,Image,AttachImage,Repeater,Signature,
   Table}.html`` — ``_(df.label)`` and ``_(column.label)``
 * ``templates/print_format/macros/StaticText.html`` — ``_(line)`` for every
-  line of ``df.text``
+  line of ``df.text``; that macro renders no label, so a Static Text ``label``
+  (Frappe HR ships 19 such builder labels, all literally "Text") is never
+  passed to ``_()`` and is not extracted here.
 """
 
 import json
@@ -74,24 +76,26 @@ def extract(fileobj, *args, **kwargs):
     def walk(value):
         if isinstance(value, dict):
             fieldtype = value.get("fieldtype")
-            if isinstance(label := value.get("label"), str) and _is_translatable(label):
-                yield (
-                    line_number,
-                    "_",
-                    label,
-                    [f"Label in Builder Beta Print Format '{format_name}'"],
-                )
-
             if fieldtype in ("Static Text", "StaticText"):
+                # StaticText.html renders df.text only — never _(df.label).
                 static_text = value.get("text") or ""
                 for line in (static_text.split("\n") if isinstance(static_text, str) else []):
                     if is_translatable_static_text_line(line):
+                        # frappe._ strips the msgid before looking it up, so the
+                        # catalogue key must be the stripped line.
                         yield (
                             line_number,
                             "_",
-                            line,
+                            line.strip(),
                             [f"Static text in Builder Beta Print Format '{format_name}'"],
                         )
+            elif isinstance(label := value.get("label"), str) and _is_translatable(label):
+                yield (
+                    line_number,
+                    "_",
+                    label.strip(),
+                    [f"Label in Builder Beta Print Format '{format_name}'"],
+                )
             for key, child in value.items():
                 if key not in {"label", "text"}:
                     yield from walk(child)

@@ -519,14 +519,15 @@ class TestPackaging(unittest.TestCase):
         # it in the second slot of a four-tuple.
         self.assertEqual({entry[1] for entry in extracted}, {"_"})
         messages = [message for _, _, message, _ in extracted]
+        # A Static Text label never renders (StaticText.html has no label block),
+        # and frappe._ strips the msgid before lookup, so lines are stripped too.
         self.assertEqual(
             messages,
             [
                 "Equipment Details",
                 "Fleet Number",
-                "Static Text Label",
                 "MAINTENANCE JOB CARD",
-                "  Fleet Operations  ",
+                "Fleet Operations",
             ],
         )
 
@@ -588,7 +589,11 @@ class TestPackaging(unittest.TestCase):
 
         def visible_strings(layout):
             if isinstance(layout, dict):
-                if isinstance(layout.get("label"), str) and layout["label"].strip():
+                if (
+                    layout.get("fieldtype") not in ("Static Text", "StaticText")
+                    and isinstance(layout.get("label"), str)
+                    and layout["label"].strip()
+                ):
                     yield "label", layout["label"]
                 if layout.get("fieldtype") in ("Static Text", "StaticText"):
                     for line in (layout.get("text") or "").split("\n"):
