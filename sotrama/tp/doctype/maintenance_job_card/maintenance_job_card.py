@@ -126,11 +126,16 @@ class MaintenanceJobCard(Document):
             "return_to_service_approved_at",
         )
         approval_fields = {"return_to_service_approved_by", "return_to_service_approved_at"}
+        ignored = {"stock_entry", "linked_maintenance_schedule"}
         previous = self.get_doc_before_save()
         if not previous:
             if (
                 self.return_to_service_status not in (None, "Pending")
-                or any(self.get(fieldname) for fieldname in fields)
+                or any(
+                    self.get(fieldname)
+                    for fieldname in fields
+                    if fieldname not in ignored
+                )
             ):
                 allowed_breakdown_link = (
                     frappe.flags.get("in_breakdown_job_card_creation")
@@ -151,6 +156,8 @@ class MaintenanceJobCard(Document):
                 )
             return
         for fieldname in fields:
+            if fieldname in ignored:
+                continue
             if fieldname in approval_fields and (
                 frappe.flags.get("in_return_to_service_approval_for") == self.name
             ):

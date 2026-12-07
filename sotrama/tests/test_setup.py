@@ -650,6 +650,10 @@ class TestSotramaTranslations(IntegrationTestCase):
                             )
 
                 check_workspace_and_report_labels(definition, "root")
+        from sotrama.gettext.extractors.print_format import (
+            is_translatable_static_text_line,
+        )
+
         for path in package_path.rglob("print_format/**/*.json"):
             try:
                 definition = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -670,10 +674,21 @@ class TestSotramaTranslations(IntegrationTestCase):
                             f"French print-format label: {path}:{location}",
                         )
                     if value.get("text"):
-                        assert_translated(
-                            value["text"],
-                            f"French print-format text: {path}:{location}",
-                        )
+                        if value.get("fieldtype") in ("Static Text", "StaticText"):
+                            # Frappe renders Static Text line by line, passing each
+                            # line to _() (print_format/macros/StaticText.html), so
+                            # a multi-line block is never one gettext message.
+                            for line in value["text"].split("\n"):
+                                if is_translatable_static_text_line(line):
+                                    assert_translated(
+                                        line,
+                                        f"French print-format text: {path}:{location}",
+                                    )
+                        else:
+                            assert_translated(
+                                value["text"],
+                                f"French print-format text: {path}:{location}",
+                            )
                     if value.get("fieldtype") == "Select" and value.get("options"):
                         for option in value["options"].splitlines():
                             if option and option not in non_translatable_options:

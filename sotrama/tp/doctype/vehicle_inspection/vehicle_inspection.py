@@ -131,15 +131,26 @@ class VehicleInspection(Document):
         if self.follow_up_of and not self.has_critical_defect:
             self._restore_vehicle_status()
 
+    def _meter_reading_datetime(self):
+        """Return the stable moment this inspection's odometer belongs to.
+
+        A submitted inspection owns exactly one reading. Repeating the call must
+        reuse the recorded timestamp, because the meter ledger refuses a source
+        that reappears with a different time; a moving ``now_datetime()`` would
+        turn every repeat into a phantom correction. Drafts use the current time
+        so the reading reflects submission rather than an earlier edit.
+        """
+        if getdate(self.inspection_date) != getdate(today()):
+            return get_datetime(f"{self.inspection_date} 23:59:59")
+        if self.docstatus == 1 and self.modified:
+            return get_datetime(self.modified)
+        return get_datetime(now_datetime())
+
     def _record_vehicle_meter_reading(self):
         if self.odometer in (None, ""):
             return
 
-        reading_datetime = (
-            get_datetime(now_datetime())
-            if getdate(self.inspection_date) == getdate(today())
-            else get_datetime(f"{self.inspection_date} 23:59:59")
-        )
+        reading_datetime = self._meter_reading_datetime()
         from sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading import (
             record_vehicle_meter_reading,
         )

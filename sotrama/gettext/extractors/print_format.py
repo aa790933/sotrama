@@ -10,6 +10,17 @@ def _is_translatable(value):
     return bool(re.search(r"[a-zA-Z]", value) and not value.startswith("fa fa-") and not value.endswith("px"))
 
 
+def is_translatable_static_text_line(line):
+    """Return whether Frappe passes this Static Text line to ``_()``.
+
+    ``print_format/macros/StaticText.html`` renders ``df.text`` line by line
+    (``_(line)``), so a multi-line block is never one gettext message. Pure
+    codes such as document references are rendered untranslated.
+    """
+    stripped = (line or "").strip()
+    return bool(stripped) and _is_translatable(stripped) and not _NON_TRANSLATABLE_CODE.fullmatch(stripped)
+
+
 def extract(fileobj, *args, **kwargs):
     """Extract the strings that Frappe's Builder Beta renderer passes to ``_()``."""
     text = fileobj.read().decode("utf-8")
@@ -50,11 +61,7 @@ def extract(fileobj, *args, **kwargs):
             if fieldtype in ("Static Text", "StaticText"):
                 static_text = value.get("text") or ""
                 for line in (static_text.split("\n") if isinstance(static_text, str) else []):
-                    if (
-                        line.strip()
-                        and _is_translatable(line)
-                        and not _NON_TRANSLATABLE_CODE.fullmatch(line.strip())
-                    ):
+                    if is_translatable_static_text_line(line):
                         yield (
                             line_number,
                             None,

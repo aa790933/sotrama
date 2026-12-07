@@ -3509,6 +3509,14 @@ class TestMaintenanceJobCardStockScheduleLifecycle(IntegrationTestCase):
 
     def _draft_stock_entry(self):
         """Create a real Stock Entry so only the workflow rule can refuse it."""
+        if not frappe.db.exists("Stock Entry Type", "Material Issue"):
+            frappe.get_doc(
+                {
+                    "doctype": "Stock Entry Type",
+                    "name": "Material Issue",
+                    "purpose": "Material Issue",
+                }
+            ).insert(ignore_permissions=True)
         item = self._stock_item()
         warehouse = frappe.db.get_value(
             "Warehouse", {"company": self.company, "is_group": 0}, "name"
