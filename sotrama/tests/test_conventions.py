@@ -515,6 +515,9 @@ class TestPackaging(unittest.TestCase):
         }
         extracted = list(extract(io.BytesIO(json.dumps(record).encode())))
         self.assertTrue(all(len(entry) == 4 for entry in extracted))
+        # frappe.gettext extractors always name the gettext function; babel keeps
+        # it in the second slot of a four-tuple.
+        self.assertEqual({entry[1] for entry in extracted}, {"_"})
         messages = [message for _, _, message, _ in extracted]
         self.assertEqual(
             messages,
@@ -537,6 +540,84 @@ class TestPackaging(unittest.TestCase):
                 babel_extract(extract, io.BytesIO(json.dumps(record).encode()))
             )
             self.assertEqual([message for _, message, _, _ in babel_messages], messages)
+
+    def test_builder_beta_static_text_keeps_word_headings_and_drops_only_codes(self):
+        from sotrama.gettext.extractors.print_format import (
+            is_translatable_static_text_line,
+        )
+
+        # StaticText.html passes every line to _(), so a one-word heading must
+        # stay translatable even though it looks like a code.
+        for line in (
+            "NOTES",
+            "TOTAL",
+            "MAINTENANCE JOB CARD",
+            "  Fleet Operations  ",
+            "Signature:",
+        ):
+            self.assertTrue(is_translatable_static_text_line(line), line)
+        for line in ("E.MNT.03", "A1", "VEH-001", "", "   ", "fa fa-truck", "120px"):
+            self.assertFalse(is_translatable_static_text_line(line), line)
+
+    def test_every_app_print_format_string_reaches_the_pot_through_babel(self):
+        import json
+        import re
+
+        try:
+            from babel.messages.extract import DEFAULT_KEYWORDS, extract_from_dir
+        except ModuleNotFoundError as exc:
+            if exc.name != "babel":
+                raise
+            return
+
+        method_map = [
+            tuple(line.split(",", 1))
+            for line in (APP_ROOT / "babel_extractors.csv")
+            .read_text(encoding="utf-8")
+            .splitlines()
+            if line.strip()
+        ]
+        keywords = DEFAULT_KEYWORDS | {"_lt": None, "N_": None}
+        extracted = {
+            message
+            for _, _, message, _, _ in extract_from_dir(
+                str(APP_ROOT), method_map, keywords=keywords
+            )
+        }
+        self.assertTrue(extracted, "the Builder Beta extractor produced no messages")
+
+        def visible_strings(layout):
+            if isinstance(layout, dict):
+                if isinstance(layout.get("label"), str) and layout["label"].strip():
+                    yield "label", layout["label"]
+                if layout.get("fieldtype") in ("Static Text", "StaticText"):
+                    for line in (layout.get("text") or "").split("\n"):
+                        if line.strip():
+                            yield "static", line
+                for key, child in layout.items():
+                    if key not in {"label", "text"}:
+                        yield from visible_strings(child)
+            elif isinstance(layout, list):
+                for child in layout:
+                    yield from visible_strings(child)
+
+        missing = []
+        for path in sorted((APP_ROOT / "sotrama").rglob("print_format/**/*.json")):
+            record = json.loads(path.read_text(encoding="utf-8-sig"))
+            if not record.get("format_data"):
+                continue
+            for kind, message in visible_strings(json.loads(record["format_data"])):
+                if message in extracted:
+                    continue
+                stripped = message.strip()
+                is_code = (
+                    kind == "static"
+                    and re.fullmatch(r"[A-Z0-9][A-Z0-9._/-]*", stripped) is not None
+                    and any(character.isdigit() for character in stripped)
+                )
+                if not is_code:
+                    missing.append(f"{path.parent.name}: {message!r}")
+        self.assertEqual(missing, [], "renderer strings missing from the POT")
 
     def test_doctype_fields_do_not_shadow_frappe_meta_methods(self):
         # Frappe v16.63.1 calls Meta.process() after loading the DocType.

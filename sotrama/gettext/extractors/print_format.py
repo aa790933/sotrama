@@ -1,9 +1,31 @@
-"""Extract translatable labels and static text from Frappe Builder Beta formats."""
+"""Extract translatable labels and static text from Frappe Builder Beta formats.
+
+Frappe ships no print-format extractor: ``frappe/babel_extractors.csv`` maps
+DocType, report, web form, workspace and customisation JSON, while the strings a
+Builder Beta layout renders live inside ``format_data`` — a JSON *string*, which
+the DocType extractor never looks into. This module fills that gap and follows
+the shape of the official extractors in ``frappe/gettext/extractors``: every
+entry is ``(lineno, "_", message, [comment])``.
+
+The strings are exactly the ones the runtime templates pass to ``_()``:
+
+* ``templates/print_format/print_format.html`` — ``_(section.label)``
+* ``templates/print_format/macros/{Data,Image,AttachImage,Repeater,Signature,
+  Table}.html`` — ``_(df.label)`` and ``_(column.label)``
+* ``templates/print_format/macros/StaticText.html`` — ``_(line)`` for every
+  line of ``df.text``
+"""
 
 import json
 import re
 
-_NON_TRANSLATABLE_CODE = re.compile(r"[A-Z0-9][A-Z0-9._/-]*\Z")
+# A document reference such as "E.MNT.03", "A1" or "VEH-001" is printed as-is,
+# so extracting it would only ask translators to copy a code. A heading that
+# happens to be a single upper-case word ("NOTES", "TOTAL") is still passed to
+# _() by StaticText.html, so it must stay translatable: only strings that carry
+# a digit are treated as codes.
+_DOCUMENT_CODE = re.compile(r"[A-Z0-9][A-Z0-9._/-]*\Z")
+_DIGIT = re.compile(r"\d")
 
 
 def _is_translatable(value):
@@ -15,10 +37,12 @@ def is_translatable_static_text_line(line):
 
     ``print_format/macros/StaticText.html`` renders ``df.text`` line by line
     (``_(line)``), so a multi-line block is never one gettext message. Pure
-    codes such as document references are rendered untranslated.
+    document references are rendered unchanged and stay out of the catalogue.
     """
     stripped = (line or "").strip()
-    return bool(stripped) and _is_translatable(stripped) and not _NON_TRANSLATABLE_CODE.fullmatch(stripped)
+    if not stripped or not _is_translatable(stripped):
+        return False
+    return not (_DOCUMENT_CODE.fullmatch(stripped) and _DIGIT.search(stripped))
 
 
 def extract(fileobj, *args, **kwargs):
@@ -53,7 +77,7 @@ def extract(fileobj, *args, **kwargs):
             if isinstance(label := value.get("label"), str) and _is_translatable(label):
                 yield (
                     line_number,
-                    None,
+                    "_",
                     label,
                     [f"Label in Builder Beta Print Format '{format_name}'"],
                 )
@@ -64,7 +88,7 @@ def extract(fileobj, *args, **kwargs):
                     if is_translatable_static_text_line(line):
                         yield (
                             line_number,
-                            None,
+                            "_",
                             line,
                             [f"Static text in Builder Beta Print Format '{format_name}'"],
                         )
