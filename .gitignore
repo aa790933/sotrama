@@ -17,15 +17,12 @@ uv.lock
 *.db
 *.egg-info/
 .pytest_cache/
-
-# Local agent/tooling artifacts — not part of the Frappe app build
 .agents/
 .clinerules/
 graphify-out/
 memory-bank/
 skills-lock.json
-
-# Local-only ISO reference material; never include ISO files in the app repository.
 /iso/
 opencode.json
 /docs
+/devhelp
