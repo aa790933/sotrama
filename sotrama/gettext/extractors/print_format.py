@@ -24,7 +24,7 @@ The strings are exactly the ones the runtime templates pass to ``_()``:
 import json
 import re
 
-# A document reference such as "E.MNT.03", "A1" or "VEH-001" is printed as-is,
+# Document references are printed as configured and are never translated.
 # so extracting it would only ask translators to copy a code. A heading that
 # happens to be a single upper-case word ("NOTES", "TOTAL") is still passed to
 # _() by StaticText.html, so it must stay translatable: only strings that carry

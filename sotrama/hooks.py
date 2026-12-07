@@ -45,10 +45,30 @@ add_to_apps_screen = [
 before_install = "sotrama.setup.install.prepare_before_install"
 after_install = "sotrama.setup.install.initialize_app"
 after_migrate = "sotrama.setup.install.recover_incomplete_install"
+
+jinja = {
+    "methods": [
+        "sotrama.sotrama.document_control.sotrama_document_metadata",
+        "sotrama.sotrama.document_control.sotrama_report_document_metadata",
+        "sotrama.sotrama.print_helpers.sotrama_logistics_plan_grid",
+        "sotrama.sotrama.print_helpers.sotrama_fleet_vehicle_print_info",
+        "sotrama.sotrama.print_helpers.sotrama_operational_task_driver_name",
+        "sotrama.sotrama.print_helpers.sotrama_equipment_register_rows",
+        "sotrama.sotrama.print_helpers.sotrama_preventive_maintenance_rows",
+        "sotrama.sotrama.print_helpers.sotrama_equipment_history_rows",
+        "sotrama.sotrama.print_helpers.sotrama_risk_register_rows",
+        "sotrama.sotrama.print_helpers.sotrama_quality_review_history",
+        "sotrama.sotrama.print_helpers.sotrama_quality_procedure_goals",
+        "sotrama.sotrama.print_helpers.sotrama_tool_custody_items",
+        "sotrama.sotrama.print_helpers.sotrama_internal_request_items",
+    ]
+}
 before_uninstall = "sotrama.setup.uninstall.preserve_company_fields_on_uninstall"
 
 # The consolidated upgrade migration includes security-sensitive backfills and must not be skipped.
 never_skip_patches = [
+    "sotrama.patches.v1_6.rename_standard_document_names",
+    "sotrama.patches.v1_6.seed_print_template_metadata",
     "sotrama.patches.v1_4.initial_data_cleanup",
     "sotrama.patches.v1_5.rename_risk_opportunity",
     "sotrama.patches.v1_5.initial_meter_readings",
@@ -122,7 +142,26 @@ doctype_js = {
     "Company Classification": "public/js/company_classification.js",
 }
 
+
 doc_events = {
+    "Quality Procedure": {
+        "before_validate": "sotrama.setup.quality.validate_quality_procedure_company",
+    },
+    "Quality Goal": {
+        "before_validate": "sotrama.setup.quality.validate_quality_goal_company",
+    },
+    "Quality Review": {
+        "before_validate": "sotrama.setup.quality.validate_quality_review_company",
+    },
+    "Internal Material Request": {
+        "before_validate": "sotrama.tp.doctype.internal_material_request.internal_material_request.validate_internal_material_request_workflow",
+    },
+    "Material Request": {
+        "before_submit": "sotrama.tp.doctype.internal_material_request.internal_material_request.validate_linked_material_request_submission",
+    },
+    "Company": {
+        "after_insert": "sotrama.sotrama.document_control.on_company_after_insert",
+    },
     "DocShare": {
         "before_insert": "sotrama.permissions.prevent_unsafe_fleet_docsharing",
         "before_save": "sotrama.permissions.prevent_unsafe_fleet_docsharing",
@@ -239,6 +278,12 @@ has_permission = {
     "Company Classification": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Risk Opportunity": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Controlled Document Register": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Tool Custody Voucher": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Equipment Register Printout": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Preventive Maintenance Summary Printout": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Equipment History Printout": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Risk Opportunity Register Printout": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Internal Material Request": "sotrama.permissions.enforce_fleet_company_user_permissions",
 }
 
 # Frappe 16 form docinfo and the attachment gallery use get_all(), bypassing

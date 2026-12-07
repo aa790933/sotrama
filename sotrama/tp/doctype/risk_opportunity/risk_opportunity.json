@@ -33,7 +33,7 @@
 			"reqd": 1,
 			"in_list_view": 1,
 			"in_standard_filter": 1,
-			"description": "Priority assessment per E.MNG.11"
+			"description": "Priority assessment for the risk or opportunity."
 		},
 		{
 			"label": "Risk / Opportunity Type",
@@ -126,7 +126,7 @@
 			"options": "\nMaintenance Manager\nFleet Manager\nProcurement Manager\nHR Manager\nMaintenance Manager & Fleet Manager\nAll Managers",
 			"in_list_view": 1,
 			"in_standard_filter": 1,
-			"description": "Role responsible for action per E.MNG.11"
+			"description": "Role responsible for the planned action."
 		},
 		{
 			"fieldtype": "Column Break",
@@ -316,5 +316,5 @@
 		}
 	],
 	"icon": "alert-triangle",
-	"description": "Individual risk and opportunity records supporting the E.MNG.11 register."
+	"description": "Company-scoped individual risk and opportunity records."
 }

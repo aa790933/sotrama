@@ -33,6 +33,8 @@ SOTRAMA_CHILD_TABLE_DOCTYPES = set(COMPANY_SCOPED_FLEET_CHILD_TABLES) | {
     "Driver Compliance Record",
     "TP Company Defaults",
 }
+
+
 DRIVER_FILE_PRIVACY_FIELD = "sotrama_private_driver_attachment"
 DRIVER_FILE_PRIVACY_MARKER = "Managed by Sotrama — Driver Attachment Privacy."
 FLEET_FILE_PRIVACY_FIELD = "sotrama_private_fleet_attachment"

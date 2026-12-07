@@ -3,14 +3,14 @@
 import frappe
 
 REPORT_REPLACEMENTS = (
-	("E.MNT.01 Equipment Register", "E.MNT.01 Equipment Register", "Fleet Vehicle"),
-	("E.MNT.02 Preventive Maintenance Summary", "E.MNT.02 Preventive Maintenance Summary", "Fleet Maintenance Plan"),
-	("E.MNT.04 Equipment History", "E.MNT.04 Equipment History", "Fleet Vehicle"),
+	("E.MNT.01 Equipment Register", "Equipment Register", "Fleet Vehicle"),
+	("E.MNT.02 Preventive Maintenance Summary", "Preventive Maintenance Summary", "Fleet Maintenance Plan"),
+	("E.MNT.04 Equipment History", "Equipment History", "Fleet Vehicle"),
 )
 
 PRINT_FORMAT_REPLACEMENTS = (
-	("E.MNT.03 - Fiche d'intervention de maintenance", "E.MNT.03 Maintenance Job Card", "Maintenance Job Card"),
-	("Maintenance Job Card Report", "E.MNT.03 Maintenance Job Card", "Maintenance Job Card"),
+	("E.MNT.03 - Fiche d'intervention de maintenance", "Maintenance Job Card", "Maintenance Job Card"),
+	("Maintenance Job Card Report", "Maintenance Job Card", "Maintenance Job Card"),
 )
 
 

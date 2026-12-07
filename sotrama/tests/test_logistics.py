@@ -1,9 +1,11 @@
+import uuid
 from unittest.mock import Mock, patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, getdate, now_datetime
 
+from sotrama.tests.helpers import _get_test_company
 from sotrama.tp.doctype.fleet_logistics_plan.fleet_logistics_plan import (
     FleetLogisticsPlan,
     update_logistics_plan_allocation,
@@ -15,6 +17,49 @@ from sotrama.tp.doctype.operational_task.operational_task import (
 
 
 class TestFleetLogisticsPlan(IntegrationTestCase):
+    def _create_submitted_vehicle(self, company):
+        vehicle = frappe.new_doc("Fleet Vehicle")
+        vehicle.company = company
+        vehicle.license_plate = f"LOG-{uuid.uuid4().hex[:8].upper()}"
+        vehicle.vehicle_category = "Truck"
+        vehicle.insert(ignore_permissions=True)
+        vehicle.submit()
+        return vehicle
+
+    def _create_submitted_driver(self, company):
+        driver = frappe.new_doc("Fleet Driver")
+        driver.driver_name = f"Logistics Test {uuid.uuid4().hex[:8]}"
+        driver.company = company
+        driver.status = "Active"
+        driver.insert(ignore_permissions=True)
+        driver.submit()
+        return driver
+
+    def _new_plan(self, company, vehicle, start, end, *, chauffeur=None, operator=None):
+        plan = frappe.new_doc("Fleet Logistics Plan")
+        plan.plan_title = f"Logistics integration {uuid.uuid4().hex[:8]}"
+        plan.company = company
+        plan.period_start = getdate(start)
+        plan.period_end = getdate(end)
+        plan.plan_type = "Custom"
+        plan.append(
+            "allocations",
+            {
+                "fleet_vehicle": vehicle,
+                "chauffeur": chauffeur,
+                "equipment_operator": operator,
+                "planned_start": start,
+                "planned_end": end,
+            },
+        )
+        return plan
+
+    def _future_work_window(self):
+        start = add_to_date(now_datetime(), days=1).replace(
+            hour=8, minute=0, second=0, microsecond=0
+        )
+        return start
+
     def test_task_allocation_update_rejects_cross_company_or_wrong_plan_tasks(self):
         plan = frappe._dict(
             name="FLP-TEST-002",
@@ -217,10 +262,167 @@ class TestFleetLogisticsPlan(IntegrationTestCase):
             patch("sotrama.tp.validation.validate_active_driver"),
             patch("sotrama.tp.validation.validate_linked_document_read_permission"),
             self.assertRaisesRegex(
-                frappe.ValidationError, "Driver DRV-001 has overlapping allocations in this plan"
+                frappe.ValidationError, "A Driver has overlapping allocations in this plan"
             ),
         ):
             FleetLogisticsPlan._validate_allocations(plan)
+
+    def test_adjacent_vehicle_allocations_are_allowed(self):
+        start = now_datetime().replace(microsecond=0)
+        plan = frappe.new_doc("Fleet Logistics Plan")
+        plan.company = "COMPANY-A"
+        plan.period_start = getdate(start)
+        plan.period_end = getdate(add_to_date(start, days=1))
+        for planned_start, planned_end in (
+            (start, add_to_date(start, hours=2)),
+            (add_to_date(start, hours=2), add_to_date(start, hours=4)),
+        ):
+            plan.append(
+                "allocations",
+                {
+                    "fleet_vehicle": "VEH-001",
+                    "planned_start": planned_start,
+                    "planned_end": planned_end,
+                },
+            )
+
+        with (
+            patch(
+                "sotrama.tp.validation.validate_submitted_vehicle",
+                return_value=frappe._dict(company="COMPANY-A", vehicle_status="Available"),
+            ),
+            patch("sotrama.tp.validation.validate_active_driver"),
+            patch("sotrama.tp.validation.validate_linked_document_read_permission"),
+        ):
+            FleetLogisticsPlan._validate_allocations(plan)
+
+    def test_one_person_cannot_fill_both_roles_in_one_allocation(self):
+        start = now_datetime().replace(microsecond=0)
+        plan = frappe.new_doc("Fleet Logistics Plan")
+        plan.company = "COMPANY-A"
+        plan.period_start = getdate(start)
+        plan.period_end = getdate(add_to_date(start, days=1))
+        plan.append(
+            "allocations",
+            {
+                "fleet_vehicle": "VEH-001",
+                "chauffeur": "DRV-001",
+                "equipment_operator": "DRV-001",
+                "planned_start": start,
+                "planned_end": add_to_date(start, hours=3),
+            },
+        )
+
+        with (
+            patch(
+                "sotrama.tp.validation.validate_submitted_vehicle",
+                return_value=frappe._dict(company="COMPANY-A", vehicle_status="Available"),
+            ),
+            patch(
+                "sotrama.tp.validation.validate_active_driver",
+                return_value=frappe._dict(company="COMPANY-A"),
+            ),
+            patch("sotrama.tp.validation.validate_linked_document_read_permission"),
+            self.assertRaisesRegex(
+                frappe.ValidationError,
+                "A person cannot be assigned as both chauffeur and equipment operator",
+            ),
+        ):
+            FleetLogisticsPlan._validate_allocations(plan)
+
+    def test_resource_locks_are_sorted_and_require_exact_company_match(self):
+        plan = frappe.new_doc("Fleet Logistics Plan")
+        plan.company = "COMPANY-A"
+        plan.append(
+            "allocations",
+            {
+                "fleet_vehicle": "VEH-002",
+                "chauffeur": "DRV-002",
+                "planned_start": now_datetime(),
+                "planned_end": add_to_date(now_datetime(), hours=2),
+            },
+        )
+        plan.append(
+            "allocations",
+            {
+                "fleet_vehicle": "VEH-001",
+                "equipment_operator": "DRV-001",
+                "planned_start": now_datetime(),
+                "planned_end": add_to_date(now_datetime(), hours=2),
+            },
+        )
+        resources = {
+            "Fleet Driver": frappe._dict(company="COMPANY-A", docstatus=1, status="Active"),
+            "Fleet Vehicle": frappe._dict(company="COMPANY-A", docstatus=1, vehicle_status="Available"),
+        }
+
+        def get_resource(doctype, name, fields, **kwargs):
+            self.assertTrue(kwargs["for_update"])
+            return resources[doctype]
+
+        with (
+            patch(
+                "sotrama.tp.doctype.fleet_logistics_plan.fleet_logistics_plan.frappe.db.get_value",
+                side_effect=get_resource,
+            ) as get_value,
+            patch("sotrama.tp.validation.validate_active_driver"),
+        ):
+            FleetLogisticsPlan._lock_allocation_resources(plan)
+
+        self.assertEqual(
+            [(call.args[0], call.args[1]) for call in get_value.call_args_list],
+            [
+                ("Fleet Driver", "DRV-001"),
+                ("Fleet Driver", "DRV-002"),
+                ("Fleet Vehicle", "VEH-001"),
+                ("Fleet Vehicle", "VEH-002"),
+            ],
+        )
+
+    def test_resource_from_another_company_is_rejected_without_identifying_it(self):
+        plan = frappe.new_doc("Fleet Logistics Plan")
+        plan.company = "COMPANY-A"
+        plan.append(
+            "allocations",
+            {
+                "fleet_vehicle": "VEH-OTHER",
+                "planned_start": now_datetime(),
+                "planned_end": add_to_date(now_datetime(), hours=2),
+            },
+        )
+
+        with (
+            patch(
+                "sotrama.tp.doctype.fleet_logistics_plan.fleet_logistics_plan.frappe.db.get_value",
+                return_value=frappe._dict(
+                    company="COMPANY-B", docstatus=1, vehicle_status="Available"
+                ),
+            ),
+            self.assertRaisesRegex(
+                frappe.ValidationError,
+                "An assigned Fleet Vehicle is unavailable or does not belong to this Company",
+            ),
+        ):
+            FleetLogisticsPlan._lock_allocation_resources(plan)
+
+    def test_cancelled_allocations_do_not_lock_their_resources(self):
+        plan = frappe.new_doc("Fleet Logistics Plan")
+        plan.company = "COMPANY-A"
+        plan.append(
+            "allocations",
+            {
+                "fleet_vehicle": "VEH-CANCELLED",
+                "chauffeur": "DRV-CANCELLED",
+                "status": "Cancelled",
+            },
+        )
+
+        with patch(
+            "sotrama.tp.doctype.fleet_logistics_plan.fleet_logistics_plan.frappe.db.get_value"
+        ) as get_value:
+            FleetLogisticsPlan._lock_allocation_resources(plan)
+
+        get_value.assert_not_called()
 
     def test_submitted_plan_allocations_cannot_overlap_another_plan(self):
         start = now_datetime().replace(microsecond=0)
@@ -257,6 +459,125 @@ class TestFleetLogisticsPlan(IntegrationTestCase):
         ):
             plan._validate_external_allocations()
 
+    def test_database_rejects_overlapping_submitted_plans_for_the_same_vehicle(self):
+        company = _get_test_company()
+        vehicle = self._create_submitted_vehicle(company)
+        start = self._future_work_window()
+        first = self._new_plan(company, vehicle.name, start, add_to_date(start, hours=2))
+        first.submit()
+
+        overlapping = self._new_plan(
+            company,
+            vehicle.name,
+            add_to_date(start, hours=1),
+            add_to_date(start, hours=3),
+        )
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            "Fleet Vehicle has an overlapping allocation in another approved plan",
+        ):
+            overlapping.submit()
+
+    def test_database_allows_adjacent_submitted_vehicle_allocations(self):
+        company = _get_test_company()
+        vehicle = self._create_submitted_vehicle(company)
+        start = self._future_work_window()
+        first_end = add_to_date(start, hours=2)
+        first = self._new_plan(company, vehicle.name, start, first_end)
+        first.submit()
+
+        adjacent = self._new_plan(
+            company,
+            vehicle.name,
+            first_end,
+            add_to_date(first_end, hours=2),
+        )
+        adjacent.submit()
+        self.assertEqual(adjacent.docstatus, 1)
+
+    def test_database_ignores_cancelled_parent_plans(self):
+        company = _get_test_company()
+        vehicle = self._create_submitted_vehicle(company)
+        start = self._future_work_window()
+        first = self._new_plan(company, vehicle.name, start, add_to_date(start, hours=2))
+        first.submit()
+        first.cancel()
+
+        after_cancel = self._new_plan(
+            company,
+            vehicle.name,
+            start,
+            add_to_date(start, hours=2),
+        )
+        after_cancel.submit()
+        self.assertEqual(after_cancel.docstatus, 1)
+
+    def test_database_ignores_cancelled_allocation_rows(self):
+        company = _get_test_company()
+        vehicle = self._create_submitted_vehicle(company)
+        start = self._future_work_window()
+        cancelled_row_plan = frappe.new_doc("Fleet Logistics Plan")
+        cancelled_row_plan.plan_title = f"Cancelled row integration {uuid.uuid4().hex[:8]}"
+        cancelled_row_plan.company = company
+        cancelled_row_plan.period_start = getdate(start)
+        cancelled_row_plan.period_end = getdate(add_to_date(start, hours=4))
+        cancelled_row_plan.plan_type = "Custom"
+        cancelled_row_plan.append(
+            "allocations",
+            {
+                "fleet_vehicle": vehicle.name,
+                "planned_start": start,
+                "planned_end": add_to_date(start, hours=2),
+                "status": "Cancelled",
+            },
+        )
+        cancelled_row_plan.append(
+            "allocations",
+            {
+                "fleet_vehicle": vehicle.name,
+                "planned_start": add_to_date(start, hours=2),
+                "planned_end": add_to_date(start, hours=4),
+            },
+        )
+        cancelled_row_plan.submit()
+
+        reuse_cancelled_window = self._new_plan(
+            company,
+            vehicle.name,
+            start,
+            add_to_date(start, hours=2),
+        )
+        reuse_cancelled_window.submit()
+        self.assertEqual(reuse_cancelled_window.docstatus, 1)
+
+    def test_database_rejects_person_overlap_across_chauffeur_and_operator_roles(self):
+        company = _get_test_company()
+        chauffeur_vehicle = self._create_submitted_vehicle(company)
+        operator_vehicle = self._create_submitted_vehicle(company)
+        driver = self._create_submitted_driver(company)
+        start = self._future_work_window()
+        first = self._new_plan(
+            company,
+            chauffeur_vehicle.name,
+            start,
+            add_to_date(start, hours=2),
+            chauffeur=driver.name,
+        )
+        first.submit()
+
+        second = self._new_plan(
+            company,
+            operator_vehicle.name,
+            add_to_date(start, hours=1),
+            add_to_date(start, hours=3),
+            operator=driver.name,
+        )
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            "Driver has an overlapping allocation in another approved plan",
+        ):
+            second.submit()
+
     def test_people_cannot_be_allocated_across_plans_in_different_roles(self):
         start = now_datetime().replace(microsecond=0)
         plan = frappe.new_doc("Fleet Logistics Plan")
@@ -290,6 +611,35 @@ class TestFleetLogisticsPlan(IntegrationTestCase):
                 frappe.ValidationError,
                 "Driver has an overlapping allocation in another approved plan",
             ),
+        ):
+            plan._validate_external_allocations()
+
+    def test_adjacent_vehicle_allocations_across_plans_are_allowed(self):
+        start = now_datetime().replace(microsecond=0)
+        plan = frappe.new_doc("Fleet Logistics Plan")
+        plan.name = "FLP-TEST-002"
+        plan.company = "COMPANY-A"
+        plan.append(
+            "allocations",
+            {
+                "fleet_vehicle": "VEH-001",
+                "planned_start": add_to_date(start, hours=2),
+                "planned_end": add_to_date(start, hours=4),
+            },
+        )
+        existing = frappe._dict(
+            parent="FLP-TEST-001",
+            fleet_vehicle="VEH-001",
+            chauffeur=None,
+            equipment_operator=None,
+            planned_start=start,
+            planned_end=add_to_date(start, hours=2),
+        )
+
+        with patch.object(
+            FleetLogisticsPlan,
+            "_get_submitted_allocations_for_resources",
+            return_value=[existing],
         ):
             plan._validate_external_allocations()
 
@@ -413,6 +763,24 @@ class TestFleetLogisticsPlan(IntegrationTestCase):
         ):
             OperationalTask._validate_allocation_execution_window(task, allocation)
 
+    def test_actual_task_start_at_exclusive_allocation_end_is_rejected(self):
+        task = frappe._dict(
+            status="In Progress",
+            task_date="2026-12-05",
+            start_date="2026-12-05 12:00:00",
+            end_date=None,
+        )
+        allocation = frappe._dict(
+            planned_start="2026-12-05 08:00:00",
+            planned_end="2026-12-05 12:00:00",
+        )
+
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            "Actual Start Date must fall within the planned allocation time window",
+        ):
+            OperationalTask._validate_allocation_execution_window(task, allocation)
+
     def test_actual_task_end_may_equal_but_not_exceed_allocation_end(self):
         task = frappe._dict(
             status="Completed",
@@ -432,6 +800,18 @@ class TestFleetLogisticsPlan(IntegrationTestCase):
             "Actual End Date cannot be after the planned allocation end time",
         ):
             OperationalTask._validate_allocation_execution_window(task, allocation)
+
+    def test_completed_task_end_must_be_strictly_after_actual_start(self):
+        task = frappe._dict(
+            status="Completed",
+            start_date="2026-12-05 08:00:00",
+            end_date="2026-12-05 08:00:00",
+        )
+
+        with self.assertRaisesRegex(
+            frappe.ValidationError, "End Date must be after Start Date"
+        ):
+            OperationalTask._validate_completion_readings(task)
 
     def test_plan_cannot_be_cancelled_while_operational_tasks_remain(self):
         plan = frappe.new_doc("Fleet Logistics Plan")
@@ -502,3 +882,61 @@ class TestFleetLogisticsPlan(IntegrationTestCase):
 
         self.assertEqual(result["mission_order_reference"], "OM-001")
         self.assertEqual([row["name"] for row in result["allocations"]], ["ALLOC-001"])
+
+    def test_material_request_link_accepts_permitted_request_from_same_company(self):
+        task = frappe._dict(material_request="MAT-REQ-001", company="COMPANY-A")
+        with (
+            patch("sotrama.tp.validation.validate_linked_document_read_permission") as permitted,
+            patch(
+                "sotrama.tp.doctype.operational_task.operational_task.frappe.db.get_value",
+                return_value="COMPANY-A",
+            ),
+        ):
+            OperationalTask._validate_material_request(task)
+        permitted.assert_called_once_with("Material Request", "MAT-REQ-001")
+
+    def test_material_request_link_rejects_request_from_another_company(self):
+        task = frappe._dict(material_request="MAT-REQ-002", company="COMPANY-A")
+        with (
+            patch("sotrama.tp.validation.validate_linked_document_read_permission"),
+            patch(
+                "sotrama.tp.doctype.operational_task.operational_task.frappe.db.get_value",
+                return_value="COMPANY-B",
+            ),
+            self.assertRaisesRegex(
+                frappe.ValidationError,
+                "must belong to the same Company as the task",
+            ),
+        ):
+            OperationalTask._validate_material_request(task)
+
+    def test_material_request_link_propagates_read_permission_denial(self):
+        task = frappe._dict(material_request="MAT-REQ-003", company="COMPANY-A")
+        with (
+            patch(
+                "sotrama.tp.validation.validate_linked_document_read_permission",
+                side_effect=RuntimeError("permission denied"),
+            ),
+            self.assertRaisesRegex(RuntimeError, "permission denied"),
+        ):
+            OperationalTask._validate_material_request(task)
+
+    def test_material_request_link_is_optional(self):
+        task = frappe._dict(material_request=None, company="COMPANY-A")
+        with (
+            patch("sotrama.tp.validation.validate_linked_document_read_permission") as permitted,
+            patch(
+                "sotrama.tp.doctype.operational_task.operational_task.frappe.db.get_value"
+            ) as get_value,
+        ):
+            OperationalTask._validate_material_request(task)
+        permitted.assert_not_called()
+        get_value.assert_not_called()
+
+    def test_completed_operational_task_requires_requester_identity(self):
+        task = frappe._dict(status="Completed", requester_name="", requester_function="")
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            "Requester Name and Requester Function are required",
+        ):
+            OperationalTask.before_submit(task)

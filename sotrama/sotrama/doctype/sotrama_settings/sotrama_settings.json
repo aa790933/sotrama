@@ -45,9 +45,43 @@
    "read_only": 1,
    "no_copy": 1,
    "description": "Internal marker used to recover an interrupted first-time Sotrama setup."
+  },
+  {
+   "fieldtype": "Tab Break",
+   "fieldname": "tab_print_templates",
+   "label": "Print Templates",
+   "permlevel": 1
+  },
+  {
+   "fieldtype": "Section Break",
+   "fieldname": "section_print_templates",
+   "label": "Print Templates",
+   "description": "Company-specific document references and revisions used by Sotrama print formats and reports.",
+   "permlevel": 1
+  },
+  {
+   "fieldtype": "Table",
+   "fieldname": "print_templates",
+   "label": "Print Templates",
+   "options": "Sotrama Print Template",
+   "description": "Company-specific document references and revisions displayed by Sotrama print formats and reports. This is template metadata, separate from the controlled document register.",
+   "permlevel": 1
   }
  ],
  "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1,
+   "create": 0,
+   "delete": 0,
+   "print": 0,
+   "email": 0,
+   "report": 0,
+   "export": 0,
+   "share": 0
+  },
   {
    "role": "System Manager",
    "read": 1,

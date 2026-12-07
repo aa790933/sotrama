@@ -330,6 +330,53 @@ class TestMaintenanceJobCard(IntegrationTestCase):
         self.assertEqual(job_card.status, "Completed")
         self.assertEqual(job_card.return_to_service_status, "Approved")
 
+    def test_assignment_and_return_to_service_note_changes_reopen_completed_job_card(self):
+        from sotrama.tp.doctype.maintenance_job_card.maintenance_job_card import (
+            MaintenanceJobCard,
+        )
+
+        tracked_values = {
+            "status": "Completed",
+            "job_date": "2026-12-01",
+            "completion_date": "2026-12-02",
+            "vehicle": "VEH-001",
+            "driver_at_time": "DRV-001",
+            "project": "PROJECT-001",
+            "cost_center": "COST-CENTER-001",
+            "return_to_service_notes": "Release checked",
+            "parts_used": [],
+            "labour_lines": [],
+            "other_costs": [],
+            "photos": [],
+        }
+        for fieldname in ("status", "driver_at_time", "project", "cost_center", "return_to_service_notes"):
+            with self.subTest(field=fieldname):
+                previous = frappe._dict(tracked_values)
+                current = frappe._dict(
+                    {
+                        **tracked_values,
+                        "docstatus": 0,
+                        "technician_signoff_by": "tech@example.com",
+                        "technician_signoff_at": now_datetime(),
+                        "return_to_service_status": "Approved",
+                        "return_to_service_approved_by": "manager@example.com",
+                        "return_to_service_approved_at": now_datetime(),
+                    }
+                )
+                current[fieldname] = (
+                    "In Progress" if fieldname == "status" else "CHANGED-VALUE"
+                )
+                current.get_doc_before_save = lambda previous=previous: previous
+
+                MaintenanceJobCard._revalidate_completion_signoffs(current)
+
+                self.assertEqual(current.status, "In Progress")
+                self.assertIsNone(current.technician_signoff_by)
+                self.assertIsNone(current.technician_signoff_at)
+                self.assertEqual(current.return_to_service_status, "Pending")
+                self.assertIsNone(current.return_to_service_approved_by)
+                self.assertIsNone(current.return_to_service_approved_at)
+
     def test_job_card_cost_calculation(self):
         """Test that parts, labour, and other costs are summed correctly."""
         job_card = frappe.new_doc("Maintenance Job Card")
@@ -991,7 +1038,7 @@ class TestMaintenanceIntegration(IntegrationTestCase):
                     f"{doctype}.{fieldname}",
                 )
 
-        print_format = frappe.get_doc("Print Format", "E.MNT.03 Maintenance Job Card")
+        print_format = frappe.get_doc("Print Format", "Maintenance Job Card")
         self.assertTrue(print_format.print_format_builder_beta)
         print_layout = json.loads(print_format.format_data)
         print_sections = {section["label"] for section in print_layout["sections"]}

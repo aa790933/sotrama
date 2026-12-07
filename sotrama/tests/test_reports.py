@@ -1,3 +1,4 @@
+import importlib
 import json
 from unittest.mock import patch
 
@@ -15,9 +16,9 @@ class TestFleetReports(IntegrationTestCase):
         for report in (
             "fleet_cost_analysis",
             "upcoming_document_expiries",
-            "e_mnt_01_equipment_register",
-            "e_mnt_02_preventive_maintenance_summary",
-            "e_mnt_04_equipment_history",
+            "equipment_register",
+            "preventive_maintenance_summary",
+            "equipment_history",
         ):
             with self.subTest(report=report):
                 source = (
@@ -33,7 +34,7 @@ class TestFleetReports(IntegrationTestCase):
                     self.assertIn('report.set_filter_value("vehicle", "")', source)
 
     def test_equipment_register_uses_company_scoped_permission_aware_fleet_list(self):
-        from sotrama.tp.report.e_mnt_01_equipment_register.e_mnt_01_equipment_register import execute
+        from sotrama.tp.report.equipment_register.equipment_register import execute
 
         with patch.object(frappe, "get_list", return_value=[]) as get_list:
             columns, rows = execute(frappe._dict(company="COMPANY-A"))
@@ -63,7 +64,7 @@ class TestFleetReports(IntegrationTestCase):
         self.assertIn(["company", "=", "COMPANY-A"], get_list.call_args.kwargs["filters"])
 
     def test_preventive_maintenance_summary_shows_intervals_and_job_type_details(self):
-        from sotrama.tp.report.e_mnt_02_preventive_maintenance_summary.e_mnt_02_preventive_maintenance_summary import (
+        from sotrama.tp.report.preventive_maintenance_summary.preventive_maintenance_summary import (
             execute,
         )
 
@@ -122,7 +123,7 @@ class TestFleetReports(IntegrationTestCase):
         self.assertEqual(column_map["due_status"]["label"], "Due Status")
 
     def test_preventive_maintenance_due_status_uses_exact_due_thresholds(self):
-        from sotrama.tp.report.e_mnt_02_preventive_maintenance_summary.e_mnt_02_preventive_maintenance_summary import (
+        from sotrama.tp.report.preventive_maintenance_summary.preventive_maintenance_summary import (
             get_due_status,
         )
 
@@ -201,17 +202,31 @@ class TestFleetReports(IntegrationTestCase):
         for name, doctype in (
             ("Fleet Cost Analysis", "Fleet Vehicle"),
             ("Upcoming Document Expiries", "Fleet Vehicle"),
-            ("E.MNT.01 Equipment Register", "Fleet Vehicle"),
-            ("E.MNT.02 Preventive Maintenance Summary", "Fleet Maintenance Plan"),
-            ("E.MNT.04 Equipment History", "Fleet Vehicle"),
-            ("E.MNG.11 Risk and Opportunity Register", "Risk Opportunity"),
+            ("Equipment Register", "Fleet Vehicle"),
+            ("Preventive Maintenance Summary", "Fleet Maintenance Plan"),
+            ("Equipment History", "Fleet Vehicle"),
+            ("Risk and Opportunity Register", "Risk Opportunity"),
         ):
             with self.subTest(report=name):
                 self.assertEqual(frappe.get_value("Report", name, "report_name"), name)
                 self.assertEqual(frappe.get_value("Report", name, "ref_doctype"), doctype)
 
+    def test_script_reports_import_through_the_official_frappe_module_path(self):
+        from frappe.core.doctype.report.report import get_report_module_dotted_path
+
+        for report_name in (
+            "Equipment Register",
+            "Preventive Maintenance Summary",
+            "Equipment History",
+            "Risk and Opportunity Register",
+        ):
+            with self.subTest(report=report_name):
+                module_path = get_report_module_dotted_path("TP", report_name)
+                module = importlib.import_module(module_path)
+                self.assertTrue(callable(getattr(module, "execute", None)), module_path)
+
     def test_risk_opportunity_register_uses_permission_scoped_company_filtered_list(self):
-        from sotrama.tp.report.e_mng_11_risk_and_opportunity_register.e_mng_11_risk_and_opportunity_register import (
+        from sotrama.tp.report.risk_and_opportunity_register.risk_and_opportunity_register import (
             execute,
         )
 
@@ -305,7 +320,7 @@ class TestFleetReports(IntegrationTestCase):
         self.assertEqual(rows[0]["currency"], "DZD")
 
     def test_equipment_history_report_includes_company_and_uses_company_currency(self):
-        from sotrama.tp.report.e_mnt_04_equipment_history.e_mnt_04_equipment_history import (
+        from sotrama.tp.report.equipment_history.equipment_history import (
             execute,
         )
 
@@ -368,7 +383,7 @@ class TestFleetReports(IntegrationTestCase):
             )
 
     def test_equipment_history_classifies_only_explicit_corrective_job_natures(self):
-        from sotrama.tp.report.e_mnt_04_equipment_history.e_mnt_04_equipment_history import (
+        from sotrama.tp.report.equipment_history.equipment_history import (
             get_job_nature_flags,
         )
 
@@ -623,7 +638,7 @@ class TestFleetReports(IntegrationTestCase):
     def test_fleet_print_formats_use_the_frappe_16_builder(self):
 
         formats = (
-            ("E.MNT.03 Maintenance Job Card", "Maintenance Job Card"),
+            ("Maintenance Job Card", "Maintenance Job Card"),
             ("Vehicle Inspection Report", "Vehicle Inspection"),
         )
 

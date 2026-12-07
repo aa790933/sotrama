@@ -79,6 +79,11 @@ def _load_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _frappe_scrub(value: str) -> str:
+    """Mirror Frappe v16.63.1 frappe.scrub without importing Frappe in static CI."""
+    return value.replace(" ", "_").replace("-", "_").lower()
+
+
 def _doc_types() -> dict[str, tuple[Path, dict]]:
     records = {}
     for path in PACKAGE.rglob("*.json"):
@@ -329,6 +334,46 @@ class TestHookContracts(unittest.TestCase):
         for target in self.hooks.get("never_skip_patches") or []:
             with self.subTest(target=target):
                 self.assertIn(target, patches)
+
+    def test_standard_document_renames_precede_model_sync_and_metadata_seeding_follows_it(self):
+        patches = (PACKAGE / "patches.txt").read_text(encoding="utf-8")
+        pre_sync, post_sync = patches.split("[post_model_sync]", maxsplit=1)
+        rename_patch = "sotrama.patches.v1_6.rename_standard_document_names"
+        seed_patch = "sotrama.patches.v1_6.seed_print_template_metadata"
+        self.assertIn("[pre_model_sync]", pre_sync)
+        self.assertIn(rename_patch, pre_sync)
+        self.assertNotIn(seed_patch, pre_sync)
+        self.assertIn(seed_patch, post_sync)
+        self.assertIn(rename_patch, self.hooks["never_skip_patches"])
+        self.assertIn(seed_patch, self.hooks["never_skip_patches"])
+
+    def test_standard_document_rename_targets_match_exported_sources(self):
+        source = ast.parse(_source("sotrama/patches/v1_6/rename_standard_document_names.py"))
+        assignments = {
+            node.targets[0].id: ast.literal_eval(node.value)
+            for node in source.body
+            if isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id in {"REPORT_RENAMES", "PRINT_FORMAT_RENAMES"}
+        }
+        report_names = {
+            json.loads(path.read_text(encoding="utf-8"))["name"]
+            for path in (PACKAGE / "tp/report").rglob("*.json")
+            if json.loads(path.read_text(encoding="utf-8")).get("doctype") == "Report"
+        }
+        print_format_names = {
+            json.loads(path.read_text(encoding="utf-8"))["name"]
+            for path in (PACKAGE / "tp/print_format").rglob("*.json")
+        }
+        self.assertTrue({new for _old, new in assignments["REPORT_RENAMES"]}.issubset(report_names))
+        self.assertTrue(
+            {
+                new
+                for _old, new in assignments["PRINT_FORMAT_RENAMES"]
+                if new != "Legacy Supplier Receipt Print Format"
+            }.issubset(print_format_names)
+        )
 
     def test_global_search_uses_frappe_entry_shape(self):
         entries = self.hooks.get("global_search_doctypes") or {}
@@ -834,44 +879,113 @@ class TestPackaging(unittest.TestCase):
                 self.assertNotIn("query_report", report)
                 self.assertNotIn("ref_report_type", report)
 
-    def test_controlled_document_codes_are_unique_and_visible_on_print_formats(self):
-        import re
+    def test_maintenance_print_cleanup_targets_post_rename_records(self):
+        source = ast.parse(
+            _source("sotrama/patches/v1_5/normalize_maintenance_print_formats.py")
+        )
+        assignments = {
+            node.targets[0].id: ast.literal_eval(node.value)
+            for node in source.body
+            if isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id in {"REPORT_REPLACEMENTS", "PRINT_FORMAT_REPLACEMENTS"}
+        }
+        self.assertEqual(
+            [row[1] for row in assignments["REPORT_REPLACEMENTS"]],
+            ["Equipment Register", "Preventive Maintenance Summary", "Equipment History"],
+        )
+        self.assertEqual(
+            [row[1] for row in assignments["PRINT_FORMAT_REPLACEMENTS"]],
+            ["Maintenance Job Card", "Maintenance Job Card"],
+        )
 
-        def collect_static_text(value, output):
-            if isinstance(value, dict):
-                if value.get("fieldtype") in ("Static Text", "StaticText"):
-                    output.append(value.get("text") or "")
-                for child in value.values():
-                    collect_static_text(child, output)
-            elif isinstance(value, list):
-                for child in value:
-                    collect_static_text(child, output)
+    def test_print_template_references_are_data_not_record_names_or_file_names(self):
+        hooks_tree = ast.parse((PACKAGE / "hooks.py").read_text(encoding="utf-8"))
+        doc_events_assignments = [
+            node
+            for node in hooks_tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "doc_events" for target in node.targets)
+        ]
+        self.assertEqual(len(doc_events_assignments), 1)
+        hooks = _hooks()
+        self.assertEqual(
+            hooks["doc_events"]["Company"]["after_insert"],
+            "sotrama.sotrama.document_control.on_company_after_insert",
+        )
 
-        codes = {}
-        for path in (APP_ROOT / "sotrama/tp/print_format").rglob("*.json"):
+        template_doctype = _record(
+            "sotrama/sotrama/doctype/sotrama_print_template/sotrama_print_template.json"
+        )
+        target_type = next(
+            field for field in template_doctype["fields"] if field["fieldname"] == "target_type"
+        )
+        self.assertEqual(target_type["options"].splitlines(), ["Print Format", "Report"])
+
+        settings_doctype = _record("sotrama/sotrama/doctype/sotrama_settings/sotrama_settings.json")
+        settings_fields = {field["fieldname"]: field for field in settings_doctype["fields"]}
+        for fieldname in ("tab_print_templates", "section_print_templates", "print_templates"):
+            self.assertEqual(settings_fields[fieldname]["permlevel"], 1)
+        self.assertTrue(
+            any(
+                permission.get("role") == "System Manager"
+                and permission.get("permlevel") == 1
+                and permission.get("read")
+                and permission.get("write")
+                for permission in settings_doctype["permissions"]
+            )
+        )
+
+        defaults = json.loads(
+            (PACKAGE / "sotrama/print_template_defaults.json").read_text(encoding="utf-8")
+        )
+        references = [row["document_reference"].casefold() for row in defaults if row.get("document_reference")]
+        self.assertEqual(len(references), len(set(references)))
+
+        print_formats = {}
+        for path in (PACKAGE / "tp/print_format").rglob("*.json"):
             record = json.loads(path.read_text(encoding="utf-8"))
-            match = re.match(r"^(E\.[A-Z]{3}\.\d{2})\b", record.get("name", ""))
-            if not match:
-                continue
-            code = match.group(1)
-            self.assertNotIn(code, codes, f"Duplicate document code {code}: {codes.get(code)} and {path}")
-            codes[code] = path
-            layout = json.loads(record.get("format_data") or "{}")
-            static_text = []
-            collect_static_text(layout, static_text)
-            self.assertTrue(any(code in text for text in static_text), f"{code} is missing from {path}")
+            self.assertEqual(path.parent.name, _frappe_scrub(record["name"]))
+            self.assertEqual(path.stem, _frappe_scrub(record["name"]))
+            self.assertFalse(re.match(r"^E\.", record["name"]))
+            print_formats[record["name"]] = (path, record)
 
-        for path in (APP_ROOT / "sotrama/tp/report").rglob("*.json"):
-            report = json.loads(path.read_text(encoding="utf-8"))
-            if report.get("doctype") != "Report":
+        reports = {}
+        for path in (PACKAGE / "tp/report").rglob("*.json"):
+            record = json.loads(path.read_text(encoding="utf-8"))
+            if record.get("doctype") != "Report":
                 continue
-            match = re.match(r"^(E\.[A-Z]{3}\.\d{2})\b", report.get("report_name", ""))
-            if match:
-                code = match.group(1)
-                self.assertNotIn(code, codes, f"Duplicate document code {code}: {codes.get(code)} and {path}")
-                codes[code] = path
+            self.assertEqual(path.parent.name, _frappe_scrub(record["name"]))
+            self.assertEqual(path.stem, _frappe_scrub(record["name"]))
+            self.assertEqual(record["report_name"], record["name"])
+            self.assertFalse(re.match(r"^E\.", record["name"]))
+            reports[record["name"]] = (path, record)
 
-    def test_risk_opportunity_rename_patch_keeps_e_mng_11_on_the_register_report(self):
+        for row in defaults:
+            if row.get("status") != "Active":
+                continue
+            if row["target_type"] == "Print Format":
+                self.assertIn(row["target_name"], print_formats)
+                path, record = print_formats[row["target_name"]]
+                self.assertEqual(record["doc_type"], row["applies_to_doctype"])
+                layout_text = record.get("format_data") or "{}"
+                self.assertIn("sotrama_document_metadata", layout_text, str(path))
+                self.assertIn(row["document_key"], layout_text, str(path))
+                self.assertNotIn(row["document_reference"], layout_text, str(path))
+            elif row["target_type"] == "Report":
+                self.assertIn(row["target_name"], reports)
+                path, record = reports[row["target_name"]]
+                self.assertEqual(record["ref_doctype"], row["applies_to_doctype"])
+                self.assertNotIn(row["document_reference"], record["name"])
+
+        # E.MNG.11 belongs to the register Report, not the individual Risk Opportunity form.
+        risk_template = next(row for row in defaults if row["document_key"] == "risk_opportunity_register")
+        self.assertEqual(risk_template["document_reference"], "E.MNG.11")
+        self.assertEqual(risk_template["target_name"], "Risk and Opportunity Register")
+        self.assertNotIn("E.MNG.11", json.dumps(print_formats["Risk Opportunity Record"][1], ensure_ascii=False))
+
+    def test_legacy_risk_record_print_formats_are_renamed_without_document_codes(self):
         source = _source("sotrama/patches/v1_5/rename_risk_opportunity.py")
         self.assertIn('("Print Format", "ISO Risk Register Entry", "Risk Opportunity Record")', source)
         self.assertIn('("Print Format", "Risk Register Entry", "Risk Opportunity Record")', source)
@@ -880,6 +994,7 @@ class TestPackaging(unittest.TestCase):
             "sotrama/tp/print_format/risk_opportunity_record/risk_opportunity_record.json"
         )
         self.assertEqual(record_format["name"], "Risk Opportunity Record")
+        self.assertNotIn("E.MNG.11", json.dumps(record_format, ensure_ascii=False))
 
     def test_package_version_is_a_release_version(self):
         self.assertRegex(self.app_version, r"^\d+\.\d+\.\d+$")
@@ -922,6 +1037,9 @@ class TestPackaging(unittest.TestCase):
             "sotrama/public/js/operational_task.js",
             "sotrama/public/js/sotrama_settings.js",
             "sotrama/sotrama/doctype/sotrama_settings/sotrama_settings.json",
+            "sotrama/sotrama/doctype/sotrama_print_template/sotrama_print_template.json",
+            "sotrama/sotrama/print_template_defaults.json",
+            "sotrama/docs/print-template-metadata.md",
         ):
             with self.subTest(path=relative):
                 self.assertTrue((APP_ROOT / relative).is_file())
@@ -1062,10 +1180,10 @@ class TestFleetDocTypeRules(unittest.TestCase):
 
     def test_maintenance_source_reports_use_standard_metadata_and_permission_scoped_sources(self):
         reports = {
-            "E.MNT.01 Equipment Register": ("e_mnt_01_equipment_register", "Fleet Vehicle"),
-            "E.MNT.02 Preventive Maintenance Summary": ("e_mnt_02_preventive_maintenance_summary", "Fleet Maintenance Plan"),
-            "E.MNT.04 Equipment History": ("e_mnt_04_equipment_history", "Fleet Vehicle"),
-            "E.MNG.11 Risk and Opportunity Register": ("e_mng_11_risk_and_opportunity_register", "Risk Opportunity"),
+            "Equipment Register": ("equipment_register", "Fleet Vehicle"),
+            "Preventive Maintenance Summary": ("preventive_maintenance_summary", "Fleet Maintenance Plan"),
+            "Equipment History": ("equipment_history", "Fleet Vehicle"),
+            "Risk and Opportunity Register": ("risk_and_opportunity_register", "Risk Opportunity"),
         }
         for report_name, (folder, ref_doctype) in reports.items():
             with self.subTest(report=report_name):
@@ -1081,13 +1199,13 @@ class TestFleetDocTypeRules(unittest.TestCase):
                 self.assertIn("frappe.get_list(", source)
                 self.assertNotIn("frappe.get_all(\"Fleet Vehicle\"", source)
                 self.assertIn("def execute(filters=None)", source)
-        source = _source("sotrama/tp/report/e_mnt_04_equipment_history/e_mnt_04_equipment_history.py")
+        source = _source("sotrama/tp/report/equipment_history/equipment_history.py")
         self.assertIn('"docstatus", "=", 1', source)
         self.assertIn('"parentfield": "labour_lines"', source)
         self.assertIn('"parentfield": "parts_used"', source)
         self.assertIn('"job_nature"', source)
         preventive_source = _source(
-            "sotrama/tp/report/e_mnt_02_preventive_maintenance_summary/e_mnt_02_preventive_maintenance_summary.py"
+            "sotrama/tp/report/preventive_maintenance_summary/preventive_maintenance_summary.py"
         )
         self.assertIn('"interval_months"', preventive_source)
         self.assertIn('"interval_km"', preventive_source)
@@ -1098,7 +1216,7 @@ class TestFleetDocTypeRules(unittest.TestCase):
             "sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py"
         )
         self.assertIn(".for_update()", logistics_source)
-        self.assertNotIn("(plan.company == self.company)", logistics_source)
+        self.assertIn("(plan.company == self.company)", logistics_source)
 
     def test_meter_reading_sources_and_maintenance_history_are_not_parallelized(self):
         reading_fields = _fields(
@@ -1113,7 +1231,8 @@ class TestFleetDocTypeRules(unittest.TestCase):
         report_dirs = {
             path.parent.name for path in (PACKAGE / "tp/report").glob("*/*.json")
         }
-        self.assertNotIn("equipment_history", report_dirs)
+        self.assertIn("equipment_history", report_dirs)
+        self.assertNotIn("e_mnt_04_equipment_history", report_dirs)
 
     def test_job_card_child_rows_document_the_official_sources(self):
         fields = _fields(_record("sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.json"))
@@ -1416,9 +1535,46 @@ class TestFleetDocTypeRules(unittest.TestCase):
                 self.assertIsInstance(layout, dict)
                 self.assertIsInstance(layout.get("sections"), list)
 
+    def test_operational_task_record_prints_internal_material_request_details(self):
+        doctype = _record("sotrama/tp/doctype/operational_task/operational_task.json")
+        fields = {field.get("fieldname"): field for field in doctype["fields"]}
+        self.assertEqual(fields["material_request"]["fieldtype"], "Link")
+        self.assertEqual(fields["material_request"]["options"], "Material Request")
+        self.assertEqual(fields["requester_name"]["fieldtype"], "Data")
+        self.assertEqual(fields["requester_function"]["fieldtype"], "Data")
+        self.assertEqual(
+            fields["requester_name"]["mandatory_depends_on"],
+            "eval:doc.status == 'Completed'",
+        )
+        self.assertEqual(
+            fields["requester_function"]["mandatory_depends_on"],
+            "eval:doc.status == 'Completed'",
+        )
+
+        record = _record(
+            "sotrama/tp/print_format/operational_task_record/operational_task_record.json"
+        )
+        self.assertEqual(record["print_format_builder_beta"], 1)
+        self.assertEqual(record.get("print_format_builder"), 0)
+        self.assertEqual(record.get("custom_format"), 0)
+        layout = json.loads(record["format_data"])
+        section = next(
+            section for section in layout["sections"] if section["label"] == "Request Details"
+        )
+        printed_fields = [
+            field for column in section["columns"] for field in column["fields"]
+        ]
+        by_name = {field["fieldname"]: field for field in printed_fields}
+        self.assertTrue(
+            {"material_request", "requester_name", "requester_function", "requester_signature"}
+            .issubset(by_name)
+        )
+        self.assertEqual(by_name["requester_signature"]["fieldtype"], "HTML")
+        self.assertIn("Requester Signature", by_name["requester_signature"]["html"])
+
     def test_job_card_print_format_lists_parts_and_labour(self):
         record = _record(
-            "sotrama/tp/print_format/e_mnt_03_maintenance_job_card/e_mnt_03_maintenance_job_card.json"
+            "sotrama/tp/print_format/maintenance_job_card/maintenance_job_card.json"
         )
         self.assertEqual(record["print_format_builder_beta"], 1)
         sections = {section["label"] for section in json.loads(record["format_data"])["sections"]}
@@ -1437,7 +1593,7 @@ class TestFleetDocTypeRules(unittest.TestCase):
 
     def test_e_mnt_03_uses_native_builder_fields_and_no_embedded_html(self):
         record = _record(
-            "sotrama/tp/print_format/e_mnt_03_maintenance_job_card/e_mnt_03_maintenance_job_card.json"
+            "sotrama/tp/print_format/maintenance_job_card/maintenance_job_card.json"
         )
         self.assertNotIn("default_print_language", record)
         layout = json.loads(record["format_data"])
@@ -1452,57 +1608,112 @@ class TestFleetDocTypeRules(unittest.TestCase):
             .issubset({field.get("fieldname") for field in fields})
         )
         self.assertFalse(any(field.get("fieldtype") in {"HTML", "Custom HTML"} for field in fields))
+        header_fields = [field for column in layout["header"]["columns"] for field in column["fields"]]
+        metadata = next(field for field in header_fields if field.get("fieldname") == "document_metadata")
+        self.assertEqual(metadata.get("fieldtype"), "HTML")
+        self.assertIn("sotrama_document_metadata", metadata.get("html", ""))
+        self.assertNotIn("E.MNT.03", json.dumps(layout, ensure_ascii=False))
 
-    def test_e_log_03_to_05_and_e_mnt_03_formats_keep_source_fields_and_portrait_layout(self):
+    def test_e_log_03_to_05_and_e_mnt_03_formats_use_dynamic_metadata_and_source_fields(self):
         expected = {
-            "e_log_03_stock_transfer_voucher": (
-                "Stock Entry",
-                "E.LOG.03",
-                "A4",
-                "Portrait",
-                {"item_code", "item_name", "qty"},
-            ),
-            "e_log_04_goods_receipt_voucher": (
-                "Purchase Receipt",
-                "E.LOG.04",
-                "A4",
-                "Portrait",
-                {"item_code", "item_name", "qty"},
-            ),
-            "e_log_05_material_issue_voucher": (
-                "Stock Entry",
-                "E.LOG.05",
-                "A4",
-                "Portrait",
-                {"item_code", "item_name", "qty"},
-            ),
-            "e_mnt_03_maintenance_job_card": ("Maintenance Job Card", "E.MNT.03", "A4", "Portrait", {"job_nature", "functional_test_result", "labour_lines", "parts_used", "other_costs", "total_cost", "technician_signoff_by", "return_to_service_approved_by"}),
+            "stock_transfer_voucher": ("Stock Entry", {"idx", "item_code", "item_name", "qty"}, "stock_transfer_voucher"),
+            "goods_receipt_voucher": ("Stock Entry", {"idx", "item_name", "qty"}, "goods_receipt_voucher"),
+            "material_issue_voucher": ("Stock Entry", {"item_code", "item_name", "qty"}, "material_issue_voucher"),
         }
-        for directory, (doctype, reference, size, orientation, required_rows) in expected.items():
-            path = PACKAGE / "tp/print_format" / directory / f"{directory}.json"
-            record = json.loads(path.read_text(encoding="utf-8"))
+        for directory, (doctype, required_rows, template_key) in expected.items():
+            record = _record(f"sotrama/tp/print_format/{directory}/{directory}.json")
             layout = json.loads(record["format_data"])
-            table_fieldnames = {
-                column["fieldname"]
+            table_fields = {
+                column.get("fieldname")
                 for section in layout["sections"]
                 for container in section["columns"]
                 for field in container["fields"]
                 if field.get("fieldtype") == "Table"
-                for column in field.get("table_columns", [])
+                for column in field.get("fields", field.get("table_columns", []))
             }
+            footer_fields = [field for column in layout["footer"]["columns"] for field in column["fields"]]
+            metadata = next(field for field in footer_fields if field.get("fieldname") == "document_metadata")
             with self.subTest(format=directory):
                 self.assertEqual(record["doc_type"], doctype)
-                self.assertEqual(layout["page"]["size"], size)
-                self.assertEqual(layout["page"]["orientation"], orientation)
-                text = json.dumps(layout, ensure_ascii=False)
-                self.assertIn(reference, text)
-                if directory.startswith(("e_log_03", "e_log_04", "e_log_05")):
-                    self.assertTrue(required_rows.issubset(table_fieldnames))
-                else:
-                    self.assertTrue(required_rows.issubset({field.get("fieldname") for column in layout["header"]["columns"] for field in column["fields"]} | {field.get("fieldname") for section in layout["sections"] for column in section["columns"] for field in column["fields"]}))
-                self.assertNotIn("?", text)
-                footer = layout["footer"]["columns"][0]["fields"][0]["text"]
-                self.assertIn(reference, footer)
+                self.assertEqual(layout["page"]["size"], "A4")
+                self.assertEqual(layout["page"]["orientation"], "Portrait")
+                self.assertTrue(required_rows.issubset(table_fields))
+                self.assertIn("sotrama_document_metadata", metadata.get("html", ""))
+                self.assertIn(template_key, metadata.get("html", ""))
+                self.assertNotIn("E.LOG.", json.dumps(layout, ensure_ascii=False))
+                self.assertNotIn("?", json.dumps(layout, ensure_ascii=False))
+
+        goods_receipt = _record("sotrama/tp/print_format/goods_receipt_voucher/goods_receipt_voucher.json")
+        self.assertEqual(goods_receipt["doc_type"], "Stock Entry")
+        goods_layout = json.loads(goods_receipt["format_data"])
+        goods_table = next(
+            field
+            for section in goods_layout["sections"]
+            for column in section["columns"]
+            for field in column["fields"]
+            if field.get("fieldname") == "items"
+        )
+        self.assertEqual(goods_table["options"], "Stock Entry Detail")
+        self.assertEqual(
+            {field["fieldname"] for field in goods_table["fields"]},
+            {"idx", "item_name", "qty"},
+        )
+        self.assertIn("sotrama_depositor_function", json.dumps(goods_layout))
+        self.assertIn("sotrama_depositor_name", json.dumps(goods_layout))
+        stock_entry_source = _source("sotrama/setup/stock_entry.py")
+        self.assertNotIn("custom_fields", _hooks())
+        for fieldname in (
+            "sotrama_document_details_section",
+            "sotrama_depositor_name",
+            "sotrama_depositor_function",
+            "sotrama_recipient_name",
+            "sotrama_recipient_function",
+        ):
+            self.assertIn(fieldname, stock_entry_source)
+        self.assertIn("create_custom_fields({\"Stock Entry\": missing}, update=False)", stock_entry_source)
+        self.assertIn("Managed by Sotrama", stock_entry_source)
+        self.assertIn("eval:doc.purpose == 'Material Receipt'", stock_entry_source)
+        install_source = _source("sotrama/setup/install.py")
+        self.assertIn("ensure_stock_entry_document_fields()", install_source)
+        self.assertIn("ensure_quality_procedure_profile_fields()", install_source)
+
+        quality_source = _source("sotrama/setup/quality.py")
+        for fieldname in (
+            "sotrama_company",
+            "sotrama_process_purpose",
+            "sotrama_process_scope",
+            "sotrama_process_interfaces",
+            "sotrama_process_downstream_interfaces",
+            "sotrama_process_resources",
+            "sotrama_process_inputs",
+            "sotrama_process_outputs",
+            "sotrama_process_documented_information",
+            "sotrama_process_references",
+            "sotrama_responsible_function",
+            "sotrama_related_documents",
+        ):
+            self.assertIn(fieldname, quality_source)
+        self.assertIn('"Quality Procedure Process"', quality_source)
+        self.assertIn('"Quality Goal Objective"', quality_source)
+        self.assertIn('"Quality Review Objective"', quality_source)
+        self.assertIn("create_custom_fields({doctype: missing}, update=False)", quality_source)
+        stock_entry_source = _source("sotrama/setup/stock_entry.py")
+        self.assertIn("sotrama_storekeeper_name", stock_entry_source)
+        self.assertIn("sotrama_storekeeper_function", stock_entry_source)
+        issue_layout = json.loads(_record("sotrama/tp/print_format/material_issue_voucher/material_issue_voucher.json")["format_data"])
+        self.assertIn("sotrama_recipient_name", json.dumps(issue_layout))
+        self.assertIn("sotrama_recipient_function", json.dumps(issue_layout))
+
+        job_card = _record("sotrama/tp/print_format/maintenance_job_card/maintenance_job_card.json")
+        job_layout = json.loads(job_card["format_data"])
+        self.assertEqual(job_card["doc_type"], "Maintenance Job Card")
+        self.assertEqual(job_layout["page"]["orientation"], "Portrait")
+        serialized = json.dumps(job_layout, ensure_ascii=False)
+        self.assertNotIn("E.MNT.03", serialized)
+        self.assertNotIn("iso_mnt03", serialized)
+        header_fields = [field for column in job_layout["header"]["columns"] for field in column["fields"]]
+        metadata = next(field for field in header_fields if field.get("fieldname") == "document_metadata")
+        self.assertIn("sotrama_document_metadata", metadata.get("html", ""))
 
         asset_movement = _record(
             "sotrama/tp/print_format/asset_movement_voucher/asset_movement_voucher.json"
@@ -1511,38 +1722,29 @@ class TestFleetDocTypeRules(unittest.TestCase):
         self.assertEqual(asset_movement["doc_type"], "Asset Movement")
         self.assertEqual(asset_movement["print_format_builder_beta"], 1)
 
-    def test_every_maintenance_source_form_has_a_builder_beta_print_or_standard_script_report(self):
-        print_formats = {
-            "E.LOG.01": ["e_log_01_logistics_plan"],
-            "E.LOG.02": ["e_log_02_operational_task_record"],
-            "E.LOG.03": ["e_log_03_stock_transfer_voucher"],
-            "E.LOG.04": ["e_log_04_goods_receipt_voucher"],
-            "E.LOG.05": ["e_log_05_material_issue_voucher"],
-            "E.MNT.03": ["e_mnt_03_maintenance_job_card"],
-        }
-        for reference, folders in print_formats.items():
-            for folder in folders:
-                with self.subTest(reference=reference, folder=folder):
-                    record = _record(f"sotrama/tp/print_format/{folder}/{folder}.json")
+    def test_maintenance_source_outputs_use_semantic_frappe_record_names(self):
+        defaults = json.loads((PACKAGE / "sotrama/print_template_defaults.json").read_text(encoding="utf-8"))
+        for row in defaults:
+            if row.get("status") != "Active":
+                continue
+            if row["target_type"] == "Print Format":
+                path = PACKAGE / "tp/print_format" / _frappe_scrub(row["target_name"]) / f"{_frappe_scrub(row['target_name'])}.json"
+                record = json.loads(path.read_text(encoding="utf-8"))
+                with self.subTest(template=row["document_key"]):
+                    self.assertEqual(record["name"], row["target_name"])
+                    self.assertEqual(record["doc_type"], row["applies_to_doctype"])
                     self.assertEqual(record["print_format_builder_beta"], 1)
-
-        reports = {
-            "E.MNT.01 Equipment Register": "Fleet Vehicle",
-            "E.MNT.02 Preventive Maintenance Summary": "Fleet Maintenance Plan",
-            "E.MNT.04 Equipment History": "Fleet Vehicle",
-            "E.MNG.11 Risk and Opportunity Register": "Risk Opportunity",
-        }
-        for name, ref_doctype in reports.items():
-            folder = name.lower().replace(".", "_").replace(" ", "_")
-            record = _record(f"sotrama/tp/report/{folder}/{folder}.json")
-            with self.subTest(report=name):
-                self.assertEqual(record["name"], name)
-                self.assertEqual(record["report_name"], name)
-                self.assertEqual(record["report_type"], "Script Report")
-                self.assertEqual(record["is_standard"], "Yes")
-                self.assertEqual(record["ref_doctype"], ref_doctype)
-
-
+                    self.assertEqual(record["standard"], "Yes")
+                    self.assertEqual(record["custom_format"], 0)
+            elif row["target_type"] == "Report":
+                path = PACKAGE / "tp/report" / _frappe_scrub(row["target_name"]) / f"{_frappe_scrub(row['target_name'])}.json"
+                record = json.loads(path.read_text(encoding="utf-8"))
+                with self.subTest(report=row["document_key"]):
+                    self.assertEqual(record["name"], row["target_name"])
+                    self.assertEqual(record["report_name"], row["target_name"])
+                    self.assertEqual(record["report_type"], "Script Report")
+                    self.assertEqual(record["is_standard"], "Yes")
+                    self.assertEqual(record["ref_doctype"], row["applies_to_doctype"])
 
 class TestDeskNavigation(unittest.TestCase):
     def test_app_sidebar_and_dock_target_the_same_workspaces(self):
@@ -1560,7 +1762,7 @@ class TestDeskNavigation(unittest.TestCase):
         self.assertNotIn("HR Manager", {row["role"] for row in workspace["roles"]})
         links = {row.get("link_to") for row in workspace["links"]}
         self.assertNotIn("Fleet Cost Analysis", links)
-        self.assertIn("E.MNG.11 Risk and Opportunity Register", links)
+        self.assertIn("Risk and Opportunity Register", links)
         self.assertNotIn("TP Settings", links)
         cards = {
             block.get("data", {}).get("card_name")
@@ -1579,7 +1781,7 @@ class TestDeskNavigation(unittest.TestCase):
         self.assertEqual({row["role"] for row in workspace["roles"]}, {"Fleet Manager", "System Manager"})
         links = {row.get("link_to") for row in workspace["links"]}
         self.assertIn("Fleet Cost Analysis", links)
-        self.assertIn("E.MNG.11 Risk and Opportunity Register", links)
+        self.assertIn("Risk and Opportunity Register", links)
         self.assertNotIn("Company Classification", links)
         cards = {
             block.get("data", {}).get("card_name")
@@ -1606,27 +1808,27 @@ class TestDeskNavigation(unittest.TestCase):
     def test_maintenance_source_reports_are_available_in_the_fleet_workspace(self):
         workspace = _record("sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json")
         links = {item.get("link_to") for item in workspace["links"]}
-        self.assertTrue({"E.MNT.01 Equipment Register", "E.MNT.02 Preventive Maintenance Summary", "E.MNT.04 Equipment History"}.issubset(links))
+        self.assertTrue({"Equipment Register", "Preventive Maintenance Summary", "Equipment History"}.issubset(links))
         reports_card = next(item for item in workspace["links"] if item.get("label") == "Reports & Analysis")
         self.assertEqual(reports_card["link_count"], 5)
-        self.assertEqual(len({item.get("link_to") for item in workspace["links"] if item.get("link_to") in {"E.MNT.01 Equipment Register", "E.MNT.02 Preventive Maintenance Summary", "E.MNT.04 Equipment History"}}), 3)
+        self.assertEqual(len({item.get("link_to") for item in workspace["links"] if item.get("link_to") in {"Equipment Register", "Preventive Maintenance Summary", "Equipment History"}}), 3)
 
     def test_maintenance_reports_use_frappe_permission_scoped_queries(self):
         for folder in (
-            "e_mnt_01_equipment_register",
-            "e_mnt_02_preventive_maintenance_summary",
-            "e_mnt_04_equipment_history",
+            "equipment_register",
+            "preventive_maintenance_summary",
+            "equipment_history",
         ):
             source = _source(f"sotrama/tp/report/{folder}/{folder}.py")
             self.assertIn("frappe.get_list(", source, folder)
-            if folder == "e_mnt_04_equipment_history":
+            if folder == "equipment_history":
                 self.assertIn('"vehicle", "in", list(vehicle_map)', source)
                 self.assertIn('"parent": ["in", names]', source)
             self.assertNotIn("frappe.get_all(\"Fleet Vehicle\"", source, folder)
 
     def test_new_maintenance_prints_use_only_real_doctype_fields(self):
         cases = {
-            "e_mnt_03_maintenance_job_card": "maintenance_job_card",
+            "maintenance_job_card": "maintenance_job_card",
         }
         for folder, doctype in cases.items():
             record = _record(f"sotrama/tp/print_format/{folder}/{folder}.json")
@@ -1663,9 +1865,21 @@ class TestDeskNavigation(unittest.TestCase):
             translations[json.loads(source)] = json.loads(translated)
 
         for source in (
-            "E.MNT.01 Equipment Register",
-            "E.MNT.02 Preventive Maintenance Summary",
-            "E.MNT.04 Equipment History",
+            "Equipment Register",
+            "Preventive Maintenance Summary",
+            "Equipment History",
+            "Document Reference",
+            "Revision",
+            "Print Templates",
+            "Template Key",
+            "Document Title",
+            "Depositor Name",
+            "Recipient Name",
+            "Recipient Function",
+            "Depositor Signature",
+            "Recipient Signature",
+            "Storekeeper Signature",
+            "Receiving Warehouse",
         ):
             with self.subTest(source=source):
                 self.assertIn(source, translations)
@@ -1673,13 +1887,13 @@ class TestDeskNavigation(unittest.TestCase):
                 self.assertNotIn("?", translations[source])
 
     def test_maintenance_report_metadata_is_standard_and_uses_existing_report_roles(self):
-        for name in (
-            "E.MNT.01 Equipment Register",
-            "E.MNT.02 Preventive Maintenance Summary",
-            "E.MNT.04 Equipment History",
-        ):
-            folder = name.split()[0].lower().replace(".", "_")
-            folder = {"e_mnt_01": "e_mnt_01_equipment_register", "e_mnt_02": "e_mnt_02_preventive_maintenance_summary", "e_mnt_04": "e_mnt_04_equipment_history"}[folder]
+        reports = {
+            "Equipment Register": "equipment_register",
+            "Preventive Maintenance Summary": "preventive_maintenance_summary",
+            "Equipment History": "equipment_history",
+            "Risk and Opportunity Register": "risk_and_opportunity_register",
+        }
+        for name, folder in reports.items():
             report = _record(f"sotrama/tp/report/{folder}/{folder}.json")
             with self.subTest(report=name):
                 self.assertEqual(report["is_standard"], "Yes")
@@ -1930,6 +2144,8 @@ SOURCE_FRAGMENTS: dict[str, tuple[str, ...]] = {
         "in_return_to_service_approval_for",
         "doc.technician_signoff_by == frappe.session.user",
         "doc._validate_functional_test_result()",
+        "frappe.get_doc(\"Maintenance Job Card\", job_card_name, for_update=True)",
+        '"return_to_service_notes",',
     ),
     "sotrama/public/js/driver.js": (
         "set_df_property('employee', 'read_only'",
@@ -2206,6 +2422,23 @@ FORBIDDEN_FRAGMENTS: dict[str, tuple[str, ...]] = {
 
 class TestSourceContracts(unittest.TestCase):
     """Behavioural rules that a refactor must keep unless the rule itself changes."""
+
+    def test_logistics_plan_conflicts_are_company_scoped_and_ignore_cancelled_rows(self):
+        source = _source("sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py")
+        for fragment in (
+            "(plan.docstatus == 1)",
+            "(plan.company == self.company)",
+            '(allocation.status != "Cancelled")',
+            '(allocation.parenttype == "Fleet Logistics Plan")',
+            '(allocation.parentfield == "allocations")',
+        ):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, source)
+
+    def test_print_template_effective_date_is_enforced_before_display(self):
+        source = _source("sotrama/sotrama/document_control.py")
+        self.assertIn("metadata.effective_from", source)
+        self.assertIn("getdate(metadata.effective_from) > getdate(today())", source)
 
     def test_required_source_fragments_are_present(self):
         for relative, fragments in SOURCE_FRAGMENTS.items():

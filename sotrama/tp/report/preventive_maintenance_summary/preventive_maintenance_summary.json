@@ -1,0 +1,24 @@
+{
+ "doctype": "Report",
+ "name": "Preventive Maintenance Summary",
+ "report_name": "Preventive Maintenance Summary",
+ "module": "TP",
+ "ref_doctype": "Fleet Maintenance Plan",
+ "report_type": "Script Report",
+ "is_standard": "Yes",
+ "json": "{}",
+ "add_total_row": 0,
+ "prepared_report": 0,
+ "disabled": 0,
+ "roles": [
+  {
+   "role": "Fleet Manager"
+  },
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Workshop"
+  }
+ ]
+}

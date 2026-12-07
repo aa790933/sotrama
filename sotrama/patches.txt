@@ -1,8 +1,7 @@
-# Pre-production 1.3.x upgrade compatibility is consolidated into one
-# post-model-sync migration. Fresh installs are marked patched by Frappe and
-# receive defaults through setup.install.initialize_app instead.
-
+# Semantic Report and Print Format names must be in place before standard
+# document sync imports their renamed source files.
 [pre_model_sync]
+sotrama.patches.v1_6.rename_standard_document_names
 
 [post_model_sync]
 sotrama.patches.v1_4.initial_data_cleanup
@@ -12,9 +11,10 @@ sotrama.patches.v1_5.rename_risk_opportunity
 # Existing submitted Vehicles receive an opening meter snapshot on upgrade;
 # newly submitted Vehicles create their opening readings from Vehicle.on_submit.
 sotrama.patches.v1_5.initial_meter_readings
-# Remove the obsolete duplicate E.LOG.03 Asset Movement format name after the
+# Remove the obsolete duplicate Asset Movement format name after the
 # new uncoded Asset Movement Voucher has been synced.
 sotrama.patches.v1_5.normalize_asset_movement_print_format
-# Remove single-record Print Formats superseded by E.MNT Script Reports and the
-# unified Builder Beta E.MNT.03 Maintenance Job Card format.
+# Remove single-record Print Formats superseded by maintenance Script Reports and the
+# unified Builder Beta Maintenance Job Card format.
 sotrama.patches.v1_5.normalize_maintenance_print_formats
+sotrama.patches.v1_6.seed_print_template_metadata
