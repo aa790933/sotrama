@@ -456,7 +456,7 @@ class TestPackaging(unittest.TestCase):
     def test_builder_beta_print_format_strings_use_the_official_babel_extractor_hook(self):
         extractor_map = (APP_ROOT / "babel_extractors.csv").read_text(encoding="utf-8")
         self.assertIn(
-            "**/tp/print_format/*/*.json,sotrama.gettext.extractors.print_format.extract",
+            "**/print_format/*/*.json,sotrama.gettext.extractors.print_format.extract",
             extractor_map,
         )
         extractor = _source("sotrama/gettext/extractors/print_format.py")
@@ -472,7 +472,7 @@ class TestPackaging(unittest.TestCase):
             raise
         self.assertIn(
             (
-                "**/tp/print_format/*/*.json",
+                "**/print_format/*/*.json",
                 "sotrama.gettext.extractors.print_format.extract",
             ),
             get_method_map("sotrama"),
@@ -515,15 +515,19 @@ class TestPackaging(unittest.TestCase):
         }
         extracted = list(extract(io.BytesIO(json.dumps(record).encode())))
         self.assertTrue(all(len(entry) == 4 for entry in extracted))
+        # frappe.gettext extractors always name the gettext function; babel keeps
+        # it in the second slot of a four-tuple.
+        self.assertEqual({entry[1] for entry in extracted}, {"_"})
         messages = [message for _, _, message, _ in extracted]
+        # A Static Text label never renders (StaticText.html has no label block),
+        # and frappe._ strips the msgid before lookup, so lines are stripped too.
         self.assertEqual(
             messages,
             [
                 "Equipment Details",
                 "Fleet Number",
-                "Static Text Label",
                 "MAINTENANCE JOB CARD",
-                "  Fleet Operations  ",
+                "Fleet Operations",
             ],
         )
 
@@ -537,6 +541,251 @@ class TestPackaging(unittest.TestCase):
                 babel_extract(extract, io.BytesIO(json.dumps(record).encode()))
             )
             self.assertEqual([message for _, message, _, _ in babel_messages], messages)
+
+    def test_builder_beta_static_text_keeps_word_headings_and_drops_only_codes(self):
+        from sotrama.gettext.extractors.print_format import (
+            is_translatable_static_text_line,
+        )
+
+        # StaticText.html passes every line to _(), so a one-word heading must
+        # stay translatable even though it looks like a code.
+        for line in (
+            "NOTES",
+            "TOTAL",
+            "MAINTENANCE JOB CARD",
+            "  Fleet Operations  ",
+            "Signature:",
+        ):
+            self.assertTrue(is_translatable_static_text_line(line), line)
+        for line in ("E.MNT.03", "A1", "VEH-001", "", "   ", "fa fa-truck", "120px"):
+            self.assertFalse(is_translatable_static_text_line(line), line)
+
+    def test_builder_beta_extractor_refuses_eval_labels_like_frappe(self):
+        import io
+
+        from sotrama.gettext.extractors.print_format import extract
+
+        # frappe/gettext/extractors/utils.py: is_translatable() also rejects
+        # strings starting with "eval:" — they are code expressions, not text.
+        record = {
+            "doctype": "Print Format",
+            "name": "Expression Labels",
+            "print_format_builder_beta": 1,
+            "custom_format": 0,
+            "format_data": json.dumps(
+                {
+                    "fields": [
+                        {"fieldtype": "Data", "label": "eval:doc.status"},
+                        {"fieldtype": "Data", "label": "eval: doc.status"},
+                        {"fieldtype": "Data", "label": "Fleet Number"},
+                    ]
+                }
+            ),
+        }
+        extracted = list(extract(io.BytesIO(json.dumps(record).encode())))
+        self.assertEqual([entry[2] for entry in extracted], ["Fleet Number"])
+
+    def test_builder_beta_extractor_resolves_each_string_to_its_own_source_line(self):
+        import io
+
+        from sotrama.gettext.extractors.print_format import extract
+
+        # Prettified exports may carry the decoded layout, whose keys then have
+        # their own physical lines. Every string must report the line of its own
+        # key, the way frappe/gettext/extractors/doctype.py resolves each label.
+        record = {
+            "doctype": "Print Format",
+            "name": "Line Numbers",
+            "print_format_builder_beta": 1,
+            "custom_format": 0,
+            "format_data": {
+                "sections": [
+                    {
+                        "label": "Equipment Details",
+                        "columns": [
+                            {
+                                "fields": [
+                                    {"fieldtype": "Data", "label": "Fleet Number"},
+                                    {"fieldtype": "Data", "label": "Serial Number"},
+                                ]
+                            }
+                        ],
+                    }
+                ]
+            },
+        }
+        text = json.dumps(record, indent=2, ensure_ascii=False)
+        extracted = list(extract(io.BytesIO(text.encode("utf-8"))))
+        self.assertEqual(
+            [entry[2] for entry in extracted],
+            ["Equipment Details", "Fleet Number", "Serial Number"],
+        )
+
+        lines = text.splitlines()
+        for lineno, _, message, _ in extracted:
+            expected = next(
+                index + 1
+                for index, line in enumerate(lines)
+                if f'"label": {json.dumps(message)}' in line
+            )
+            self.assertEqual(lineno, expected, message)
+        self.assertEqual(len({entry[0] for entry in extracted}), 3)
+
+        # The app's formats store the layout as a single JSON string, so every
+        # string there resolves to the one physical line that holds it — the
+        # lookup stays truthful instead of inventing inner offsets.
+        relative = "sotrama/tp/print_format/fleet_vehicle_profile/fleet_vehicle_profile.json"
+        real_text = _source(relative)
+        format_data_line = next(
+            index + 1
+            for index, line in enumerate(real_text.splitlines())
+            if '"format_data":' in line
+        )
+        real = list(extract(io.BytesIO(real_text.encode("utf-8"))))
+        self.assertTrue(real)
+        self.assertEqual({entry[0] for entry in real}, {format_data_line})
+
+    def test_print_format_globs_cover_every_module_like_frappe(self):
+        import tempfile
+        from pathlib import Path
+
+        lines = [
+            line.strip()
+            for line in (APP_ROOT / "babel_extractors.csv").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        # Frappe's own map never names a module: **/doctype/*/*.json,
+        # **/report/*/*.json, **/workspace/*/*.json (frappe/babel_extractors.csv).
+        self.assertEqual(
+            lines, ["**/print_format/*/*.json,sotrama.gettext.extractors.print_format.extract"]
+        )
+        self.assertFalse(any(line.startswith("**/tp/") for line in lines))
+
+        try:
+            from babel.messages.extract import extract_from_dir
+        except ModuleNotFoundError as exc:
+            if exc.name != "babel":
+                raise
+            return
+
+        record = {
+            "doctype": "Print Format",
+            "name": "Other Module",
+            "print_format_builder_beta": 1,
+            "custom_format": 0,
+            "format_data": json.dumps(
+                {"sections": [{"label": "Equipment Details"}]}
+            ),
+        }
+        method_map = [tuple(line.split(",", 1)) for line in lines]
+        with tempfile.TemporaryDirectory() as directory:
+            # A print format outside the `tp` module must still be extracted.
+            format_path = Path(
+                directory, "sotrama", "transport", "print_format", "demo", "demo.json"
+            )
+            format_path.parent.mkdir(parents=True)
+            format_path.write_text(json.dumps(record), encoding="utf-8")
+            extracted = [
+                message
+                for _, _, message, _, _ in extract_from_dir(directory, method_map)
+            ]
+        self.assertEqual(extracted, ["Equipment Details"])
+
+    def test_gettext_extractors_document_frappe_source_only_rule(self):
+        readme = APP_ROOT / "sotrama/gettext/extractors/README.md"
+        self.assertTrue(readme.is_file(), "extractors must document their constraints")
+        text = readme.read_text(encoding="utf-8")
+        # Same terms as frappe/gettext/extractors/README.md.
+        self.assertIn("Extractors should run on source files only.", text)
+        self.assertIn(
+            "They should not depend on an active web server or database connection.", text
+        )
+
+    def test_french_catalog_project_id_matches_the_app_title(self):
+        # frappe/gettext/translate.py new_catalog(): project=app_title, so a
+        # regenerated catalogue writes the bare app title and must stay stable.
+        app_title = next(
+            node.value.value
+            for node in ast.parse(_source("sotrama/hooks.py")).body
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Name) and target.id == "app_title"
+                for target in node.targets
+            )
+        )
+        po_text = _source("sotrama/locale/fr.po")
+        header = po_text.split('msgid ""\nmsgstr ""\n', 1)[1].split("\n\n", 1)[0]
+        project_line = next(
+            line for line in header.splitlines() if line.startswith('"Project-Id-Version:')
+        )
+        # Babel re-serializes the header as "Key:  value", so compare the value
+        # itself: it must survive a regenerate/update cycle unchanged.
+        project = project_line.strip('"').split(":", 1)[1].replace("\\n", "").strip()
+        self.assertEqual(project, app_title)
+
+    def test_every_app_print_format_string_reaches_the_pot_through_babel(self):
+        import json
+        import re
+
+        try:
+            from babel.messages.extract import DEFAULT_KEYWORDS, extract_from_dir
+        except ModuleNotFoundError as exc:
+            if exc.name != "babel":
+                raise
+            return
+
+        method_map = [
+            tuple(line.split(",", 1))
+            for line in (APP_ROOT / "babel_extractors.csv")
+            .read_text(encoding="utf-8")
+            .splitlines()
+            if line.strip()
+        ]
+        keywords = DEFAULT_KEYWORDS | {"_lt": None, "N_": None}
+        extracted = {
+            message
+            for _, _, message, _, _ in extract_from_dir(
+                str(APP_ROOT), method_map, keywords=keywords
+            )
+        }
+        self.assertTrue(extracted, "the Builder Beta extractor produced no messages")
+
+        def visible_strings(layout):
+            if isinstance(layout, dict):
+                if (
+                    layout.get("fieldtype") not in ("Static Text", "StaticText")
+                    and isinstance(layout.get("label"), str)
+                    and layout["label"].strip()
+                ):
+                    yield "label", layout["label"]
+                if layout.get("fieldtype") in ("Static Text", "StaticText"):
+                    for line in (layout.get("text") or "").split("\n"):
+                        if line.strip():
+                            yield "static", line
+                for key, child in layout.items():
+                    if key not in {"label", "text"}:
+                        yield from visible_strings(child)
+            elif isinstance(layout, list):
+                for child in layout:
+                    yield from visible_strings(child)
+
+        missing = []
+        for path in sorted((APP_ROOT / "sotrama").rglob("print_format/**/*.json")):
+            record = json.loads(path.read_text(encoding="utf-8-sig"))
+            if not record.get("format_data"):
+                continue
+            for kind, message in visible_strings(json.loads(record["format_data"])):
+                if message in extracted:
+                    continue
+                stripped = message.strip()
+                is_code = (
+                    kind == "static"
+                    and re.fullmatch(r"[A-Z0-9][A-Z0-9._/-]*", stripped) is not None
+                    and any(character.isdigit() for character in stripped)
+                )
+                if not is_code:
+                    missing.append(f"{path.parent.name}: {message!r}")
+        self.assertEqual(missing, [], "renderer strings missing from the POT")
 
     def test_doctype_fields_do_not_shadow_frappe_meta_methods(self):
         # Frappe v16.63.1 calls Meta.process() after loading the DocType.
