@@ -17,7 +17,7 @@ RISK_OPPORTUNITY_STATUS_TRANSITIONS = {
 class RiskOpportunity(Document):
     """
     ISO 9001:2015 Risk & Opportunity Register — Clause 6.1
-    Manages risks and opportunities per E.MNG.11 with workflow-driven lifecycle.
+    Manages company-scoped risks and opportunities with a workflow-driven lifecycle.
     """
 
     def validate(self):
@@ -62,9 +62,24 @@ class RiskOpportunity(Document):
 
     def _validate_process_reference(self):
         if self.process_reference:
-            validate_linked_document_read_permission(
-                "Quality Procedure", self.process_reference
+            process_row = frappe.db.get_value(
+                "Quality Procedure Process",
+                self.process_reference,
+                ["parent", "parenttype"],
+                as_dict=True,
             )
+            if not process_row or process_row.parenttype != "Quality Procedure":
+                frappe.throw(_("The selected Process Step is unavailable."))
+            validate_linked_document_read_permission(
+                "Quality Procedure", process_row.parent
+            )
+            process_company = frappe.db.get_value(
+                "Quality Procedure", process_row.parent, "sotrama_company"
+            )
+            if process_company and process_company != self.company:
+                frappe.throw(
+                    _("The selected Quality Procedure belongs to another Company.")
+                )
 
     def _validate_risk_assessment(self):
         probability = self._rating_value(self.probability)
@@ -108,7 +123,7 @@ class RiskOpportunity(Document):
         return rating
 
     def _validate_status_transition(self):
-        """Enforce the E.MNG.11 status model.
+        """Enforce the risk and opportunity status model.
 
         The Risk Opportunity Workflow applies the same transitions and additionally
         checks the acting user's role, so this guard only rejects direct field edits

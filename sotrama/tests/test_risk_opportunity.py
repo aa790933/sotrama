@@ -85,7 +85,7 @@ class TestRiskOpportunity(IntegrationTestCase):
 			risk.insert(ignore_permissions=True)
 
 	def test_valid_responsible_roles_accepted(self):
-		"""Test that all E.MNG.11 responsible roles are accepted."""
+		"""Test that all configured responsible roles are accepted."""
 		valid_roles = [
 			"Maintenance Manager",
 			"Fleet Manager",

@@ -123,6 +123,46 @@
    "fieldtype": "Data"
   },
   {
+   "label": "Internal Material Request",
+   "fieldname": "material_request",
+   "fieldtype": "Link",
+   "options": "Material Request",
+   "description": "Optional link to the standard ERPNext Material Request supporting this operation."
+  },
+  {
+   "label": "Requester Name",
+   "fieldname": "requester_name",
+   "fieldtype": "Data",
+   "mandatory_depends_on": "eval:doc.status == 'Completed'"
+  },
+  {
+   "label": "Requester Function",
+   "fieldname": "requester_function",
+   "fieldtype": "Data",
+   "mandatory_depends_on": "eval:doc.status == 'Completed'"
+  },
+  {
+   "label": "Logistics Operation Type",
+   "fieldname": "logistics_operation_type",
+   "fieldtype": "Select",
+   "options": "\\nTransport\\nLifting\\nHandling\\nOther",
+   "mandatory_depends_on": "eval:doc.status == 'Completed'"
+  },
+  {
+   "label": "Specify Other Operation",
+   "fieldname": "logistics_operation_other",
+   "fieldtype": "Data",
+   "depends_on": "eval:doc.logistics_operation_type == 'Other'",
+   "mandatory_depends_on": "eval:doc.status == 'Completed' && doc.logistics_operation_type == 'Other'"
+  },
+  {
+   "label": "Service Done",
+   "fieldname": "service_done",
+   "fieldtype": "Select",
+   "options": "\\nYes\\nNo",
+   "mandatory_depends_on": "eval:doc.status == 'Completed'"
+  },
+  {
    "label": "Origin",
    "fieldname": "origin",
    "fieldtype": "Data",
@@ -265,6 +305,16 @@
    "fieldname": "service_performed",
    "fieldtype": "Text Editor",
    "mandatory_depends_on": "eval:doc.status == 'Completed'"
+  },
+  {
+   "label": "Driver Observations",
+   "fieldname": "driver_observations",
+   "fieldtype": "Small Text"
+  },
+  {
+   "label": "Requester Observations",
+   "fieldname": "requester_observations",
+   "fieldtype": "Small Text"
   },
   {
    "fieldtype": "Section Break",

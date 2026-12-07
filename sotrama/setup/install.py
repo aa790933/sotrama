@@ -67,6 +67,20 @@ def prepare_before_install():
 
 def initialize_app():
     """Initialize idempotent Fleet reference masters after DocType sync."""
+    from sotrama.setup.quality import ensure_quality_procedure_profile_fields
+    from sotrama.setup.material_request import (
+        ensure_internal_material_request_fields,
+        ensure_internal_request_workflow,
+    )
+    from sotrama.setup.stock_entry import ensure_stock_entry_document_fields
+    from sotrama.sotrama.document_control import ensure_print_templates_for_existing_companies
+
+    ensure_roles()
+    ensure_stock_entry_document_fields()
+    ensure_quality_procedure_profile_fields()
+    ensure_internal_material_request_fields()
+    ensure_internal_request_workflow()
+    ensure_print_templates_for_existing_companies()
     ensure_default_masters()
     ensure_quality_procedure_read_access()
 
@@ -102,7 +116,21 @@ def ensure_quality_procedure_read_access():
 
 
 def recover_incomplete_install():
-    """Retry first-time defaults only when after_install did not complete."""
+    """Reconcile schema extensions and retry first-time defaults when needed."""
+    from sotrama.setup.quality import ensure_quality_procedure_profile_fields
+    from sotrama.setup.material_request import (
+        ensure_internal_material_request_fields,
+        ensure_internal_request_workflow,
+    )
+    from sotrama.setup.stock_entry import ensure_stock_entry_document_fields
+
+    ensure_roles()
+    # This is a supported runtime extension, not a Frappe hook key. Reconcile it
+    # on every migrate, including sites whose first-install marker is already set.
+    ensure_stock_entry_document_fields()
+    ensure_quality_procedure_profile_fields()
+    ensure_internal_material_request_fields()
+    ensure_internal_request_workflow()
     if not frappe.db.table_exists("Sotrama Settings"):
         return
     if frappe.db.get_single_value("Sotrama Settings", "setup_initialized"):

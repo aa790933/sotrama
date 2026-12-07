@@ -19,7 +19,15 @@ SYSTEM_ROLES = {"Administrator", "System Manager"}
 FLEET_ROLES = {"Fleet Manager", "Workshop", "Driver"}
 
 # Roles created during installation
-INSTALL_ROLES = ("Fleet Manager", "Workshop", "Driver")
+INSTALL_ROLES = (
+    "Fleet Manager",
+    "Workshop",
+    "Driver",
+    "Sotrama Requester",
+    "Sotrama Hierarchical Approver",
+    "Sotrama Request Processor",
+    "Sotrama General Manager",
+)
 
 # Role used for Sotrama Settings access
 SOTRAMA_SETTINGS_ROLES = ["System Manager", "HR Manager"]

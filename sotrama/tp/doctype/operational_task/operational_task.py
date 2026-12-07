@@ -17,6 +17,7 @@ class OperationalTask(Document):
         self._validate_vehicle()
         self._validate_equipment_operator()
         self._validate_logistics_plan()
+        self._validate_material_request()
         self._validate_engine_hours()
         self._populate_start_meter_readings()
         self._validate_completion_readings()
@@ -45,15 +46,28 @@ class OperationalTask(Document):
 
     def before_submit(self):
         self._validate_ready_for_submission()
+        if not (self.requester_name or "").strip() or not (
+            self.requester_function or ""
+        ).strip():
+            frappe.throw(
+                _("Requester Name and Requester Function are required before submitting an Operational Task.")
+            )
         frappe.get_doc("Fleet Vehicle", self.vehicle, for_update=True)
         self._validate_vehicle()
         self._validate_equipment_operator()
         self._validate_logistics_plan()
+        self._validate_material_request()
         self._validate_transport_regulatory_applicability()
         self._populate_start_meter_readings()
         self._validate_completion_readings()
         if not self.service_performed:
             frappe.throw(_("Record the service performed before submitting an Operational Task."))
+        if self.logistics_operation_type not in {"Transport", "Lifting", "Handling", "Other"}:
+            frappe.throw(_("Select the Logistics Operation Type before submitting an Operational Task."))
+        if self.logistics_operation_type == "Other" and not (self.logistics_operation_other or "").strip():
+            frappe.throw(_("Specify the Logistics Operation Type when Other is selected."))
+        if self.service_done not in {"Yes", "No"}:
+            frappe.throw(_("Record whether the requested service was completed before submitting an Operational Task."))
 
     def _validate_ready_for_submission(self):
         if self.status != "Completed":
@@ -503,6 +517,21 @@ class OperationalTask(Document):
         for driver_field in ("driver", "equipment_operator"):
             if self.get(driver_field):
                 validate_active_driver(self.get(driver_field), self.company)
+
+    def _validate_material_request(self):
+        if not self.material_request:
+            return
+
+        from sotrama.tp.validation import validate_linked_document_read_permission
+
+        validate_linked_document_read_permission("Material Request", self.material_request)
+        request_company = frappe.db.get_value(
+            "Material Request", self.material_request, "company"
+        )
+        if not request_company or request_company != self.company:
+            frappe.throw(
+                _("Internal Material Request must belong to the same Company as the task.")
+            )
 
     def _validate_allocation_execution_window(self, allocation):
         planned_start = get_datetime(allocation.planned_start)

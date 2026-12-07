@@ -151,27 +151,26 @@ class FleetLogisticsPlan(Document):
                 row.fleet_vehicle, fields=("vehicle_status",)
             )
             if vehicle.company != self.company:
-                frappe.throw(
-                    _("Fleet Vehicle {0} must belong to the same Company as this plan.").format(
-                        row.fleet_vehicle
-                    )
-                )
+                frappe.throw(_("An assigned Fleet Vehicle is unavailable or does not belong to this Company."))
             if vehicle.vehicle_status in {
                 "Out of Service",
                 "Under Repair",
                 "Retired",
                 "Scrapped",
             }:
-                frappe.throw(
-                    _("Fleet Vehicle {0} is {1} and cannot be allocated.").format(
-                        row.fleet_vehicle, vehicle.vehicle_status
-                    )
-                )
+                frappe.throw(_("An assigned Fleet Vehicle is not available for allocation."))
 
             for driver_field in ("chauffeur", "equipment_operator"):
                 driver_name = row.get(driver_field)
                 if driver_name:
-                    validate_active_driver(driver_name, self.company)
+                    driver = validate_active_driver(driver_name)
+                    if driver.company != self.company:
+                        frappe.throw(_("An assigned Fleet Driver is unavailable or does not belong to this Company."))
+
+            if row.chauffeur and row.chauffeur == row.equipment_operator:
+                frappe.throw(
+                    _("A person cannot be assigned as both chauffeur and equipment operator in the same allocation.")
+                )
 
             if not row.planned_start or not row.planned_end:
                 frappe.throw(_("Planned Start and Planned End are required for every allocation."))
@@ -276,16 +275,8 @@ class FleetLogisticsPlan(Document):
                 for previous_start, previous_end in interval:
                     if planned_start < previous_end and previous_start < planned_end:
                         if doctype == "Fleet Vehicle":
-                            frappe.throw(
-                                _("Fleet Vehicle {0} has overlapping allocations in this plan.").format(
-                                    resource_name
-                                )
-                            )
-                        frappe.throw(
-                            _("Driver {0} has overlapping allocations in this plan.").format(
-                                resource_name
-                            )
-                        )
+                            frappe.throw(_("A Fleet Vehicle has overlapping allocations in this plan."))
+                        frappe.throw(_("A Driver has overlapping allocations in this plan."))
                 interval.append((planned_start, planned_end))
 
     def _lock_allocation_resources(self):
@@ -311,25 +302,19 @@ class FleetLogisticsPlan(Document):
                     as_dict=True,
                     for_update=True,
                 )
-                if not resource or resource.docstatus != 1:
-                    frappe.throw(_("Select a submitted Fleet Vehicle."))
-                if resource.company != self.company:
-                    frappe.throw(
-                        _("Fleet Vehicle {0} must belong to the same Company as this plan.").format(
-                            name
-                        )
-                    )
+                if (
+                    not resource
+                    or resource.docstatus != 1
+                    or resource.company != self.company
+                ):
+                    frappe.throw(_("An assigned Fleet Vehicle is unavailable or does not belong to this Company."))
                 if resource.vehicle_status in {
                     "Out of Service",
                     "Under Repair",
                     "Retired",
                     "Scrapped",
                 }:
-                    frappe.throw(
-                        _("Fleet Vehicle {0} is {1} and cannot be allocated.").format(
-                            name, resource.vehicle_status
-                        )
-                    )
+                    frappe.throw(_("An assigned Fleet Vehicle is not available for allocation."))
             else:
                 resource = frappe.db.get_value(
                     doctype,
@@ -342,19 +327,10 @@ class FleetLogisticsPlan(Document):
                     not resource
                     or resource.docstatus != 1
                     or resource.status != "Active"
+                    or resource.company != self.company
                 ):
-                    frappe.throw(
-                        _("Driver {0} must be a submitted, Active Driver before assignment.").format(
-                            name
-                        )
-                    )
-                if resource.company != self.company:
-                    frappe.throw(
-                        _("Driver {0} must belong to the same Company as this plan.").format(
-                            name
-                        )
-                    )
-                validate_active_driver(name, self.company)
+                    frappe.throw(_("An assigned Fleet Driver is unavailable or does not belong to this Company."))
+                validate_active_driver(name)
 
     def _get_submitted_allocations_for_resources(self, vehicle_names, driver_names):
         """Fetch current submitted allocations for the locked resources."""
@@ -390,6 +366,7 @@ class FleetLogisticsPlan(Document):
             )
             .where(
                 (plan.docstatus == 1)
+                & (plan.company == self.company)
                 & (plan.name != self.name)
                 & (allocation.parenttype == "Fleet Logistics Plan")
                 & (allocation.parentfield == "allocations")

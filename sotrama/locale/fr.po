@@ -66,9 +66,6 @@ msgstr "Sotrama | Fiche contrôlée du parc"
 msgid "Sotrama | Preventive Maintenance Plan"
 msgstr "Sotrama | Plan de maintenance préventive"
 
-msgid "E.MNT.03"
-msgstr "E.MNT.03"
-
 msgid "Version 00"
 msgstr "Version 00"
 
@@ -3861,12 +3858,6 @@ msgstr "Prix de base (selon l'unité de stock)"
 msgid "Batch No"
 msgstr "N° de lot"
 
-msgid "E.LOG.04 | Goods Receipt Voucher"
-msgstr "E.LOG.04 | Bon de réception de marchandises"
-
-msgid "E.LOG.05 | Material Issue Voucher"
-msgstr "E.LOG.05 | Bon de sortie de matériel"
-
 msgid "From Employee"
 msgstr "Employé cédant"
 
@@ -4266,9 +4257,6 @@ msgstr "Demande / constat"
 msgid "Diagnostic"
 msgstr "Diagnostic"
 
-msgid "Document contrôlé | E.MNT.03 | Version 00"
-msgstr "Document contrôlé | E.MNT.03 | Version 00"
-
 msgid "Durée d'immobilisation (h)"
 msgstr "Durée d'immobilisation (h)"
 
@@ -4280,9 +4268,6 @@ msgstr "Désignation de l'équipement"
 
 msgid "Détail des frais"
 msgstr "Détail des frais"
-
-msgid "E.MNT.03\nVersion 00"
-msgstr "E.MNT.03\nVersion 00"
 
 msgid "Essai de fonctionnement après intervention"
 msgstr "Essai de fonctionnement après intervention"
@@ -4521,9 +4506,6 @@ msgstr "Enregistrements des conducteurs pour les opérations de construction et 
 msgid "Délai"
 msgstr "Délai"
 
-msgid "E.MNG.11"
-msgstr "E.MNG.11"
-
 msgid "Enregistrement (Preuves)"
 msgstr "Enregistrement (Preuves)"
 
@@ -4562,9 +4544,6 @@ msgstr "En retard"
 
 msgid "Upcoming"
 msgstr "À venir"
-
-msgid "ISO 9001:2015 Risk & Opportunity Register per E.MNG.11"
-msgstr "Registre des risques et opportunités ISO 9001:2015 selon E.MNG.11"
 
 msgid "Important"
 msgstr "Important"
@@ -4671,9 +4650,6 @@ msgstr "Risque et opportunité"
 msgid "Road driver or chauffeur assigned to the task. This is separate from the equipment operator."
 msgstr "Chauffeur routier affecté à la tâche. Ceci est distinct de l'opérateur d'équipement."
 
-msgid "Role responsible for action per E.MNG.11"
-msgstr "Rôle responsable de l'action selon E.MNG.11"
-
 msgid "Révision: V00"
 msgstr "Révision: V00"
 
@@ -4685,9 +4661,6 @@ msgstr "Valeur de récupération"
 
 msgid "Select"
 msgstr "Sélectionner"
-
-msgid "Severity evaluation per E.MNG.11"
-msgstr "Évaluation de la gravité selon E.MNG.11"
 
 msgid "Statut"
 msgstr "Statut"
@@ -4725,24 +4698,6 @@ msgstr "Résumé de la maintenance préventive"
 msgid "Equipment Intervention History"
 msgstr "Historique des interventions sur les équipements"
 
-msgid "E.MNT.01 | Preventive Maintenance Equipment Register"
-msgstr "E.MNT.01 | Registre des équipements soumis à maintenance préventive"
-
-msgid "E.MNT.02 | Preventive Maintenance Summary"
-msgstr "E.MNT.02 | Résumé de la maintenance préventive"
-
-msgid "E.MNT.04 | Equipment Intervention History"
-msgstr "E.MNT.04 | Historique des interventions sur les équipements"
-
-msgid "E.MNT.01 Equipment Register"
-msgstr "E.MNT.01 Registre des équipements"
-
-msgid "E.MNT.02 Preventive Maintenance Summary"
-msgstr "E.MNT.02 Résumé de la maintenance préventive"
-
-msgid "E.MNT.04 Equipment History"
-msgstr "E.MNT.04 Historique des équipements"
-
 msgid "Destination Location"
 msgstr "Emplacement destinataire"
 
@@ -4775,9 +4730,6 @@ msgstr "Valeur totale entrante"
 
 msgid "Value Difference"
 msgstr "Écart de valeur"
-
-msgid "E.LOG.03 | Stock Transfer Voucher"
-msgstr "E.LOG.03 | Bon de transfert"
 
 msgid "Material Issue Voucher"
 msgstr "Bon de sortie de matériel"
@@ -4841,6 +4793,21 @@ msgstr "Document associé"
 
 msgid "Receiving Warehouse"
 msgstr "Magasin de réception"
+
+msgid "Internal Material Request"
+msgstr "Demande interne de matériel"
+
+msgid "Requester Name"
+msgstr "Nom du demandeur"
+
+msgid "Requester Function"
+msgstr "Fonction du demandeur"
+
+msgid "Requester Signature"
+msgstr "Signature du demandeur"
+
+msgid "Requester Name and Requester Function are required before submitting an Operational Task."
+msgstr "Le nom et la fonction du demandeur sont obligatoires avant de soumettre une tâche opérationnelle."
 
 msgid "Warehouse"
 msgstr "Magasin"
@@ -5010,12 +4977,6 @@ msgstr "Photos et preuves"
 msgid "Footer"
 msgstr "Pied de page"
 
-msgid "Controlled Document | E.MNT.03 | Version 00"
-msgstr "Document maîtrisé | E.MNT.03 | Version 00"
-
-msgid "E.MNT.03 Maintenance Job Card"
-msgstr "E.MNT.03 Fiche d’intervention de maintenance"
-
 msgid "Maintenance Manager"
 msgstr "Responsable maintenance"
 
@@ -5051,9 +5012,6 @@ msgstr "Dernière mise à jour le"
 
 msgid "Last Updated By"
 msgstr "Dernière mise à jour par"
-
-msgid "E.MNG.11 Risk and Opportunity Register"
-msgstr "E.MNG.11 Registre des risques et opportunités"
 
 msgid "RISK AND OPPORTUNITY RECORD"
 msgstr "FICHE RISQUE ET OPPORTUNITÉ"
@@ -5208,9 +5166,6 @@ msgstr "Coût enregistré par km (hors amortissement estimé)"
 msgid "Cost per km incl. Estimated Depreciation"
 msgstr "Coût par km, amortissement estimé inclus"
 
-msgid "Priority assessment per E.MNG.11"
-msgstr "Évaluation de la priorité selon E.MNG.11."
-
 msgid "Document Code"
 msgstr "Code du document"
 
@@ -5219,9 +5174,6 @@ msgstr "Évaluation et actions"
 
 msgid "Responsibility and Evidence"
 msgstr "Responsabilité et preuves"
-
-msgid "Controlled Document | E.MNG.11 | Version 00"
-msgstr "Document maîtrisé | E.MNG.11 | Version 00"
 
 msgid "Equipment Record ID"
 msgstr "Identifiant de la fiche équipement"
@@ -5241,12 +5193,6 @@ msgstr "Kilométrage au dernier entretien (km)"
 msgid "Subcontractor"
 msgstr "Sous-traitant"
 
-msgid "E.LOG.01 | Logistics Plan"
-msgstr "E.LOG.01 | Plan logistique"
-
-msgid "E.LOG.02 | Operational Task Record"
-msgstr "E.LOG.02 | Fiche de tâche opérationnelle"
-
 msgid "Asset Movement Voucher"
 msgstr "Bon de mouvement des immobilisations"
 
@@ -5258,9 +5204,6 @@ msgstr "Fiche des risques et opportunités"
 
 msgid "Risk Opportunity Record | Version 00"
 msgstr "Fiche des risques et opportunités | Version 00"
-
-msgid "Individual risk and opportunity records supporting the E.MNG.11 register."
-msgstr "Enregistrements individuels des risques et opportunités alimentant le registre E.MNG.11."
 
 msgid "Cannot remove legacy DocType {0}: it still contains {1} records. Export and reconcile these records with {2} before retrying the upgrade."
 msgstr "Impossible de supprimer l’ancien type de document {0} : il contient encore {1} enregistrements. Exportez ces données et rapprochez-les de {2} avant de relancer la mise à niveau."
@@ -5279,3 +5222,156 @@ msgstr "Réservé au futur processus de révision des documents maîtrisés. Ce 
 
 msgid "Review upcoming document expiries and fleet maintenance reports."
 msgstr "Consultez les prochaines échéances des documents et les rapports de maintenance du parc."
+
+msgid "Print Templates"
+msgstr "Modèles d’impression"
+
+msgid "Template Key"
+msgstr "Clé du modèle"
+
+msgid "Document Title"
+msgstr "Titre du document"
+
+msgid "Depositor Name"
+msgstr "Nom du déposant"
+
+msgid "Depositor Function"
+msgstr "Fonction du déposant"
+
+msgid "Recipient Name"
+msgstr "Nom du destinataire"
+
+msgid "Recipient Function"
+msgstr "Fonction du destinataire"
+
+msgid "Sotrama Document Details"
+msgstr "Détails du document Sotrama"
+
+msgid "Stock Entry field {0} already exists but is not owned by Sotrama. Rename or review the existing field before enabling Sotrama stock vouchers."
+msgstr "Le champ {0} existe déjà sur Stock Entry, mais n'appartient pas à Sotrama. Renommez-le ou vérifiez-le avant d'activer les bons de stock Sotrama."
+
+msgid "Existing Stock Entry field needs review"
+msgstr "Le champ Stock Entry existant doit être vérifié"
+
+msgid "Process Profile"
+msgstr "Profil du processus"
+
+msgid "Process Purpose"
+msgstr "Finalité du processus"
+
+msgid "Process Scope"
+msgstr "Domaine d’application du processus"
+
+msgid "Process Interfaces"
+msgstr "Interfaces du processus"
+
+msgid "Process Resources"
+msgstr "Ressources du processus"
+
+msgid "Process Inputs"
+msgstr "Éléments d’entrée du processus"
+
+msgid "Process Outputs"
+msgstr "Éléments de sortie du processus"
+
+msgid "Documented Information"
+msgstr "Informations documentées"
+
+msgid "Responsible Function"
+msgstr "Fonction responsable"
+
+msgid "Related Documents"
+msgstr "Documents associés"
+
+msgid "Quality Management field {0}.{1} already exists but is not owned by Sotrama. Rename or review the existing field before enabling the Sotrama process profile."
+msgstr "Le champ de gestion de la qualité {0}.{1} existe déjà, mais n’appartient pas à Sotrama. Renommez-le ou vérifiez-le avant d’activer le profil de processus Sotrama."
+
+msgid "Existing Quality Management field needs review"
+msgstr "Le champ de gestion de la qualité existant doit être vérifié"
+
+msgid "Depositor Signature"
+msgstr "Signature du déposant"
+
+msgid "Recipient Signature"
+msgstr "Signature du destinataire"
+
+msgid "Storekeeper Signature"
+msgstr "Visa du magasinier"
+
+msgid "Document Metadata"
+msgstr "Métadonnées du document"
+
+msgid "Controlled Document"
+msgstr "Document maîtrisé"
+
+msgid "Document Reference: ______________________________"
+msgstr "Référence du document : ______________________________"
+
+msgid "Revision: ______________________________"
+msgstr "Révision : ______________________________"
+
+msgid "Depositor Signature: ______________________________"
+msgstr "Signature du déposant : ______________________________"
+
+msgid "Recipient Signature: ______________________________"
+msgstr "Signature du destinataire : ______________________________"
+
+msgid "Storekeeper Signature: ______________________________"
+msgstr "Visa du magasinier : ______________________________"
+
+msgid "Select a valid company for each print template."
+msgstr "Sélectionnez une société valide pour chaque modèle d’impression."
+
+msgid "Template Key must use lowercase letters, numbers, and underscores."
+msgstr "La clé du modèle doit utiliser des lettres minuscules, des chiffres et des traits de soulignement."
+
+msgid "Template Key {0} is duplicated for company {1}."
+msgstr "La clé du modèle {0} est dupliquée pour la société {1}."
+
+msgid "Document Reference {0} is duplicated for company {1}."
+msgstr "La référence du document {0} est dupliquée pour la société {1}."
+
+msgid "Active print templates require a reference, target, and applicable DocType."
+msgstr "Les modèles d’impression actifs nécessitent une référence, une cible et un DocType applicable."
+
+msgid "Applicable DocType {0} does not exist."
+msgstr "Le DocType applicable {0} n’existe pas."
+
+msgid "The selected target must be a standard Builder Beta Print Format for {0}."
+msgstr "La cible sélectionnée doit être un format d’impression Builder Beta standard pour {0}."
+
+msgid "The selected target must be a standard Script Report based on {0}."
+msgstr "La cible sélectionnée doit être un rapport Script standard basé sur {0}."
+
+msgid "Unsupported print template target type."
+msgstr "Type de cible du modèle d’impression non pris en charge."
+
+msgid "More than one active print template is configured for {0}."
+msgstr "Plusieurs modèles d’impression actifs sont configurés pour {0}."
+
+msgid "An assigned Fleet Vehicle is unavailable or does not belong to this Company."
+msgstr "Un véhicule affecté est indisponible ou n’appartient pas à cette société."
+
+msgid "An assigned Fleet Vehicle is not available for allocation."
+msgstr "Un véhicule affecté n’est pas disponible pour cette affectation."
+
+msgid "An assigned Fleet Driver is unavailable or does not belong to this Company."
+msgstr "Un conducteur affecté est indisponible ou n’appartient pas à cette société."
+
+msgid "A Fleet Vehicle has overlapping allocations in this plan."
+msgstr "Un véhicule du parc fait l’objet d’affectations qui se chevauchent dans ce plan."
+
+msgid "A Driver has overlapping allocations in this plan."
+msgstr "Un conducteur fait l’objet d’affectations qui se chevauchent dans ce plan."
+
+msgid "A person cannot be assigned as both chauffeur and equipment operator in the same allocation."
+msgstr "Une même personne ne peut pas être affectée comme chauffeur et conducteur d’engin dans une même affectation."
+
+msgid "Print template configuration error"
+msgstr "Erreur de configuration du modèle d’impression"
+
+msgid "Equipment History"
+msgstr "Historique des équipements"
+
+msgid "Receiving Warehouse"
+msgstr "Magasin de réception"

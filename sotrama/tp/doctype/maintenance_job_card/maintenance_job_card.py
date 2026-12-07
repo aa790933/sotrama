@@ -246,6 +246,7 @@ class MaintenanceJobCard(Document):
             "work_end_time",
             "functional_test_result",
             "functional_test_notes",
+            "return_to_service_notes",
             "parts_used",
             "labour_lines",
             "other_costs",
@@ -1013,7 +1014,7 @@ def validate_stock_entry_cancellation(doc, method=None):
 @frappe.whitelist(methods=["POST"])
 def approve_return_to_service(job_card_name):
     """Record the Fleet Manager's independent release approval for a completed job."""
-    doc = frappe.get_doc("Maintenance Job Card", job_card_name)
+    doc = frappe.get_doc("Maintenance Job Card", job_card_name, for_update=True)
     doc.check_permission("write")
     if not ({"Fleet Manager", "System Manager"} & set(frappe.get_roles())):
         frappe.throw(
