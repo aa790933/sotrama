@@ -44,7 +44,8 @@ def get_columns():
         {
             "label": _("Company"),
             "fieldname": "company",
-            "fieldtype": "Data",
+            "fieldtype": "Link",
+            "options": "Company",
             "width": 150,
         },
         {
@@ -82,14 +83,28 @@ def get_columns():
             "width": 145,
         },
         {
-            "label": _("Total Recorded Cost"),
+            "label": _("Recorded Cost Before Estimated Depreciation"),
+            "fieldname": "recorded_cost_before_depreciation",
+            "fieldtype": "Currency",
+            "options": "currency",
+            "width": 160,
+        },
+        {
+            "label": _("Total Cost incl. Estimated Depreciation"),
             "fieldname": "total_cost",
             "fieldtype": "Currency",
             "options": "currency",
             "width": 120,
         },
         {
-            "label": _("Cost per km"),
+            "label": _("Recorded Cost per km (excl. Estimated Depreciation)"),
+            "fieldname": "recorded_cost_per_km",
+            "fieldtype": "Currency",
+            "options": "currency",
+            "width": 160,
+        },
+        {
+            "label": _("Cost per km incl. Estimated Depreciation"),
             "fieldname": "cost_per_km",
             "fieldtype": "Currency",
             "options": "currency",
@@ -177,6 +192,8 @@ def get_data(filters):
 
     vehicle_names = [vehicle.name for vehicle in vehicles]
     company_names = sorted({vehicle.company for vehicle in vehicles if vehicle.company})
+    # Fleet roles intentionally do not receive general Company read access.
+    # These names come only from permission-scoped Fleet Vehicle rows.
     company_currency_rows = (
         frappe.get_all(
             "Company",
@@ -229,7 +246,8 @@ def get_data(filters):
         other_costs = flt(maintenance.other_cost) if maintenance else 0
         distance = distance_by_vehicle.get(vehicle.name, 0)
         depreciation = _estimate_depreciation(vehicle, filters)
-        total_cost = parts_and_labour + other_costs + depreciation
+        recorded_cost = parts_and_labour + other_costs
+        total_cost = recorded_cost + depreciation
 
         data.append(
             {
@@ -242,7 +260,11 @@ def get_data(filters):
                 "maintenance_cost": parts_and_labour,
                 "other_costs": other_costs,
                 "depreciation": round(depreciation, 2),
+                "recorded_cost_before_depreciation": round(recorded_cost, 2),
                 "total_cost": round(total_cost, 2),
+                "recorded_cost_per_km": round(recorded_cost / distance, 2)
+                if distance > 0
+                else 0,
                 "cost_per_km": round(total_cost / distance, 2) if distance > 0 else 0,
             }
         )

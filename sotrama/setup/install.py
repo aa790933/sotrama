@@ -68,6 +68,37 @@ def prepare_before_install():
 def initialize_app():
     """Initialize idempotent Fleet reference masters after DocType sync."""
     ensure_default_masters()
+    ensure_quality_procedure_read_access()
+
+
+def ensure_quality_procedure_read_access():
+    """Allow Fleet roles to reference ERPNext Quality Procedures without editing them."""
+    if not frappe.db.exists("DocType", "Quality Procedure"):
+        return
+
+    from frappe.core.doctype.doctype.doctype import validate_permissions_for_doctype
+    from frappe.permissions import add_permission, setup_custom_perms
+
+    setup_custom_perms("Quality Procedure")
+
+    for role in ("Fleet Manager", "Workshop"):
+        if not frappe.db.exists("Role", role):
+            continue
+        filters = {
+            "parent": "Quality Procedure",
+            "role": role,
+            "permlevel": 0,
+            "if_owner": 0,
+        }
+        current_read = frappe.db.get_value("Custom DocPerm", filters, "read")
+        if current_read is None:
+            add_permission("Quality Procedure", role, 0, "read")
+        elif not current_read:
+            permission_name = frappe.db.get_value("Custom DocPerm", filters, "name")
+            frappe.db.set_value(
+                "Custom DocPerm", permission_name, "read", 1, update_modified=False
+            )
+            validate_permissions_for_doctype("Quality Procedure")
 
 
 def recover_incomplete_install():
@@ -75,5 +106,6 @@ def recover_incomplete_install():
     if not frappe.db.table_exists("Sotrama Settings"):
         return
     if frappe.db.get_single_value("Sotrama Settings", "setup_initialized"):
+        ensure_quality_procedure_read_access()
         return
     initialize_app()

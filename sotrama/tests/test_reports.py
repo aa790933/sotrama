@@ -12,7 +12,13 @@ class TestFleetReports(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
 
     def test_fleet_report_company_filters_use_permission_scoped_link_lookup(self):
-        for report in ("fleet_cost_analysis", "upcoming_document_expiries"):
+        for report in (
+            "fleet_cost_analysis",
+            "upcoming_document_expiries",
+            "e_mnt_01_equipment_register",
+            "e_mnt_02_preventive_maintenance_summary",
+            "e_mnt_04_equipment_history",
+        ):
             with self.subTest(report=report):
                 source = (
                     _sotrama_package_path() / "tp" / "report" / report / f"{report}.js"
@@ -22,8 +28,130 @@ class TestFleetReports(IntegrationTestCase):
                 self.assertIn(
                     "sotrama.tp.settings.search_fleet_report_companies", source
                 )
-                self.assertIn("on_change(report)", source)
-                self.assertIn('report.set_filter_value("vehicle", "")', source)
+                if 'fieldname: "vehicle"' in source:
+                    self.assertIn("on_change(report)", source)
+                    self.assertIn('report.set_filter_value("vehicle", "")', source)
+
+    def test_equipment_register_uses_company_scoped_permission_aware_fleet_list(self):
+        from sotrama.tp.report.e_mnt_01_equipment_register.e_mnt_01_equipment_register import execute
+
+        with patch.object(frappe, "get_list", return_value=[]) as get_list:
+            columns, rows = execute(frappe._dict(company="COMPANY-A"))
+        self.assertEqual(rows, [])
+        self.assertEqual(
+            {column["fieldname"] for column in columns},
+            {
+                "name",
+                "license_plate",
+                "vehicle_category",
+                "vehicle_make",
+                "model",
+                "year_of_manufacture",
+                "chassis_no",
+                "current_location",
+                "department",
+                "company",
+            },
+        )
+        column_map = {column["fieldname"]: column for column in columns}
+        self.assertEqual(column_map["name"]["options"], "Fleet Vehicle")
+        self.assertEqual(column_map["vehicle_make"]["options"], "Vehicle Make")
+        self.assertEqual(column_map["model"]["options"], "Vehicle Model")
+        self.assertEqual(column_map["department"]["options"], "Department")
+        self.assertEqual(column_map["company"]["options"], "Company")
+        self.assertEqual(get_list.call_args.args[0], "Fleet Vehicle")
+        self.assertIn(["company", "=", "COMPANY-A"], get_list.call_args.kwargs["filters"])
+
+    def test_preventive_maintenance_summary_shows_intervals_and_job_type_details(self):
+        from sotrama.tp.report.e_mnt_02_preventive_maintenance_summary.e_mnt_02_preventive_maintenance_summary import (
+            execute,
+        )
+
+        vehicle = frappe._dict(
+            name="VEH-MAINT-TEST",
+            license_plate="MAINT-TEST",
+            vehicle_make="CAT",
+            model="320D",
+            company="COMPANY-A",
+            current_odometer=12500,
+            current_engine_hours=820,
+        )
+        plan = frappe._dict(
+            name="FMP-MAINT-TEST",
+            vehicle=vehicle.name,
+            job_type="Oil and Filter Service",
+            schedule_type="Mileage",
+            interval_months=None,
+            interval_km=5000,
+            interval_hours=None,
+            next_due_date=None,
+            next_due_odometer=15000,
+            next_due_engine_hours=None,
+            last_service_date="2026-10-01",
+            last_service_odometer=10000,
+            last_service_engine_hours=None,
+        )
+        job_type = frappe._dict(
+            name=plan.job_type,
+            job_category="Engine",
+            description="<p>Replace engine oil and filter</p>",
+            standard_labour_hours=2,
+        )
+        with patch.object(
+            frappe, "get_list", side_effect=[[vehicle], [plan], [job_type]]
+        ) as get_list:
+            columns, rows = execute(frappe._dict(company="COMPANY-A"))
+
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["current_odometer"], 12500)
+        self.assertEqual(row["current_engine_hours"], 820)
+        self.assertEqual(row["interval_km"], 5000)
+        self.assertEqual(row["next_due_odometer"], 15000)
+        self.assertEqual(row["job_category"], "Engine")
+        self.assertEqual(row["service_description"], "Replace engine oil and filter")
+        self.assertEqual(row["due_status"], "Upcoming")
+        self.assertEqual(row["standard_labour_hours"], 2)
+        self.assertEqual(get_list.call_count, 3)
+        self.assertEqual(get_list.call_args_list[2].args[0], "Maintenance Job Type")
+        column_map = {column["fieldname"]: column for column in columns}
+        self.assertEqual(column_map["company"]["options"], "Company")
+        self.assertEqual(column_map["interval_km"]["fieldtype"], "Float")
+        self.assertEqual(column_map["interval_hours"]["fieldtype"], "Float")
+        self.assertEqual(column_map["interval_months"]["fieldtype"], "Int")
+        self.assertEqual(column_map["due_status"]["label"], "Due Status")
+
+    def test_preventive_maintenance_due_status_uses_exact_due_thresholds(self):
+        from sotrama.tp.report.e_mnt_02_preventive_maintenance_summary.e_mnt_02_preventive_maintenance_summary import (
+            get_due_status,
+        )
+
+        cases = (
+            ("Calendar", "2026-12-05", None, None, None, "2026-12-06", "Overdue"),
+            ("Calendar", "2026-12-06", None, None, None, "2026-12-06", "Due"),
+            ("Calendar", "2026-12-07", None, None, None, "2026-12-06", "Upcoming"),
+            ("Calendar", None, None, None, None, "2026-12-06", "Not Set"),
+            ("Mileage", None, 1000, None, 1001, "2026-12-06", "Overdue"),
+            ("Mileage", None, 1000, None, 1000, "2026-12-06", "Due"),
+            ("Mileage", None, 1000, None, 999, "2026-12-06", "Upcoming"),
+            ("Mileage", None, 1000, None, None, "2026-12-06", "Meter Unavailable"),
+            ("Operating Hours", None, None, 100, 101, "2026-12-06", "Overdue"),
+            ("Operating Hours", None, None, 100, 100, "2026-12-06", "Due"),
+            ("Operating Hours", None, None, 100, 99, "2026-12-06", "Upcoming"),
+        )
+        for schedule_type, due_date, due_km, due_hours, current_meter, as_of, expected in cases:
+            plan = frappe._dict(
+                schedule_type=schedule_type,
+                next_due_date=due_date,
+                next_due_odometer=due_km,
+                next_due_engine_hours=due_hours,
+            )
+            vehicle = frappe._dict(
+                current_odometer=current_meter if schedule_type == "Mileage" else None,
+                current_engine_hours=current_meter if schedule_type == "Operating Hours" else None,
+            )
+            with self.subTest(schedule_type=schedule_type, expected=expected):
+                self.assertEqual(get_due_status(plan, vehicle, as_of), expected)
 
     def test_fleet_report_company_lookup_uses_only_permission_visible_vehicles(self):
         from sotrama.tp.settings import search_fleet_report_companies
@@ -70,8 +198,60 @@ class TestFleetReports(IntegrationTestCase):
             frappe.get_value("Report", "Upcoming Document Expiries", "ref_doctype"),
             "Fleet Vehicle",
         )
+        for name, doctype in (
+            ("Fleet Cost Analysis", "Fleet Vehicle"),
+            ("Upcoming Document Expiries", "Fleet Vehicle"),
+            ("E.MNT.01 Equipment Register", "Fleet Vehicle"),
+            ("E.MNT.02 Preventive Maintenance Summary", "Fleet Maintenance Plan"),
+            ("E.MNT.04 Equipment History", "Fleet Vehicle"),
+            ("E.MNG.11 Risk and Opportunity Register", "Risk Opportunity"),
+        ):
+            with self.subTest(report=name):
+                self.assertEqual(frappe.get_value("Report", name, "report_name"), name)
+                self.assertEqual(frappe.get_value("Report", name, "ref_doctype"), doctype)
 
-    def test_fleet_cost_report_uses_site_default_currency_for_cost_fields(self):
+    def test_risk_opportunity_register_uses_permission_scoped_company_filtered_list(self):
+        from sotrama.tp.report.e_mng_11_risk_and_opportunity_register.e_mng_11_risk_and_opportunity_register import (
+            execute,
+        )
+
+        with patch.object(
+            frappe,
+            "get_list",
+            return_value=[
+                frappe._dict(
+                    name="RISK-001",
+                    company="COMPANY-A",
+                    risk_description="<p>Equipment failure</p>",
+                    evaluation="Important",
+                    responsible="Maintenance Manager",
+                    deadline="2026-12-31",
+                    action_plan="<p>Preventive maintenance</p>",
+                    evidence_record="<p>Maintenance log</p>",
+                    status="Approved",
+                )
+            ],
+        ) as get_list:
+            columns, rows = execute(
+                frappe._dict(
+                    company="COMPANY-A",
+                    status="Approved",
+                    deadline_from="2026-01-01",
+                    deadline_to="2026-12-31",
+                )
+            )
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].risk_description, "Equipment failure")
+        self.assertEqual(rows[0].action_plan, "Preventive maintenance")
+        self.assertEqual(rows[0].evidence_record, "Maintenance log")
+        self.assertIn("risk_description", {column["fieldname"] for column in columns})
+        self.assertEqual(get_list.call_args.args[0], "Risk Opportunity")
+        self.assertIn(["company", "=", "COMPANY-A"], get_list.call_args.kwargs["filters"])
+        self.assertIn(["status", "=", "Approved"], get_list.call_args.kwargs["filters"])
+        self.assertIn(["deadline", ">=", "2026-01-01"], get_list.call_args.kwargs["filters"])
+
+    def test_fleet_cost_report_uses_company_currency_for_cost_fields(self):
         from sotrama.tp.report.fleet_cost_analysis.fleet_cost_analysis import (
             get_columns,
             get_data,
@@ -81,14 +261,17 @@ class TestFleetReports(IntegrationTestCase):
             frappe.get_value("Report", "Fleet Cost Analysis", "add_total_row")
         )
         columns = {column["fieldname"]: column for column in get_columns()}
-        self.assertEqual(columns["company"]["fieldtype"], "Data")
+        self.assertEqual(columns["company"]["fieldtype"], "Link")
+        self.assertEqual(columns["company"]["options"], "Company")
         self.assertEqual(columns["currency"]["fieldtype"], "Link")
         self.assertEqual(columns["currency"]["options"], "Currency")
         for fieldname in (
             "maintenance_cost",
             "other_costs",
             "depreciation",
+            "recorded_cost_before_depreciation",
             "total_cost",
+            "recorded_cost_per_km",
             "cost_per_km",
         ):
             self.assertEqual(columns[fieldname]["options"], "currency")
@@ -108,13 +291,93 @@ class TestFleetReports(IntegrationTestCase):
             patch.object(
                 frappe,
                 "get_list",
-                side_effect=[[visible_vehicle], [], [], []],
+                side_effect=[[visible_vehicle], [], []],
             ),
-            patch.object(frappe.db, "get_default", return_value="DZD"),
+            patch.object(
+                frappe,
+                "get_all",
+                return_value=[frappe._dict(name="Test Company", default_currency="DZD")],
+            ),
+            patch.object(frappe.db, "get_default", return_value="USD"),
         ):
             rows = get_data(frappe._dict())
 
         self.assertEqual(rows[0]["currency"], "DZD")
+
+    def test_equipment_history_report_includes_company_and_uses_company_currency(self):
+        from sotrama.tp.report.e_mnt_04_equipment_history.e_mnt_04_equipment_history import (
+            execute,
+        )
+
+        vehicle = frappe._dict(
+            name="VEH-HISTORY-TEST",
+            license_plate="HISTORY-TEST",
+            company="Test Company",
+            currency="DZD",
+        )
+        job = frappe._dict(
+            name="JC-HISTORY-TEST",
+            vehicle=vehicle.name,
+            job_date="2026-12-05",
+            job_nature="Scheduled Service",
+            job_type="Preventive",
+            work_performed="Oil and filter service",
+            total_parts_cost=1200,
+            total_labour_cost=800,
+            total_other_cost=100,
+            total_cost=2100,
+            downtime_hours=2,
+            linked_breakdown_incident=None,
+            supplier=None,
+        )
+        company = frappe._dict(name="Test Company", default_currency="DZD")
+        labour = frappe._dict(parent=job.name, mechanic_name="Mechanic A", hours=2)
+        part = frappe._dict(parent=job.name, item_name="Oil Filter", quantity=1)
+
+        with (
+            patch.object(frappe, "get_list", side_effect=[[vehicle], [job]]),
+            patch.object(
+                frappe, "get_all", side_effect=[[company], [labour], [part]]
+            ) as get_all,
+        ):
+            columns, rows = execute(frappe._dict(company="Test Company"))
+
+        company_column = next(column for column in columns if column["fieldname"] == "company")
+        cost_column = next(column for column in columns if column["fieldname"] == "cost")
+        subcontractor_column = next(
+            column for column in columns if column["fieldname"] == "subcontractor"
+        )
+        self.assertEqual(company_column["fieldtype"], "Link")
+        self.assertEqual(company_column["options"], "Company")
+        self.assertEqual(cost_column["options"], "company_currency")
+        self.assertEqual(subcontractor_column["fieldtype"], "Link")
+        self.assertEqual(subcontractor_column["options"], "Supplier")
+        self.assertEqual(rows[0]["company"], "Test Company")
+        self.assertEqual(rows[0]["company_currency"], "DZD")
+        self.assertEqual(rows[0]["preventive"], 1)
+        self.assertEqual(rows[0]["corrective"], 0)
+        self.assertEqual(get_all.call_args_list[0].args[0], "Company")
+        self.assertEqual(
+            get_all.call_args_list[0].kwargs["filters"]["name"],
+            ["in", ["Test Company"]],
+        )
+        for child_call in get_all.call_args_list[1:]:
+            self.assertEqual(
+                child_call.kwargs["filters"]["parent"],
+                ["in", ["JC-HISTORY-TEST"]],
+            )
+
+    def test_equipment_history_classifies_only_explicit_corrective_job_natures(self):
+        from sotrama.tp.report.e_mnt_04_equipment_history.e_mnt_04_equipment_history import (
+            get_job_nature_flags,
+        )
+
+        self.assertEqual(get_job_nature_flags("Scheduled Service"), (1, 0))
+        self.assertEqual(get_job_nature_flags("Repair"), (0, 1))
+        self.assertEqual(get_job_nature_flags("Breakdown"), (0, 1))
+        self.assertEqual(get_job_nature_flags("Inspection"), (0, 0))
+        self.assertEqual(get_job_nature_flags("Accident"), (0, 0))
+        self.assertEqual(get_job_nature_flags("Accidental"), (0, 0))
 
     def test_document_expiry_report_rejects_unbounded_alert_windows(self):
         from sotrama.tp.report.upcoming_document_expiries.upcoming_document_expiries import (
@@ -220,6 +483,10 @@ class TestFleetReports(IntegrationTestCase):
 
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["currency"], "EUR")
+        self.assertEqual(rows[0]["recorded_cost_before_depreciation"], 160)
+        self.assertEqual(rows[0]["total_cost"], 160)
+        self.assertEqual(rows[0]["recorded_cost_per_km"], 1.6)
+        self.assertEqual(rows[0]["cost_per_km"], 1.6)
         get_all.assert_called_once_with(
             "Company",
             filters={"name": ["in", ["COMPANY-A"]]},
@@ -356,8 +623,7 @@ class TestFleetReports(IntegrationTestCase):
     def test_fleet_print_formats_use_the_frappe_16_builder(self):
 
         formats = (
-            ("Maintenance Job Card Report", "Maintenance Job Card"),
-            ("E.MNT.03 - Fiche d'intervention de maintenance", "Maintenance Job Card"),
+            ("E.MNT.03 Maintenance Job Card", "Maintenance Job Card"),
             ("Vehicle Inspection Report", "Vehicle Inspection"),
         )
 
@@ -369,8 +635,6 @@ class TestFleetReports(IntegrationTestCase):
             self.assertEqual(print_format.doc_type, doctype)
             self.assertTrue(print_format.print_format_builder_beta)
             self.assertFalse(print_format.custom_format)
-            if name == "E.MNT.03 - Fiche d'intervention de maintenance":
-                self.assertEqual(print_format.default_print_language, "fr")
             self.assertIn(
                 print_format.pdf_generator or "",
                 {"", "chrome"},
@@ -453,18 +717,22 @@ class TestFleetReports(IntegrationTestCase):
                 self.assertIn("work_end_time", printed_fields)
                 self.assertIn("labour_lines", printed_fields)
                 self.assertIn("parts_used", printed_fields)
-                if name == "Maintenance Job Card Report":
-                    self.assertIn("functional_test_result", printed_fields)
-                else:
-                    self.assertIn("iso_mnt03_job_nature_fr", printed_fields)
-                    self.assertIn("iso_mnt03_functional_test_fr", printed_fields)
-                    self.assertIn("iso_mnt03_other_costs_fr", printed_fields)
-                    html_fields = {
-                        field["fieldname"]: field
+                self.assertTrue(
+                    {
+                        "job_nature",
+                        "functional_test_result",
+                        "other_costs",
+                        "technician_signoff_by",
+                        "return_to_service_approved_by",
+                        "total_parts_cost",
+                        "total_cost",
+                    }.issubset(printed_fields)
+                )
+                self.assertFalse(
+                    any(
+                        field.get("fieldtype") in {"HTML", "Custom HTML"}
                         for section in layout["sections"]
                         for column in section.get("columns", [])
                         for field in column.get("fields", [])
-                        if field.get("custom") and field.get("fieldtype") == "HTML"
-                    }
-                    self.assertIn("doc.other_costs", html_fields["iso_mnt03_other_costs_fr"]["html"])
-                    self.assertIn("Maintenance préventive", html_fields["iso_mnt03_job_nature_fr"]["html"])
+                    )
+                )

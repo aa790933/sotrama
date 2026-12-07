@@ -32,6 +32,9 @@ app_publisher = "dekukoda41"
 app_email = "dekukoda41@users.noreply.github.com"
 app_license = "MIT"
 
+[tool.flit.sdist]
+include = ["babel_extractors.csv"]
+
 [tool.ruff]
 line-length = 110
 target-version = "py314"

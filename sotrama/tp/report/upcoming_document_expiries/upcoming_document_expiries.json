@@ -9,10 +9,9 @@
  "modified": "2026-11-15 00:00:00",
  "module": "TP",
  "name": "Upcoming Document Expiries",
+ "report_name": "Upcoming Document Expiries",
  "ref_doctype": "Fleet Vehicle",
  "owner": "Administrator",
- "query_report": "sotrama.tp.report.upcoming_document_expiries.upcoming_document_expiries.execute",
- "ref_report_type": "Script Report",
  "report_type": "Script Report",
  "roles": [
   {

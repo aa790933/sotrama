@@ -59,17 +59,12 @@ def check_document_expiries():
     claimed_todo_names = set()
     active_document_markers = set()
     active_legacy_signatures = []
-    legacy_alert_title_prefixes = {
-        _("Vehicle Document Expiring: {0} (Vehicle: {1})", lang="en").split("{0}", 1)[
-            0
-        ],
-        _("Vehicle Document Expiring: {0} (Vehicle: {1})", lang="fr").split("{0}", 1)[
-            0
-        ],
-    }
     from sotrama.tp.doctype.vehicle_document.vehicle_document import (
+        get_legacy_alert_title_prefixes,
         get_vehicle_document_status,
     )
+
+    legacy_alert_title_prefixes = get_legacy_alert_title_prefixes()
 
     for doc in docs:
         vehicle = vehicles_by_name.get(doc.parent)

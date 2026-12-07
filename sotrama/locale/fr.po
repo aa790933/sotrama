@@ -88,7 +88,7 @@ msgid "Operational Tasks"
 msgstr "Fiches d'exploitation"
 
 msgid "Operational Task"
-msgstr "T?che op?rationnelle"
+msgstr "Tâche opérationnelle"
 
 msgid "Only completed Operational Tasks can be submitted."
 msgstr "Seules les tâches opérationnelles terminées peuvent être soumises."
@@ -272,6 +272,9 @@ msgstr "Seul un plan logistique à l'état Brouillon peut être soumis."
 
 msgid "Add at least one fleet allocation before submitting the plan."
 msgstr "Ajoutez au moins une affectation de matériel avant de soumettre le plan."
+
+msgid "Add at least one active fleet allocation before submitting the plan."
+msgstr "Ajoutez au moins une affectation active du parc avant de soumettre le plan."
 
 msgid "Company is required for a Fleet Logistics Plan."
 msgstr "La société est obligatoire pour un plan logistique du parc."
@@ -538,7 +541,7 @@ msgid "A cancelled allocation must be linked to a cancelled Operational Task."
 msgstr "Une affectation annulée doit être liée à une tâche opérationnelle annulée."
 
 msgid "Fleet Vehicle {0} has overlapping allocations in this plan."
-msgstr "Le véhicule du parc {0} possède des affectations qui se chevauchent dans ce plan."
+msgstr "L’engin {0} fait l’objet d’affectations qui se chevauchent dans ce plan."
 
 msgid "Operational Task {0} must match exactly one allocation in Fleet Logistics Plan {1}."
 msgstr "La tâche opérationnelle {0} doit correspondre à une seule affectation du plan logistique {1}."
@@ -1471,7 +1474,7 @@ msgid "Quantity"
 msgstr "Quantité"
 
 msgid "Rate"
-msgstr "Tarif unitaire"
+msgstr "Prix unitaire"
 
 msgid "Amount"
 msgstr "Montant"
@@ -1528,7 +1531,7 @@ msgid "Conditional Pass"
 msgstr "Conforme sous réserve"
 
 msgid "Remarks"
-msgstr "Remarques"
+msgstr "Observations"
 
 msgid "Photo Proof"
 msgstr "Photo justificative"
@@ -2206,13 +2209,13 @@ msgid "Inspection Checklist Items"
 msgstr "Points de contrôle"
 
 msgid "Item"
-msgstr "Article"
+msgstr "Équipement"
 
 msgid "Item Details"
 msgstr "Détails de l'article"
 
 msgid "Item Name"
-msgstr "Désignation de l'article"
+msgstr "Désignation"
 
 msgid "Job Card Photo"
 msgstr "Photo de la fiche d'intervention"
@@ -2497,7 +2500,7 @@ msgid "Training Coefficient (CB4)"
 msgstr "Coefficient de la formation (CB4)"
 
 msgid "UOM"
-msgstr "Unité de mesure"
+msgstr "Unité"
 
 msgid "Vehicle Document Alert Days"
 msgstr "Délai d'alerte des documents du véhicule (jours)"
@@ -3005,6 +3008,9 @@ msgstr "La catégorie doit être comprise entre 1 et 9 ; valeur reçue : {0}."
 
 msgid "Inspection Company must match the Vehicle Company."
 msgstr "La société du contrôle doit correspondre à celle du véhicule."
+
+msgid "Inspection Date cannot be in the future."
+msgstr "La date d’inspection ne peut pas être dans le futur."
 
 msgid "Inspection Driver must belong to the Vehicle Company."
 msgstr "Le conducteur du contrôle doit appartenir à la société du véhicule."
@@ -3838,13 +3844,13 @@ msgid "Accepted Warehouse"
 msgstr "Entrepôt d'acceptation"
 
 msgid "Asset Custody and Location Transfer"
-msgstr "Transfert de localisation et de garde des immobilisations"
+msgstr "Transfert de garde et de localisation des immobilisations"
 
 msgid "Asset Movement"
-msgstr "Mouvement d'immobilisation"
+msgstr "Mouvement d’immobilisation"
 
 msgid "Asset Name"
-msgstr "Désignation de l'immobilisation"
+msgstr "Désignation de l’immobilisation"
 
 msgid "Assets"
 msgstr "Immobilisations"
@@ -3855,14 +3861,8 @@ msgstr "Prix de base (selon l'unité de stock)"
 msgid "Batch No"
 msgstr "N° de lot"
 
-msgid "E.LOG.03 | Fixed Asset Movement Voucher"
-msgstr "E.LOG.03 | Bon de mouvement des immobilisations"
-
-msgid "E.LOG.03 | Material Transfer Voucher"
-msgstr "E.LOG.03 | Bon de transfert de matériel"
-
 msgid "E.LOG.04 | Goods Receipt Voucher"
-msgstr "E.LOG.04 | Bon de réception"
+msgstr "E.LOG.04 | Bon de réception de marchandises"
 
 msgid "E.LOG.05 | Material Issue Voucher"
 msgstr "E.LOG.05 | Bon de sortie de matériel"
@@ -3874,7 +3874,7 @@ msgid "Grand Total"
 msgstr "Total général"
 
 msgid "Issue Details"
-msgstr "Détails de sortie"
+msgstr "Détails de la sortie"
 
 msgid "Issued Items"
 msgstr "Articles sortis"
@@ -3892,10 +3892,10 @@ msgid "Posting Time"
 msgstr "Heure comptable"
 
 msgid "Purchase Order"
-msgstr "Commande d'achat"
+msgstr "Commande fournisseur"
 
 msgid "Purchase Receipt"
-msgstr "Réception d'achat"
+msgstr "Bon de réception fournisseur"
 
 msgid "Purpose"
 msgstr "Objet"
@@ -3907,7 +3907,7 @@ msgid "Receipt Totals"
 msgstr "Totaux de réception"
 
 msgid "Received Items"
-msgstr "Articles réceptionnés"
+msgstr "Articles reçus"
 
 msgid "Received Quantity"
 msgstr "Quantité reçue"
@@ -3922,16 +3922,16 @@ msgid "Rejected Quantity"
 msgstr "Quantité rejetée"
 
 msgid "Rejected Warehouse"
-msgstr "Entrepôt des articles rejetés"
+msgstr "Magasin des rejets"
 
 msgid "Source Location"
 msgstr "Emplacement source"
 
 msgid "Source Warehouse"
-msgstr "Entrepôt source"
+msgstr "Magasin source"
 
 msgid "Stock Entry Type"
-msgstr "Type d'écriture de stock"
+msgstr "Type de mouvement"
 
 msgid "Supplier Delivery Note"
 msgstr "Bon de livraison fournisseur"
@@ -3940,13 +3940,13 @@ msgid "Supplier Name"
 msgstr "Nom du fournisseur"
 
 msgid "Supplier and Receipt Details"
-msgstr "Fournisseur et détails de réception"
+msgstr "Détails du fournisseur et de la réception"
 
 msgid "Target Location"
 msgstr "Emplacement cible"
 
 msgid "Target Warehouse"
-msgstr "Entrepôt cible"
+msgstr "Magasin destinataire"
 
 msgid "To Employee"
 msgstr "Employé destinataire"
@@ -4545,6 +4545,24 @@ msgstr "Enregistrement des preuves"
 msgid "Fleet Maintenance Plan records for construction and public-works fleet operations."
 msgstr "Enregistrements du plan de maintenance de flotte pour les opérations de construction et de travaux publics."
 
+msgid "Due Status"
+msgstr "État de l'échéance"
+
+msgid "Due"
+msgstr "À échéance"
+
+msgid "Meter Unavailable"
+msgstr "Compteur indisponible"
+
+msgid "Not Set"
+msgstr "Non défini"
+
+msgid "Overdue"
+msgstr "En retard"
+
+msgid "Upcoming"
+msgstr "À venir"
+
 msgid "ISO 9001:2015 Risk & Opportunity Register per E.MNG.11"
 msgstr "Registre des risques et opportunités ISO 9001:2015 selon E.MNG.11"
 
@@ -4697,3 +4715,567 @@ msgstr "Directeur Général"
 
 msgid "Pilote du processus"
 msgstr "Pilote du processus"
+
+msgid "Equipment Register"
+msgstr "Registre des équipements"
+
+msgid "Preventive Maintenance Summary"
+msgstr "Résumé de la maintenance préventive"
+
+msgid "Equipment Intervention History"
+msgstr "Historique des interventions sur les équipements"
+
+msgid "E.MNT.01 | Preventive Maintenance Equipment Register"
+msgstr "E.MNT.01 | Registre des équipements soumis à maintenance préventive"
+
+msgid "E.MNT.02 | Preventive Maintenance Summary"
+msgstr "E.MNT.02 | Résumé de la maintenance préventive"
+
+msgid "E.MNT.04 | Equipment Intervention History"
+msgstr "E.MNT.04 | Historique des interventions sur les équipements"
+
+msgid "E.MNT.01 Equipment Register"
+msgstr "E.MNT.01 Registre des équipements"
+
+msgid "E.MNT.02 Preventive Maintenance Summary"
+msgstr "E.MNT.02 Résumé de la maintenance préventive"
+
+msgid "E.MNT.04 Equipment History"
+msgstr "E.MNT.04 Historique des équipements"
+
+msgid "Destination Location"
+msgstr "Emplacement destinataire"
+
+msgid "Handed Over By"
+msgstr "Remis par"
+
+msgid "Handed Over To"
+msgstr "Remis à"
+
+msgid "Stock Transfer Voucher"
+msgstr "Bon de transfert de stock"
+
+msgid "Time"
+msgstr "Heure"
+
+msgid "Basic Rate"
+msgstr "Prix unitaire"
+
+msgid "Batch"
+msgstr "N° de lot"
+
+msgid "Valuation and Approval"
+msgstr "Valorisation et visa"
+
+msgid "Total Outgoing Value"
+msgstr "Valeur totale sortante"
+
+msgid "Total Incoming Value"
+msgstr "Valeur totale entrante"
+
+msgid "Value Difference"
+msgstr "Écart de valeur"
+
+msgid "E.LOG.03 | Stock Transfer Voucher"
+msgstr "E.LOG.03 | Bon de transfert"
+
+msgid "Material Issue Voucher"
+msgstr "Bon de sortie de matériel"
+
+msgid "Controlled Document Register"
+msgstr "Registre des documents maîtrisés"
+
+msgid "Controlled metadata for company documents. Draft is the default; approval must be recorded by an authorized document controller."
+msgstr "Métadonnées contrôlées des documents de l’entreprise. Le statut Brouillon est appliqué par défaut ; l’approbation doit être enregistrée par un responsable documentaire autorisé."
+
+msgid "Document Identity"
+msgstr "Identification du document"
+
+msgid "Title"
+msgstr "Titre"
+
+msgid "Revision"
+msgstr "Révision"
+
+msgid "Form"
+msgstr "Formulaire"
+
+msgid "Procedure"
+msgstr "Procédure"
+
+msgid "Register"
+msgstr "Registre"
+
+msgid "Process"
+msgstr "Processus"
+
+msgid "Obsolete"
+msgstr "Obsolète"
+
+msgid "Effective Date"
+msgstr "Date d’entrée en vigueur"
+
+msgid "Review Date"
+msgstr "Date de revue"
+
+msgid "Control and Source"
+msgstr "Contrôle et source"
+
+msgid "Document Owner"
+msgstr "Responsable du document"
+
+msgid "Source File"
+msgstr "Fichier source"
+
+msgid "Retention Rule"
+msgstr "Règle de conservation"
+
+msgid "Related Application Record"
+msgstr "Enregistrement applicatif associé"
+
+msgid "Related DocType"
+msgstr "Type de document associé"
+
+msgid "Related Document"
+msgstr "Document associé"
+
+msgid "Receiving Warehouse"
+msgstr "Magasin de réception"
+
+msgid "Warehouse"
+msgstr "Magasin"
+
+msgid "Registration"
+msgstr "Immatriculation"
+
+msgid "Equipment Category"
+msgstr "Catégorie d’équipement"
+
+msgid "Reference / Chassis Number"
+msgstr "Référence / numéro de châssis"
+
+msgid "Assignment / Location"
+msgstr "Affectation / emplacement"
+
+msgid "Equipment"
+msgstr "Équipement"
+
+msgid "Change and Inspection Required"
+msgstr "Changement et contrôle requis"
+
+msgid "Plan Status"
+msgstr "Statut du plan"
+
+msgid "Interval Type"
+msgstr "Type de périodicité"
+
+msgid "Interval Kilometres"
+msgstr "Intervalle en kilomètres"
+
+msgid "Maintenance Notes"
+msgstr "Notes de maintenance"
+
+msgid "Intervention Date"
+msgstr "Date de l’intervention"
+
+msgid "Nature"
+msgstr "Nature"
+
+msgid "Technician Sign-off"
+msgstr "Visa du technicien"
+
+msgid "Description / Observations"
+msgstr "Description / observations"
+
+msgid "Technicians and Hours"
+msgstr "Techniciens et heures"
+
+msgid "Technician"
+msgstr "Technicien"
+
+msgid "Work Description"
+msgstr "Description des travaux"
+
+msgid "Part"
+msgstr "Pièce"
+
+msgid "Cost and Return to Service"
+msgstr "Coûts et remise en service"
+
+msgid "Subcontractor / Supplier"
+msgstr "Sous-traitant / fournisseur"
+
+msgid "Intervention Cost"
+msgstr "Coût de l’intervention"
+
+msgid "Downtime Hours"
+msgstr "Heures d’immobilisation"
+
+msgid "Fleet ID / Registration"
+msgstr "Identifiant du parc / immatriculation"
+
+msgid "Designation"
+msgstr "Désignation"
+
+msgid "Reference / Chassis"
+msgstr "Référence / châssis"
+
+msgid "Driver {0} must belong to the same Company as the assigned operation."
+msgstr "Le conducteur {0} doit appartenir à la même société que l’opération attribuée."
+
+msgid "Fleet Vehicle {0} must belong to the same Company as this plan."
+msgstr "L’engin {0} doit appartenir à la même société que ce plan."
+
+msgid "Driver {0} has overlapping allocations in this plan."
+msgstr "Le conducteur {0} fait l’objet d’affectations qui se chevauchent dans ce plan."
+
+msgid "Select a submitted Fleet Vehicle."
+msgstr "Sélectionnez un engin soumis."
+
+msgid "Fleet Vehicle has an overlapping allocation in another approved plan."
+msgstr "Un engin fait déjà l’objet d’une affectation qui se chevauche dans un autre plan approuvé."
+
+msgid "Driver has an overlapping allocation in another approved plan."
+msgstr "Un conducteur fait déjà l’objet d’une affectation qui se chevauche dans un autre plan approuvé."
+
+msgid "Actual Start Date must fall within the planned allocation time window."
+msgstr "L’heure réelle de début doit se situer dans la plage horaire d’affectation prévue."
+
+msgid "Actual End Date cannot be after the planned allocation end time."
+msgstr "L’heure réelle de fin ne peut pas dépasser l’heure de fin d’affectation prévue."
+
+msgid "Allocations cannot be added or removed after a Fleet Logistics Plan is approved."
+msgstr "Les affectations ne peuvent pas être ajoutées ou supprimées après l’approbation d’un plan logistique du parc."
+
+msgid "Allocation links and statuses are managed by the Operational Task workflow."
+msgstr "Les liens et les statuts des affectations sont gérés par le workflow des tâches opérationnelles."
+
+msgid "An approved allocation cannot change its {0}."
+msgstr "Une affectation approuvée ne peut pas modifier son champ {0}."
+
+msgid "This logistics allocation is already linked to another task. Create a new allocation."
+msgstr "Cette affectation logistique est déjà liée à une autre tâche. Créez une nouvelle affectation."
+
+msgid "Driver {0} must belong to the same Company as this plan."
+msgstr "Le conducteur {0} doit appartenir à la même société que ce plan."
+
+msgid "Status cannot be changed directly; configure an authorized approval workflow first."
+msgstr "Le statut ne peut pas être modifié directement ; configurez d’abord un workflow d’approbation autorisé."
+
+msgid "Document Reference and Revision are immutable after approval; create a new document revision."
+msgstr "La référence et la révision du document sont immuables après approbation ; créez une nouvelle révision du document."
+
+msgid "A new controlled document must start in Draft status."
+msgstr "Un nouveau document maîtrisé doit commencer au statut Brouillon."
+
+msgid "Explain why the functional test is not applicable before Return to Service approval."
+msgstr "Expliquez pourquoi l’essai fonctionnel ne s’applique pas avant l’approbation de la remise en service."
+
+msgid "Return to Service approval must be performed by a different user than the technician who signed off."
+msgstr "L’approbation de la remise en service doit être effectuée par un utilisateur différent du technicien ayant signé le visa."
+
+msgid "Reference"
+msgstr "Référence"
+
+msgid "Intervention Identification"
+msgstr "Identification de l’intervention"
+
+msgid "Subcontractor / Workshop"
+msgstr "Sous-traitant / atelier"
+
+msgid "Reported Issue, Diagnosis and Work"
+msgstr "Constat, diagnostic et travaux réalisés"
+
+msgid "Work Times and Meter Readings"
+msgstr "Temps de travail et relevés des compteurs"
+
+msgid "Technicians and Labour"
+msgstr "Techniciens et main-d’œuvre"
+
+msgid "Spare Parts and Materials"
+msgstr "Pièces de rechange et fournitures"
+
+msgid "Subcontracting and Other Costs"
+msgstr "Sous-traitance et autres frais"
+
+msgid "Functional Test"
+msgstr "Essai de fonctionnement"
+
+msgid "Sign-off and Return to Service"
+msgstr "Visa et remise en service"
+
+msgid "Photos and Evidence"
+msgstr "Photos et preuves"
+
+msgid "Footer"
+msgstr "Pied de page"
+
+msgid "Controlled Document | E.MNT.03 | Version 00"
+msgstr "Document maîtrisé | E.MNT.03 | Version 00"
+
+msgid "E.MNT.03 Maintenance Job Card"
+msgstr "E.MNT.03 Fiche d’intervention de maintenance"
+
+msgid "Maintenance Manager"
+msgstr "Responsable maintenance"
+
+msgid "Procurement Manager"
+msgstr "Responsable des achats"
+
+msgid "Maintenance Manager & Fleet Manager"
+msgstr "Responsable maintenance et responsable du parc"
+
+msgid "All Managers"
+msgstr "Tous les responsables"
+
+msgid "Responsible Role"
+msgstr "Rôle responsable"
+
+msgid "Risk / Opportunity Description"
+msgstr "Description du risque / de l’opportunité"
+
+msgid "Priority"
+msgstr "Priorité"
+
+msgid "Target Date"
+msgstr "Date cible"
+
+msgid "Created On"
+msgstr "Créé le"
+
+msgid "Created By"
+msgstr "Créé par"
+
+msgid "Last Updated On"
+msgstr "Dernière mise à jour le"
+
+msgid "Last Updated By"
+msgstr "Dernière mise à jour par"
+
+msgid "E.MNG.11 Risk and Opportunity Register"
+msgstr "E.MNG.11 Registre des risques et opportunités"
+
+msgid "RISK AND OPPORTUNITY RECORD"
+msgstr "FICHE RISQUE ET OPPORTUNITÉ"
+
+msgid "Revision: V00"
+msgstr "Révision : V00"
+
+msgid "Risk / Opportunity"
+msgstr "Risque / opportunité"
+
+msgid "Deadline From"
+msgstr "Échéance à partir du"
+
+msgid "Deadline To"
+msgstr "Échéance jusqu’au"
+
+msgid "Risk / Opportunity Type"
+msgstr "Type de risque / opportunité"
+
+msgid "Risk"
+msgstr "Risque"
+
+msgid "Opportunity"
+msgstr "Opportunité"
+
+msgid "Probability"
+msgstr "Probabilité"
+
+msgid "1 - Rare"
+msgstr "1 - Rare"
+
+msgid "2 - Unlikely"
+msgstr "2 - Peu probable"
+
+msgid "3 - Possible"
+msgstr "3 - Possible"
+
+msgid "4 - Likely"
+msgstr "4 - Probable"
+
+msgid "5 - Almost Certain"
+msgstr "5 - Quasi certain"
+
+msgid "Impact"
+msgstr "Impact"
+
+msgid "1 - Insignificant"
+msgstr "1 - Négligeable"
+
+msgid "2 - Minor"
+msgstr "2 - Mineur"
+
+msgid "3 - Moderate"
+msgstr "3 - Modéré"
+
+msgid "4 - Major"
+msgstr "4 - Majeur"
+
+msgid "5 - Severe"
+msgstr "5 - Grave"
+
+msgid "Inherent Risk Score"
+msgstr "Score du risque inhérent"
+
+msgid "Response Strategy"
+msgstr "Stratégie de traitement"
+
+msgid "Avoid"
+msgstr "Éviter"
+
+msgid "Mitigate"
+msgstr "Atténuer"
+
+msgid "Transfer"
+msgstr "Transférer"
+
+msgid "Accept"
+msgstr "Accepter"
+
+msgid "Exploit"
+msgstr "Exploiter"
+
+msgid "Enhance"
+msgstr "Renforcer"
+
+msgid "Share"
+msgstr "Partager"
+
+msgid "Residual Probability"
+msgstr "Probabilité résiduelle"
+
+msgid "Residual Impact"
+msgstr "Impact résiduel"
+
+msgid "Residual Risk Score"
+msgstr "Score du risque résiduel"
+
+msgid "Action Effectiveness"
+msgstr "Efficacité des actions"
+
+msgid "Not Assessed"
+msgstr "Non évaluée"
+
+msgid "Effective"
+msgstr "Efficace"
+
+msgid "Partially Effective"
+msgstr "Partiellement efficace"
+
+msgid "Ineffective"
+msgstr "Inefficace"
+
+msgid "Review Notes"
+msgstr "Notes de revue"
+
+msgid "Risk Identification"
+msgstr "Identification du risque"
+
+msgid "Inherent Risk Assessment"
+msgstr "Évaluation du risque inhérent"
+
+msgid "Action Plan and Evidence"
+msgstr "Plan d’action et preuves"
+
+msgid "Residual Risk and Effectiveness Review"
+msgstr "Revue du risque résiduel et de l’efficacité"
+
+msgid "Residual Probability and Residual Impact must be completed together."
+msgstr "La probabilité résiduelle et l’impact résiduel doivent être renseignés ensemble."
+
+msgid "Complete the residual risk assessment before closing this record."
+msgstr "Complétez l’évaluation du risque résiduel avant de clôturer cet enregistrement."
+
+msgid "Assess action effectiveness before closing this record."
+msgstr "Évaluez l’efficacité des actions avant de clôturer cet enregistrement."
+
+msgid "Review Date is required before closing this record."
+msgstr "La date de revue est obligatoire avant de clôturer cet enregistrement."
+
+msgid "Risk ratings must use the configured 1-to-5 scale."
+msgstr "Les cotations du risque doivent utiliser l’échelle configurée de 1 à 5."
+
+msgid "Recorded Cost Before Estimated Depreciation"
+msgstr "Coût enregistré avant amortissement estimé"
+
+msgid "Total Cost incl. Estimated Depreciation"
+msgstr "Coût total, amortissement estimé inclus"
+
+msgid "Recorded Cost per km (excl. Estimated Depreciation)"
+msgstr "Coût enregistré par km (hors amortissement estimé)"
+
+msgid "Cost per km incl. Estimated Depreciation"
+msgstr "Coût par km, amortissement estimé inclus"
+
+msgid "Priority assessment per E.MNG.11"
+msgstr "Évaluation de la priorité selon E.MNG.11."
+
+msgid "Document Code"
+msgstr "Code du document"
+
+msgid "Evaluation and Action"
+msgstr "Évaluation et actions"
+
+msgid "Responsibility and Evidence"
+msgstr "Responsabilité et preuves"
+
+msgid "Controlled Document | E.MNG.11 | Version 00"
+msgstr "Document maîtrisé | E.MNG.11 | Version 00"
+
+msgid "Equipment Record ID"
+msgstr "Identifiant de la fiche équipement"
+
+msgid "Interval (km)"
+msgstr "Périodicité (km)"
+
+msgid "Interval (Engine Hours)"
+msgstr "Périodicité (heures moteur)"
+
+msgid "Next Due Odometer (km)"
+msgstr "Prochain kilométrage d'entretien (km)"
+
+msgid "Last Service Odometer (km)"
+msgstr "Kilométrage au dernier entretien (km)"
+
+msgid "Subcontractor"
+msgstr "Sous-traitant"
+
+msgid "E.LOG.01 | Logistics Plan"
+msgstr "E.LOG.01 | Plan logistique"
+
+msgid "E.LOG.02 | Operational Task Record"
+msgstr "E.LOG.02 | Fiche de tâche opérationnelle"
+
+msgid "Asset Movement Voucher"
+msgstr "Bon de mouvement des immobilisations"
+
+msgid "Record Type"
+msgstr "Type d'enregistrement"
+
+msgid "Risk Opportunity Record"
+msgstr "Fiche des risques et opportunités"
+
+msgid "Risk Opportunity Record | Version 00"
+msgstr "Fiche des risques et opportunités | Version 00"
+
+msgid "Individual risk and opportunity records supporting the E.MNG.11 register."
+msgstr "Enregistrements individuels des risques et opportunités alimentant le registre E.MNG.11."
+
+msgid "Cannot remove legacy DocType {0}: it still contains {1} records. Export and reconcile these records with {2} before retrying the upgrade."
+msgstr "Impossible de supprimer l’ancien type de document {0} : il contient encore {1} enregistrements. Exportez ces données et rapprochez-les de {2} avant de relancer la mise à niveau."
+
+msgid "Only completed or cancelled tasks can update a logistics allocation."
+msgstr "Seules les tâches terminées ou annulées peuvent mettre à jour une affectation logistique."
+
+msgid "Operational Task and Fleet Logistics Plan must belong to the same Company and plan."
+msgstr "La tâche opérationnelle et le plan logistique du parc doivent appartenir à la même société et au même plan."
+
+msgid "Operational Task status does not match the requested allocation update."
+msgstr "Le statut de la tâche opérationnelle ne correspond pas à la mise à jour d’affectation demandée."
+
+msgid "Reserved for the future controlled-document revision workflow. This DocType is draft-only and hidden from operational Fleet workspaces until independent review, approval, revision history and private-file controls are implemented."
+msgstr "Réservé au futur processus de révision des documents maîtrisés. Ce type de document est provisoire et masqué des espaces de travail opérationnels du parc jusqu’à la mise en place d’une revue indépendante, d’une approbation, d’un historique des révisions et de contrôles d’accès aux fichiers privés."
+
+msgid "Review upcoming document expiries and fleet maintenance reports."
+msgstr "Consultez les prochaines échéances des documents et les rapports de maintenance du parc."

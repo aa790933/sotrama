@@ -77,6 +77,10 @@ jobs:
               assert "sotrama/public/js/tp_settings.js" in names
               assert "sotrama/public/js/operational_task.js" in names
               assert "sotrama/patches/v1_4/initial_data_cleanup.py" in names
+              assert "sotrama/patches/v1_5/rename_risk_opportunity.py" in names
+              assert "sotrama/patches/v1_5/initial_meter_readings.py" in names
+              assert "sotrama/patches/v1_5/normalize_asset_movement_print_format.py" in names
+              assert "sotrama/patches/v1_5/normalize_maintenance_print_formats.py" in names
               assert "sotrama/setup/install.py" in names
               assert "sotrama/setup/uninstall.py" in names
               assert "sotrama/setup/company.py" in names
@@ -99,9 +103,16 @@ jobs:
               assert "sotrama/tp/print_format/e_log_01_logistics_plan/e_log_01_logistics_plan.json" in names
               assert "sotrama/tp/print_format/e_log_02_operational_task_record/e_log_02_operational_task_record.json" in names
               assert "sotrama/tp/print_format/e_log_03_stock_transfer_voucher/e_log_03_stock_transfer_voucher.json" in names
-              assert "sotrama/tp/print_format/e_log_03_asset_movement_voucher/e_log_03_asset_movement_voucher.json" in names
               assert "sotrama/tp/print_format/e_log_04_goods_receipt_voucher/e_log_04_goods_receipt_voucher.json" in names
               assert "sotrama/tp/print_format/e_log_05_material_issue_voucher/e_log_05_material_issue_voucher.json" in names
+              assert "sotrama/tp/print_format/e_mnt_03_maintenance_job_card/e_mnt_03_maintenance_job_card.json" in names
+              assert "sotrama/tp/print_format/risk_opportunity_record/risk_opportunity_record.json" in names
+              assert "sotrama/tp/print_format/asset_movement_voucher/asset_movement_voucher.json" in names
+              assert "sotrama/tp/report/e_mnt_01_equipment_register/e_mnt_01_equipment_register.py" in names
+              assert "sotrama/tp/report/e_mnt_02_preventive_maintenance_summary/e_mnt_02_preventive_maintenance_summary.py" in names
+              assert "sotrama/tp/report/e_mnt_04_equipment_history/e_mnt_04_equipment_history.py" in names
+              assert "sotrama/tp/report/e_mng_11_risk_and_opportunity_register/e_mng_11_risk_and_opportunity_register.py" in names
+              assert "sotrama/gettext/extractors/print_format.py" in names
               assert not any(name.startswith("sotrama/tp/doctype/vehicle/") for name in names)
               assert not any(name.startswith("sotrama/tp/doctype/driver/") for name in names)
               assert not any(name.startswith("sotrama/tp/doctype/maintenance_schedule/") for name in names)
@@ -215,12 +226,100 @@ jobs:
         run: |
           cp apps/sotrama/sotrama/locale/fr.po "$RUNNER_TEMP/sotrama-fr.po.before-sync"
           bench generate-pot-file --app sotrama
+          bench update-po-files --app sotrama --locale fr
+          ./env/bin/python - <<'PY'
+          import os
+          from pathlib import Path
+          from babel.messages.pofile import read_po
+
+          before_path = Path(os.environ["RUNNER_TEMP"]) / "sotrama-fr.po.before-sync"
+          after_path = Path("apps/sotrama/sotrama/locale/fr.po")
+          with before_path.open("rb") as source:
+              before = read_po(source)
+          with after_path.open("rb") as source:
+              after = read_po(source)
+          pot_path = Path("apps/sotrama/sotrama/locale/main.pot")
+          with pot_path.open("rb") as source:
+              pot = read_po(source)
+
+          def message_keys(catalog):
+              return {(message.context, message.id) for message in catalog if message.id}
+
+          def has_translation(message):
+              if isinstance(message.string, dict):
+                  translations = message.string.values()
+              elif isinstance(message.string, (tuple, list)):
+                  translations = message.string
+              else:
+                  translations = [message.string]
+              return bool(translations) and all(translations)
+
+          added = message_keys(after) - message_keys(before)
+          after_by_key = {(message.context, message.id): message for message in after if message.id}
+          untranslated = []
+          for key in message_keys(pot):
+              message = after_by_key.get(key)
+              if not message or not has_translation(message) or "fuzzy" in message.flags:
+                  untranslated.append(key)
+          if untranslated:
+              print("Every active Gettext msgid must have a valid French translation:")
+              for context, message_id in sorted(untranslated, key=lambda item: str(item[1])):
+                  print(f"- {context or '(no context)'}: {message_id}")
+              raise SystemExit(1)
+          print(
+              f"French PO catalog is synchronized: {len(message_keys(pot))} active msgids; "
+              f"{len(added)} new PO entries were added."
+          )
+          PY
 
       - name: Compile Sotrama French translations
         working-directory: /home/runner/frappe-bench
         run: |
           bench compile-po-to-mo --app sotrama --locale fr --force
           test -s sites/assets/locale/fr/LC_MESSAGES/sotrama.mo
+          ./env/bin/python - <<'PY'
+          from pathlib import Path
+          from babel.messages.mofile import read_mo
+          from babel.messages.pofile import read_po
+
+          with Path("apps/sotrama/sotrama/locale/main.pot").open("rb") as source:
+              required = read_po(source)
+          with Path("sites/assets/locale/fr/LC_MESSAGES/sotrama.mo").open("rb") as source:
+              compiled = read_mo(source)
+
+          compiled_by_key = {}
+          for message in compiled:
+              if not message.id:
+                  continue
+              context = message.context.decode() if isinstance(message.context, bytes) else message.context
+              compiled_by_key[(context, message.id)] = message
+
+          def has_translation(message):
+              value = message.string
+              if isinstance(value, dict):
+                  translations = value.values()
+              elif isinstance(value, (tuple, list)):
+                  translations = value
+              else:
+                  translations = [value]
+              return bool(translations) and all(translations)
+
+          missing = []
+          for message in required:
+              if not message.id:
+                  continue
+              key = (message.context, message.id)
+              translated = compiled_by_key.get(key)
+              if not translated or not has_translation(translated):
+                  missing.append(key)
+
+          if missing:
+              print("Compiled French catalogue is missing active or valid translations:")
+              for context, message_id in missing:
+                  print(f"- {context or '(no context)'}: {message_id}")
+              raise SystemExit(1)
+          print(f"Compiled French catalogue covers {len(compiled_by_key)} active messages.")
+          PY
 
       - name: Create an ERPNext company for Fleet integration tests
         working-directory: /home/runner/frappe-bench

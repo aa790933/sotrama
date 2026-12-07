@@ -50,7 +50,10 @@ before_uninstall = "sotrama.setup.uninstall.preserve_company_fields_on_uninstall
 # The consolidated upgrade migration includes security-sensitive backfills and must not be skipped.
 never_skip_patches = [
     "sotrama.patches.v1_4.initial_data_cleanup",
+    "sotrama.patches.v1_5.rename_risk_opportunity",
     "sotrama.patches.v1_5.initial_meter_readings",
+    "sotrama.patches.v1_5.normalize_asset_movement_print_format",
+    "sotrama.patches.v1_5.normalize_maintenance_print_formats",
 ]
 
 
@@ -235,6 +238,7 @@ has_permission = {
     "Vehicle Meter Reading": "sotrama.permissions.vehicle_meter_reading_has_permission",
     "Company Classification": "sotrama.permissions.enforce_fleet_company_user_permissions",
     "Risk Opportunity": "sotrama.permissions.enforce_fleet_company_user_permissions",
+    "Controlled Document Register": "sotrama.permissions.enforce_fleet_company_user_permissions",
 }
 
 # Frappe 16 form docinfo and the attachment gallery use get_all(), bypassing

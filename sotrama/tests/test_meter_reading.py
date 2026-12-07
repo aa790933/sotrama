@@ -641,7 +641,6 @@ class TestVehicleMeterReading(IntegrationTestCase):
         self.assertIsNotNone(reading)
         self.assertEqual(reading.reading, 130)
         self.assertEqual(reading.source_type, "Vehicle Inspection")
-        self.assertEqual(reading.reading_datetime, inspection.modified)
         self.assertGreaterEqual(reading.reading_datetime, started_at)
         self.assertLessEqual(reading.reading_datetime, finished_at)
         self.assertEqual(reading_count, 1)
@@ -649,6 +648,43 @@ class TestVehicleMeterReading(IntegrationTestCase):
             frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_odometer"),
             130,
         )
+
+    def test_today_inspection_uses_current_time_not_the_document_modified_timestamp(self):
+        from sotrama.tp.doctype.vehicle_inspection.vehicle_inspection import (
+            VehicleInspection,
+        )
+
+        fixed_now = now_datetime().replace(microsecond=123456)
+        inspection = VehicleInspection(
+            {
+                "doctype": "Vehicle Inspection",
+                "vehicle": self.vehicle_name,
+                "company": self.company,
+                "inspection_date": today(),
+                "odometer": 130,
+                "modified": fixed_now - timedelta(days=1),
+            }
+        )
+        with (
+            patch(
+                "sotrama.tp.doctype.vehicle_inspection.vehicle_inspection.now_datetime",
+                return_value=fixed_now,
+            ),
+            patch(
+                "sotrama.tp.doctype.vehicle_meter_reading.vehicle_meter_reading.record_vehicle_meter_reading"
+            ) as record_reading,
+        ):
+            inspection._record_vehicle_meter_reading()
+
+        self.assertEqual(record_reading.call_args.kwargs["reading_datetime"], fixed_now)
+
+    def test_vehicle_inspection_rejects_a_future_inspection_date_without_a_meter_reading(self):
+        future_date = getdate(today()) + timedelta(days=1)
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            "Inspection Date cannot be in the future",
+        ):
+            self._submit_inspection(future_date, None)
 
     def test_past_vehicle_inspection_uses_end_of_day_as_reading_time(self):
         opening_name = frappe.db.get_value(

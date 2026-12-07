@@ -1,0 +1,43 @@
+{
+ "doctype": "DocType",
+ "name": "Controlled Document Register",
+ "module": "TP",
+ "fields": [
+  {"fieldtype":"Section Break","fieldname":"section_identity","label":"Document Identity"},
+  {"fieldname":"document_reference","label":"Document Reference","fieldtype":"Data","reqd":1,"in_list_view":1,"in_standard_filter":1},
+  {"fieldname":"title","label":"Title","fieldtype":"Data","reqd":1,"in_list_view":1},
+  {"fieldname":"revision","label":"Revision","fieldtype":"Data","reqd":1,"in_list_view":1},
+  {"fieldname":"document_type","label":"Document Type","fieldtype":"Select","options":"\nForm\nProcedure\nRegister\nOther","reqd":1,"in_standard_filter":1},
+  {"fieldname":"process_name","label":"Process","fieldtype":"Data"},
+  {"fieldname":"company","label":"Company","fieldtype":"Link","options":"Company","reqd":1,"in_list_view":1,"in_standard_filter":1},
+  {"fieldname":"column_status","fieldtype":"Column Break"},
+  {"fieldname":"status","label":"Status","fieldtype":"Select","options":"Draft","default":"Draft","reqd":1,"in_list_view":1,"in_standard_filter":1},
+  {"fieldname":"effective_date","label":"Effective Date","fieldtype":"Date"},
+  {"fieldname":"review_date","label":"Review Date","fieldtype":"Date"},
+  {"fieldtype":"Section Break","fieldname":"section_control","label":"Control and Source"},
+  {"fieldname":"owner","label":"Document Owner","fieldtype":"Link","options":"User","reqd":1},
+  {"fieldname":"approved_by","label":"Approved By","fieldtype":"Link","options":"User","read_only":1},
+  {"fieldname":"approved_on","label":"Approved On","fieldtype":"Datetime","read_only":1},
+  {"fieldname":"source_file","label":"Source File","fieldtype":"Attach"},
+  {"fieldname":"retention_rule","label":"Retention Rule","fieldtype":"Small Text"},
+  {"fieldtype":"Section Break","fieldname":"section_related","label":"Related Application Record"},
+  {"fieldname":"related_doctype","label":"Related DocType","fieldtype":"Link","options":"DocType"},
+  {"fieldname":"related_document","label":"Related Document","fieldtype":"Dynamic Link","options":"related_doctype"},
+  {"fieldname":"notes","label":"Notes","fieldtype":"Small Text"}
+ ],
+ "istable":0,
+ "issingle":0,
+ "is_submittable":0,
+ "track_changes":1,
+ "allow_rename":0,
+ "autoname":"hash",
+ "title_field":"title",
+ "search_fields":"document_reference,title,revision,status",
+ "sort_field":"document_reference",
+ "sort_order":"DESC",
+ "permissions":[
+  {"role":"System Manager","read":1,"write":1,"create":1,"delete":0,"print":1,"email":0,"export":0,"report":1,"share":0}
+ ],
+ "icon":"file-check",
+ "description":"Reserved for the future controlled-document revision workflow. This DocType is draft-only and hidden from operational Fleet workspaces until independent review, approval, revision history and private-file controls are implemented."
+}

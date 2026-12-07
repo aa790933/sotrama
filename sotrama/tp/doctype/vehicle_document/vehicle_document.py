@@ -6,6 +6,17 @@ class VehicleDocument(Document):
     """Vehicle document row in the parent Vehicle's renewal register."""
 
 
+def get_legacy_alert_title_prefixes():
+    """Return translated prefixes used to recognize alerts created by older versions."""
+    from frappe import _
+
+    message = "Vehicle Document Expiring: {0} (Vehicle: {1})"
+    return {
+        _(message, lang=language).split("{0}", 1)[0]
+        for language in ("en", "fr")
+    }
+
+
 def get_vehicle_document_status(expiry_date, alert_days=30, reference_date=None):
     """Return the current status for a vehicle document's expiry date."""
     if not expiry_date:

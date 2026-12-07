@@ -17,6 +17,7 @@ COMPANY_SCOPED_FLEET_DOCTYPES = {
     "Vehicle Meter Reading",
     "Company Classification",
     "Risk Opportunity",
+    "Controlled Document Register",
 }
 COMPANY_SCOPED_FLEET_CHILD_TABLES = {
     "Vehicle Document": ("Fleet Vehicle", "vehicle_documents"),
