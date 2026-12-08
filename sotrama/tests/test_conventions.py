@@ -797,18 +797,25 @@ class TestPackaging(unittest.TestCase):
 
         def visible_strings(layout):
             if isinstance(layout, dict):
+                fieldtype = layout.get("fieldtype")
                 if (
-                    layout.get("fieldtype") not in ("Static Text", "StaticText")
+                    fieldtype not in ("Static Text", "StaticText", "HTML")
                     and isinstance(layout.get("label"), str)
                     and layout["label"].strip()
                 ):
                     yield "label", layout["label"]
-                if layout.get("fieldtype") in ("Static Text", "StaticText"):
+                if fieldtype in ("Static Text", "StaticText"):
                     for line in (layout.get("text") or "").split("\n"):
-                        if line.strip():
+                        if re.search(r"[a-zA-Z]", line):
                             yield "static", line
+                elif fieldtype == "HTML":
+                    for match in re.finditer(
+                        r"""_[(]\s*(['"])(.*?)\1\s*[)]""", layout.get("html") or ""
+                    ):
+                        if re.search(r"[a-zA-Z]", match.group(2)):
+                            yield "html", match.group(2)
                 for key, child in layout.items():
-                    if key not in {"label", "text"}:
+                    if key not in {"label", "text", "html"}:
                         yield from visible_strings(child)
             elif isinstance(layout, list):
                 for child in layout:

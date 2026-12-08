@@ -259,7 +259,10 @@ class TestFleetLogisticsPlan(IntegrationTestCase):
                     company="COMPANY-A", vehicle_status="Available"
                 ),
             ),
-            patch("sotrama.tp.validation.validate_active_driver"),
+            patch(
+                "sotrama.tp.validation.validate_active_driver",
+                return_value=frappe._dict(company="COMPANY-A"),
+            ),
             patch("sotrama.tp.validation.validate_linked_document_read_permission"),
             self.assertRaisesRegex(
                 frappe.ValidationError, "A Driver has overlapping allocations in this plan"

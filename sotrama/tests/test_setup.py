@@ -1131,9 +1131,9 @@ class TestSotramaPatchMigrations(IntegrationTestCase):
         self.assertEqual(
             deleted_names,
             {
-                "Equipment Register",
-                "Preventive Maintenance Summary",
-                "Equipment History",
+                "E.MNT.01 Equipment Register",
+                "E.MNT.02 Preventive Maintenance Summary",
+                "E.MNT.04 Equipment History",
                 "E.MNT.03 - Fiche d'intervention de maintenance",
                 "Maintenance Job Card Report",
             },

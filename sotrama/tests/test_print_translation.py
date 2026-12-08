@@ -188,19 +188,29 @@ def _renderer_strings(layout):
     def walk(value):
         if isinstance(value, dict):
             label = value.get("label")
-            # StaticText.html renders df.text only; its builder label never reaches _().
+            fieldtype = value.get("fieldtype")
+            # StaticText renders df.text; HTML renders its Jinja body. Neither
+            # renderer displays the builder-only field label.
             if (
-                value.get("fieldtype") not in ("Static Text", "StaticText")
+                fieldtype not in ("Static Text", "StaticText", "HTML")
                 and isinstance(label, str)
                 and label.strip()
             ):
                 yield "label", label
-            if value.get("fieldtype") in ("Static Text", "StaticText"):
+            if fieldtype in ("Static Text", "StaticText"):
                 for line in (value.get("text") or "").split("\n"):
-                    if line.strip():
+                    stripped = line.strip()
+                    # Signature rules are visual separators, not translatable text.
+                    if stripped and not re.fullmatch(r"[_\W]+", stripped):
                         yield "static", line
+            elif fieldtype == "HTML":
+                # Match the literal gettext calls used by Frappe's HTML renderer.
+                for match in re.finditer(
+                    r"""_\(\s*(['"])(.*?)\1\s*\)""", value.get("html") or ""
+                ):
+                    yield "html", match.group(2)
             for key, child in value.items():
-                if key not in {"label", "text", "section"}:
+                if key not in {"label", "text", "html", "section"}:
                     yield from walk(child)
         elif isinstance(value, list):
             for child in value:
@@ -226,9 +236,14 @@ class PrintTranslationRenderingTest(_PrintTestCase):
             catalogs = _catalogue()
         except ModuleNotFoundError:
             raise unittest.SkipTest("babel is not available here") from None
+        try:
+            from bs4 import BeautifulSoup
+        except ModuleNotFoundError:
+            raise unittest.SkipTest("beautifulsoup4 is not available here") from None
 
         cls.templates = templates
         cls.catalogs = catalogs
+        cls.BeautifulSoup = BeautifulSoup
         # staticmethod: a plain function on the class would receive self as msgid.
         cls.translator = staticmethod(_bind(catalogs))
         cls.environment = jinja2.Environment(
@@ -270,9 +285,34 @@ class PrintTranslationRenderingTest(_PrintTestCase):
         raw_layout = json.loads(record["format_data"])
         expected = list(_renderer_strings(raw_layout))
         layout = _normalise(raw_layout)
+        doc = _Doc("Sotrama Print Fixture", layout)
+
+        # Mirror PrintFormatGenerator.prepare_html(): HTML fields are rendered
+        # before print_format.html consumes df._html. The metadata fixture makes
+        # the same translated labels observable without depending on site data.
+        self.environment.globals["sotrama_document_metadata"] = (
+            lambda _doc, _key: {
+                "document_reference": "SOTRAMA-REF-001",
+                "revision": "A",
+            }
+        )
+        for zone in (layout, layout.get("header"), layout.get("footer")):
+            if not isinstance(zone, dict):
+                continue
+            for section in zone.get("sections") or [zone]:
+                for column in section.get("columns") or []:
+                    for field in column.get("fields") or []:
+                        if field.get("fieldtype") == "HTML":
+                            rendered = self.environment.from_string(
+                                field.get("html") or ""
+                            ).render(doc=doc)
+                            field["_html"] = self.BeautifulSoup(
+                                f"<body>{rendered}</body>", "html5lib"
+                            ).body.decode_contents()
+
         context = {
             "layout": layout,
-            "doc": _Doc("Sotrama Print Fixture", layout),
+            "doc": doc,
             "legacy": False,
             "for_chrome": False,
             "repeat_frame": False,
