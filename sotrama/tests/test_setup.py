@@ -501,6 +501,10 @@ class TestSotramaTranslations(IntegrationTestCase):
             ("Technical Specifications", "Caractéristiques techniques"),
             ("Driver / Operator", "Conducteur / opérateur"),
             ("Fleet Cost Analysis", "Analyse des coûts du parc"),
+            ("Handling", "Manutention"),
+            ("Lifting", "Levage"),
+            ("No", "Non"),
+            ("Yes", "Oui"),
             (
                 "Registration Certificate",
                 "Certificat d'immatriculation (carte grise)",
