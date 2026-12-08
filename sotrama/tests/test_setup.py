@@ -160,22 +160,26 @@ class TestSotramaSetup(IntegrationTestCase):
         get_doc.assert_not_called()
 
     def test_logistics_print_formats_are_installed_as_builder_beta(self):
-        for name in (
-            "E.LOG.01 Logistics Plan",
-            "E.LOG.02 Operational Task Record",
-            "E.LOG.03 Stock Transfer Voucher",
-            "Asset Movement Voucher",
-            "E.LOG.04 Goods Receipt Voucher",
-            "E.LOG.05 Material Issue Voucher",
-        ):
+        expected_doctypes = {
+            "Logistics Plan": "Fleet Logistics Plan",
+            "Operational Task Record": "Operational Task",
+            "Stock Transfer Voucher": "Stock Entry",
+            "Asset Movement Voucher": "Asset Movement",
+            "Goods Receipt Voucher": "Stock Entry",
+            "Material Issue Voucher": "Stock Entry",
+        }
+        for name, doctype in expected_doctypes.items():
             print_format = frappe.get_doc("Print Format", name)
-            self.assertEqual(print_format.print_format_builder_beta, 1, name)
-            self.assertEqual(print_format.print_format_builder, 0, name)
-            self.assertEqual(print_format.custom_format, 0, name)
+            with self.subTest(print_format=name):
+                self.assertEqual(print_format.doc_type, doctype)
+                self.assertEqual(print_format.print_format_for, "DocType")
+                self.assertEqual(print_format.print_format_builder_beta, 1)
+                self.assertEqual(print_format.print_format_builder, 0)
+                self.assertEqual(print_format.custom_format, 0)
 
     def test_record_print_formats_are_builder_beta_only(self):
         for name in (
-            "E.MNT.03 Maintenance Job Card",
+            "Maintenance Job Card",
             "Risk Opportunity Record",
         ):
             print_format = frappe.get_doc("Print Format", name)
@@ -394,21 +398,29 @@ class TestSotramaSetupLifecycle(IntegrationTestCase):
             patch.object(install.frappe.db, "table_exists", return_value=True),
             patch.object(install.frappe.db, "get_single_value", return_value=0),
             patch.object(install, "initialize_app") as initialize,
+            patch("sotrama.setup.stock_entry.ensure_stock_entry_document_fields") as ensure_fields,
+            patch("sotrama.setup.quality.ensure_quality_procedure_profile_fields") as ensure_quality_fields,
         ):
             install.recover_incomplete_install()
 
         initialize.assert_called_once_with()
+        ensure_fields.assert_called_once_with()
+        ensure_quality_fields.assert_called_once_with()
 
         with (
             patch.object(install.frappe.db, "table_exists", return_value=True),
             patch.object(install.frappe.db, "get_single_value", return_value=1),
             patch.object(install, "ensure_quality_procedure_read_access") as ensure_read,
             patch.object(install, "initialize_app") as initialize,
+            patch("sotrama.setup.stock_entry.ensure_stock_entry_document_fields") as ensure_fields,
+            patch("sotrama.setup.quality.ensure_quality_procedure_profile_fields") as ensure_quality_fields,
         ):
             install.recover_incomplete_install()
 
         initialize.assert_not_called()
         ensure_read.assert_called_once_with()
+        ensure_fields.assert_called_once_with()
+        ensure_quality_fields.assert_called_once_with()
 
         with (
             patch.object(install.frappe.db, "table_exists", return_value=False),
@@ -947,6 +959,51 @@ class TestSotramaFleetFormConfiguration(IntegrationTestCase):
                     f"{entry['doctype']} would be filtered out of global search",
                 )
 
+
+    def test_print_template_defaults_are_company_scoped_and_idempotent(self):
+        from sotrama.sotrama.document_control import (
+            ensure_print_templates_for_company,
+            sotrama_document_metadata,
+            sotrama_report_document_metadata,
+        )
+
+        companies = frappe.get_all("Company", pluck="name")
+        self.assertTrue(companies)
+        company = companies[0]
+
+        ensure_print_templates_for_company(company)
+        self.assertEqual(ensure_print_templates_for_company(company), 0)
+
+        settings = frappe.get_doc("Sotrama Settings", "Sotrama Settings")
+        company_rows = [row for row in settings.get("print_templates", []) if row.company == company]
+        defaults = json.loads(
+            Path(frappe.get_app_path("sotrama")).joinpath("print_template_defaults.json").read_text()
+        )
+        expected_keys = {row["document_key"] for row in defaults}
+        actual_keys = {row.document_key for row in company_rows}
+        self.assertTrue(expected_keys.issubset(actual_keys))
+        references = [row.document_reference.casefold() for row in company_rows if row.document_reference]
+        self.assertEqual(len(references), len(set(references)))
+
+        report_metadata = sotrama_report_document_metadata(
+            "Equipment Register", company, "equipment_register"
+        )
+        self.assertEqual(report_metadata.document_reference, "E.MNT.01")
+        self.assertEqual(report_metadata.revision, "00")
+        self.assertIsNone(
+            sotrama_report_document_metadata("Different Report", company, "equipment_register")
+        )
+
+        stock_entry = frappe.get_doc(
+            {"doctype": "Stock Entry", "company": company, "purpose": "Material Receipt"}
+        )
+        stock_entry.name = "SOTRAMA-PRINT-METADATA-TEST"
+        receipt_metadata = sotrama_document_metadata(stock_entry, "goods_receipt_voucher")
+        self.assertEqual(receipt_metadata.document_reference, "E.LOG.04")
+        stock_entry.purpose = "Material Issue"
+        self.assertIsNone(sotrama_document_metadata(stock_entry, "goods_receipt_voucher"))
+        self.assertIsNone(sotrama_document_metadata(stock_entry, "unknown_template"))
+
     def test_app_lifecycle_hooks_are_import_paths(self):
         app_hooks = frappe.get_hooks(app_name="sotrama")
         self.assertEqual(
@@ -963,6 +1020,8 @@ class TestSotramaFleetFormConfiguration(IntegrationTestCase):
         self.assertEqual(
             app_hooks["never_skip_patches"],
             [
+                "sotrama.patches.v1_6.rename_standard_document_names",
+                "sotrama.patches.v1_6.seed_print_template_metadata",
                 "sotrama.patches.v1_4.initial_data_cleanup",
                 "sotrama.patches.v1_5.rename_risk_opportunity",
                 "sotrama.patches.v1_5.initial_meter_readings",
@@ -973,6 +1032,8 @@ class TestSotramaFleetFormConfiguration(IntegrationTestCase):
         patches = (
             Path(frappe.get_app_path("sotrama")).joinpath("patches.txt").read_text()
         )
+        self.assertIn("[pre_model_sync]", patches)
+        self.assertIn("sotrama.patches.v1_6.rename_standard_document_names", patches)
         self.assertIn("[post_model_sync]", patches)
         self.assertIn("sotrama.patches.v1_4.initial_data_cleanup", patches)
         self.assertEqual(
@@ -1040,9 +1101,9 @@ class TestSotramaPatchMigrations(IntegrationTestCase):
         def get_value(doctype, name, fields, as_dict=False):
             if doctype == "Report":
                 ref_doctype = {
-                    "E.MNT.01 Equipment Register": "Fleet Vehicle",
-                    "E.MNT.02 Preventive Maintenance Summary": "Fleet Maintenance Plan",
-                    "E.MNT.04 Equipment History": "Fleet Vehicle",
+                    "Equipment Register": "Fleet Vehicle",
+                    "Preventive Maintenance Summary": "Fleet Maintenance Plan",
+                    "Equipment History": "Fleet Vehicle",
                 }[name]
                 return frappe._dict(
                     report_type="Script Report", is_standard="Yes", ref_doctype=ref_doctype
@@ -1068,9 +1129,9 @@ class TestSotramaPatchMigrations(IntegrationTestCase):
         self.assertEqual(
             deleted_names,
             {
-                "E.MNT.01 Equipment Register",
-                "E.MNT.02 Preventive Maintenance Summary",
-                "E.MNT.04 Equipment History",
+                "Equipment Register",
+                "Preventive Maintenance Summary",
+                "Equipment History",
                 "E.MNT.03 - Fiche d'intervention de maintenance",
                 "Maintenance Job Card Report",
             },
@@ -2776,6 +2837,7 @@ class TestSotramaCustomFields(IntegrationTestCase):
         preserve_driver_files.assert_called_once_with()
         preserve_fleet_files.assert_called_once_with()
 
+
     def test_uninstall_detaches_fleet_files_and_preserves_private_storage(self):
         from sotrama.permissions import preserve_fleet_file_privacy_on_uninstall
 
@@ -2829,3 +2891,152 @@ class TestSotramaCustomFields(IntegrationTestCase):
         self.assertEqual(
             frappe.flags.get("in_fleet_attachment_migration"), original_flag
         )
+
+
+class TestStockEntryDocumentFields(IntegrationTestCase):
+    """Stock voucher fields are provisioned explicitly and remain Sotrama-owned."""
+
+    def test_stock_entry_document_fields_are_created_and_idempotent(self):
+        from sotrama.setup.stock_entry import (
+            STOCK_ENTRY_FIELD_MARKER,
+            ensure_stock_entry_document_fields,
+        )
+
+        ensure_stock_entry_document_fields()
+        self.assertEqual(ensure_stock_entry_document_fields(), 0)
+
+        fields = frappe.get_all(
+            "Custom Field",
+            filters={"dt": "Stock Entry", "fieldname": ["like", "sotrama_%"]},
+            fields=["fieldname", "fieldtype", "module", "is_system_generated", "description", "depends_on"],
+        )
+        by_name = {field.fieldname: field for field in fields}
+        expected = {
+            "sotrama_document_details_section": "Section Break",
+            "sotrama_depositor_name": "Data",
+            "sotrama_depositor_function": "Data",
+            "sotrama_recipient_name": "Data",
+            "sotrama_recipient_function": "Data",
+            "sotrama_storekeeper_name": "Data",
+            "sotrama_storekeeper_function": "Data",
+        }
+        self.assertTrue(expected.keys() <= by_name.keys())
+        for fieldname, fieldtype in expected.items():
+            field = by_name[fieldname]
+            self.assertEqual(field.fieldtype, fieldtype)
+            self.assertEqual(field.module, "Custom")
+            self.assertTrue(field.is_system_generated)
+            self.assertIn(STOCK_ENTRY_FIELD_MARKER, field.description or "")
+
+        self.assertEqual(
+            by_name["sotrama_depositor_function"].depends_on,
+            "eval:doc.purpose == 'Material Receipt'",
+        )
+        self.assertEqual(
+            by_name["sotrama_recipient_function"].depends_on,
+            "eval:doc.purpose == 'Material Issue' || doc.purpose == 'Material Transfer'",
+        )
+
+    def test_unowned_stock_entry_field_is_not_overwritten(self):
+        from sotrama.setup import stock_entry
+
+        existing = frappe._dict(
+            {
+                "name": "Stock Entry-sotrama_depositor_name",
+                "fieldtype": "Data",
+                "module": "Custom",
+                "is_system_generated": 0,
+                "description": "Created by another customization",
+            }
+        )
+        with (
+            patch.object(stock_entry.frappe.db, "exists", return_value=True),
+            patch.object(stock_entry.frappe.db, "get_value", return_value=existing),
+            patch.object(stock_entry, "create_custom_fields") as create_fields,
+            self.assertRaises(frappe.ValidationError),
+        ):
+            stock_entry.ensure_stock_entry_document_fields()
+
+        create_fields.assert_not_called()
+
+
+class TestQualityProcedureProfileFields(IntegrationTestCase):
+    """The process sheet extends ERPNext Quality Management without duplicating it."""
+
+    def test_quality_procedure_profile_fields_are_created_and_idempotent(self):
+        from sotrama.setup.quality import (
+            QUALITY_PROCESS_FIELD_MARKER,
+            ensure_quality_procedure_profile_fields,
+        )
+
+        ensure_quality_procedure_profile_fields()
+        self.assertEqual(ensure_quality_procedure_profile_fields(), 0)
+
+        expected = {
+            "Quality Procedure": {
+                "sotrama_company": "Link",
+                "sotrama_process_profile_section": "Section Break",
+                "sotrama_process_purpose": "Small Text",
+                "sotrama_process_scope": "Small Text",
+                "sotrama_process_interfaces": "Small Text",
+                "sotrama_process_downstream_interfaces": "Small Text",
+                "sotrama_process_profile_column_break": "Column Break",
+                "sotrama_process_resources": "Small Text",
+                "sotrama_process_inputs": "Small Text",
+                "sotrama_process_outputs": "Small Text",
+                "sotrama_process_documented_information": "Small Text",
+                "sotrama_process_references": "Small Text",
+            },
+            "Quality Procedure Process": {
+                "sotrama_responsible_function": "Data",
+                "sotrama_related_documents": "Small Text",
+            },
+            "Quality Goal": {"sotrama_company": "Link"},
+            "Quality Goal Objective": {"sotrama_formula": "Small Text"},
+            "Quality Review": {"sotrama_company": "Link"},
+            "Quality Review Objective": {"sotrama_actual_value": "Float"},
+        }
+        for doctype, expected_fields in expected.items():
+            fields = frappe.get_all(
+                "Custom Field",
+                filters={"dt": doctype, "fieldname": ["in", list(expected_fields)]},
+                fields=["fieldname", "fieldtype", "module", "is_system_generated", "description"],
+            )
+            by_name = {field.fieldname: field for field in fields}
+            self.assertEqual(set(by_name), set(expected_fields))
+            for fieldname, fieldtype in expected_fields.items():
+                field = by_name[fieldname]
+                self.assertEqual(field.fieldtype, fieldtype)
+                self.assertEqual(field.module, "Custom")
+                self.assertTrue(field.is_system_generated)
+                self.assertIn(QUALITY_PROCESS_FIELD_MARKER, field.description or "")
+
+        # Indicators, risks and actions continue to use the standard Quality links.
+        procedure_meta = frappe.get_meta("Quality Procedure", cached=False)
+        self.assertTrue(procedure_meta.has_field("process_owner"))
+        self.assertTrue(procedure_meta.has_field("processes"))
+        self.assertTrue(frappe.get_meta("Quality Goal", cached=False).has_field("procedure"))
+        self.assertTrue(frappe.get_meta("Quality Action", cached=False).has_field("procedure"))
+        self.assertTrue(frappe.get_meta("Quality Review Objective", cached=False).has_field("sotrama_actual_value"))
+
+    def test_unowned_quality_procedure_field_is_not_overwritten(self):
+        from sotrama.setup import quality
+
+        existing = frappe._dict(
+            {
+                "name": "Quality Procedure-sotrama_process_purpose",
+                "fieldtype": "Small Text",
+                "module": "Custom",
+                "is_system_generated": 0,
+                "description": "Created by another customization",
+            }
+        )
+        with (
+            patch.object(quality.frappe.db, "exists", return_value=True),
+            patch.object(quality.frappe.db, "get_value", return_value=existing),
+            patch.object(quality, "create_custom_fields") as create_fields,
+            self.assertRaises(frappe.ValidationError),
+        ):
+            quality.ensure_quality_procedure_profile_fields()
+
+        create_fields.assert_not_called()

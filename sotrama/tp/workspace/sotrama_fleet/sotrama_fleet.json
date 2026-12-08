@@ -122,8 +122,8 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "E.MNT.04 Equipment History",
-   "link_to": "E.MNT.04 Equipment History",
+   "label": "Equipment History",
+   "link_to": "Equipment History",
    "link_type": "Report",
    "onboard": 0,
    "type": "Link"
@@ -131,8 +131,8 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "E.MNT.01 Equipment Register",
-   "link_to": "E.MNT.01 Equipment Register",
+   "label": "Equipment Register",
+   "link_to": "Equipment Register",
    "link_type": "Report",
    "onboard": 0,
    "type": "Link"
@@ -140,8 +140,8 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "E.MNT.02 Preventive Maintenance Summary",
-   "link_to": "E.MNT.02 Preventive Maintenance Summary",
+   "label": "Preventive Maintenance Summary",
+   "link_to": "Preventive Maintenance Summary",
    "link_type": "Report",
    "onboard": 0,
    "type": "Link"
@@ -149,8 +149,8 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "E.MNG.11 Risk and Opportunity Register",
-   "link_to": "E.MNG.11 Risk and Opportunity Register",
+   "label": "Risk and Opportunity Register",
+   "link_to": "Risk and Opportunity Register",
    "link_type": "Report",
    "onboard": 0,
    "type": "Link"

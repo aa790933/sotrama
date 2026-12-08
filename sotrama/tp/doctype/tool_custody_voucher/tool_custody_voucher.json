@@ -1,0 +1,33 @@
+{
+ "doctype": "DocType",
+ "name": "Tool Custody Voucher",
+ "module": "TP",
+ "fields": [
+  {"fieldname": "company", "fieldtype": "Link", "label": "Company", "options": "Company", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "project", "fieldtype": "Link", "label": "Structure / Project", "options": "Project"},
+  {"fieldname": "issue_date", "fieldtype": "Date", "label": "Date", "read_only": 1, "reqd": 1},
+  {"fieldname": "stock_entry", "fieldtype": "Link", "label": "Issue Stock Entry", "options": "Stock Entry", "reqd": 1, "description": "Submitted ERPNext Material Transfer from the store to the custody / project warehouse."},
+  {"fieldname": "custodian_name", "fieldtype": "Data", "label": "Nom & prénom du prenant", "reqd": 1},
+  {"fieldname": "custodian_function", "fieldtype": "Data", "label": "Fonction", "reqd": 1},
+  {"fieldname": "return_section", "fieldtype": "Section Break", "label": "Cadre à renseigner en cas de retour au magasin", "collapsible": 1},
+  {"fieldname": "return_date", "fieldtype": "Date", "label": "Date de retour au magasin", "allow_on_submit": 1},
+  {"fieldname": "returned_by", "fieldtype": "Data", "label": "Nom & prénom du remettant", "allow_on_submit": 1},
+  {"fieldname": "returned_function", "fieldtype": "Data", "label": "Fonction", "allow_on_submit": 1},
+  {"fieldname": "return_stock_entry", "fieldtype": "Link", "label": "Return Stock Entry", "options": "Stock Entry", "allow_on_submit": 1, "description": "Submitted ERPNext Material Transfer returning the items to the original warehouse."},
+  {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Draft\nIssued\nPartially Returned\nReturned\nCancelled", "default": "Draft", "read_only": 1, "allow_on_submit": 1, "in_list_view": 1},
+  {"fieldname": "notes", "fieldtype": "Small Text", "label": "Notes", "allow_on_submit": 1}
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "is_submittable": 1,
+ "track_changes": 1,
+ "autoname": "TCV-.YYYY.-.####",
+ "permissions": [
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1, "submit": 1, "cancel": 1, "amend": 1, "print": 1, "report": 1, "export": 1, "share": 1},
+  {"role": "Fleet Manager", "read": 1, "write": 1, "create": 1, "delete": 0, "submit": 1, "cancel": 0, "amend": 0, "print": 1, "report": 1, "export": 1},
+  {"role": "Stock Manager", "read": 1, "write": 1, "create": 1, "delete": 0, "submit": 1, "cancel": 0, "amend": 0, "print": 1, "report": 1},
+  {"role": "Workshop", "read": 1, "print": 1}
+ ],
+ "icon": "package-check",
+ "description": "Custody and return cover sheet linked to ERPNext Stock Entry Material Transfers; stock balances remain in the standard Stock Ledger."
+}

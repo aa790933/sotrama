@@ -1,0 +1,25 @@
+{
+ "doctype": "DocType",
+ "name": "Equipment Register Printout",
+ "module": "TP",
+ "fields": [
+  {"fieldname": "company", "fieldtype": "Link", "label": "Company", "options": "Company", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "as_of_date", "fieldtype": "Date", "label": "Date", "default": "Today", "reqd": 1},
+  {"fieldname": "updated_on", "fieldtype": "Date", "label": "Date de mise à jour", "default": "Today", "reqd": 1},
+  {"fieldname": "prepared_by", "fieldtype": "Link", "label": "Prepared By", "options": "User", "default": "__user", "read_only": 1},
+  {"fieldname": "maintenance_responsible", "fieldtype": "Data", "label": "Responsable maintenance"},
+  {"fieldname": "notes", "fieldtype": "Small Text", "label": "Notes"}
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "is_submittable": 0,
+ "track_changes": 1,
+ "autoname": "EQREG-.YYYY.-.####",
+ "permissions": [
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1, "print": 1, "report": 1, "export": 1, "share": 1},
+  {"role": "Fleet Manager", "read": 1, "write": 1, "create": 1, "delete": 0, "print": 1, "report": 1, "export": 1},
+  {"role": "Workshop", "read": 1, "print": 1}
+ ],
+ "icon": "clipboard-list",
+ "description": "Company-scoped print request for the live Fleet Vehicle register. Vehicle master data remains in Fleet Vehicle."
+}
