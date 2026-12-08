@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  Sotrama\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-08 05:15+0000\n"
+"POT-Creation-Date: 2026-12-08 06:26+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -98,11 +98,11 @@ msgstr "A"
 msgid "A Company is required for this Fleet operation."
 msgstr "Une société est obligatoire pour cette opération de parc."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:42
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:49
 msgid "A Completed plan can return to Approved only when a linked task is cancelled."
 msgstr "Un plan terminé ne peut revenir au statut Approuvé que si une tâche liée est annulée."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:279
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:286
 msgid "A Driver has overlapping allocations in this plan."
 msgstr "Un conducteur fait l’objet d’affectations qui se chevauchent dans ce plan."
 
@@ -110,7 +110,7 @@ msgstr "Un conducteur fait l’objet d’affectations qui se chevauchent dans ce
 msgid "A Driver is required for regulated transport."
 msgstr "Un conducteur est obligatoire pour un transport réglementé."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:26
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:33
 msgid "A Fleet Logistics Plan can be Completed only when all allocations are completed."
 msgstr "Un plan logistique ne peut être terminé que lorsque toutes les affectations sont terminées."
 
@@ -118,15 +118,15 @@ msgstr "Un plan logistique ne peut être terminé que lorsque toutes les affecta
 msgid "A Fleet Manager must approve Return to Service before the Job Card is submitted."
 msgstr "Un gestionnaire de parc doit approuver la remise en service avant la soumission de la fiche."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:278
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:285
 msgid "A Fleet Vehicle has overlapping allocations in this plan."
 msgstr "Un véhicule du parc fait l’objet d’affectations qui se chevauchent dans ce plan."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:44
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:51
 msgid "A cancelled Fleet Logistics Plan must have Cancelled status."
 msgstr "Un plan logistique annulé doit porter le statut Annulé."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:254
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:261
 msgid "A cancelled allocation must be linked to a cancelled Operational Task."
 msgstr "Une affectation annulée doit être liée à une tâche opérationnelle annulée."
 
@@ -134,7 +134,7 @@ msgstr "Une affectation annulée doit être liée à une tâche opérationnelle 
 msgid "A completed Fleet Logistics Plan cannot accept another task."
 msgstr "Un plan logistique terminé ne peut pas accepter une autre tâche."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:250
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:257
 msgid "A completed allocation must be linked to a submitted Operational Task."
 msgstr "Une affectation terminée doit être liée à une tâche opérationnelle soumise."
 
@@ -146,7 +146,7 @@ msgstr "Un fichier protégé du parc détaché ou non lié ne peut être rattach
 msgid "A draft Fleet Logistics Plan must remain in Draft status."
 msgstr "Un plan logistique brouillon doit conserver le statut Brouillon."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:264
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:271
 msgid "A draft Operational Task must have a Planned allocation status."
 msgstr "Une tâche opérationnelle en brouillon doit avoir le statut d'affectation Prévu."
 
@@ -203,11 +203,11 @@ msgstr "Un nouveau document maîtrisé doit commencer au statut Brouillon."
 msgid "A new row was added. {0}"
 msgstr "Une nouvelle ligne a été ajoutée. {0}"
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:172
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:179
 msgid "A person cannot be assigned as both chauffeur and equipment operator in the same allocation."
 msgstr "Une même personne ne peut pas être affectée comme chauffeur et conducteur d’engin dans une même affectation."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:33
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:40
 msgid "A plan with all allocations completed must have Completed status."
 msgstr "Un plan dont toutes les affectations sont terminées doit porter le statut Terminé."
 
@@ -231,11 +231,11 @@ msgstr "Une immobilisation cédée ou mise au rebut ne peut pas être liée à u
 msgid "A specific TP Settings field must be requested."
 msgstr "Un champ précis des paramètres TP doit être demandé."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:18
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:25
 msgid "A submitted Fleet Logistics Plan must be Approved or Completed."
 msgstr "Un plan logistique soumis doit être Approuvé ou Terminé."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:260
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:267
 msgid "A submitted Operational Task must have a Completed allocation status."
 msgstr "Une tâche opérationnelle soumise doit avoir le statut d'affectation Terminé."
 
@@ -450,7 +450,7 @@ msgstr "Ajouter une pièce de rechange (article)"
 msgid "Add Vehicle-Specific Check"
 msgstr "Ajouter un contrôle propre au véhicule"
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:98
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:105
 msgid "Add at least one active fleet allocation before submitting the plan."
 msgstr "Ajoutez au moins une affectation active du parc avant de soumettre le plan."
 
@@ -525,7 +525,7 @@ msgstr "Tous les intitulés de poste BTPH du catalogue existent déjà. Aucune f
 msgid "All Managers"
 msgstr "Tous les responsables"
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:192
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:199
 msgid "Allocation Project must match the Fleet Logistics Plan Project."
 msgstr "Le projet de l'affectation doit correspondre au projet du plan logistique du parc."
 
@@ -535,7 +535,7 @@ msgstr "Le projet de l'affectation doit correspondre au projet du plan logistiqu
 msgid "Allocation Title"
 msgstr "Intitulé de l'affectation"
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:82
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:89
 msgid "Allocation links and statuses are managed by the Operational Task workflow."
 msgstr "Les liens et les statuts des affectations sont gérés par le workflow des tâches opérationnelles."
 
@@ -548,7 +548,7 @@ msgstr "Les liens et les statuts des affectations sont gérés par le workflow d
 msgid "Allocations"
 msgstr "Affectations"
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:57
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:64
 msgid "Allocations cannot be added or removed after a Fleet Logistics Plan is approved."
 msgstr "Les affectations ne peuvent pas être ajoutées ou supprimées après l’approbation d’un plan logistique du parc."
 
@@ -573,19 +573,19 @@ msgstr "Le montant est obligatoire."
 msgid "An Internal Material Request can be submitted only after General Manager approval."
 msgstr "Une demande interne de matériel ne peut être validée qu'après l'approbation du Directeur général."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:217
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:224
 msgid "An Operational Task can be linked only once per plan."
 msgstr "Une tâche opérationnelle ne peut être liée qu'une seule fois par plan."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:188
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:195
 msgid "An allocation cannot end after the plan period."
 msgstr "Une affectation ne peut pas se terminer après la période du plan."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:186
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:193
 msgid "An allocation cannot start before the plan period."
 msgstr "Une affectation ne peut pas commencer avant la période du plan."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:87
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:94
 #, python-brace-format
 msgid "An approved allocation cannot change its {0}."
 msgstr "Une affectation approuvée ne peut pas modifier son champ {0}."
@@ -595,18 +595,18 @@ msgstr "Une affectation approuvée ne peut pas modifier son champ {0}."
 msgid "An approved {0} reading must exist at task start before an end reading can be recorded."
 msgstr "Un relevé {0} approuvé doit exister au début de la tâche avant de saisir un relevé final."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:168
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:332
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:175
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:339
 msgid "An assigned Fleet Driver is unavailable or does not belong to this Company."
 msgstr "Un conducteur affecté est indisponible ou n’appartient pas à cette société."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:161
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:317
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:168
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:324
 msgid "An assigned Fleet Vehicle is not available for allocation."
 msgstr "Un véhicule affecté n’est pas disponible pour cette affectation."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:154
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:310
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:161
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:317
 msgid "An assigned Fleet Vehicle is unavailable or does not belong to this Company."
 msgstr "Un véhicule affecté est indisponible ou n’appartient pas à cette société."
 
@@ -631,7 +631,7 @@ msgstr "Annuel"
 msgid "Annual depreciation rate as a percentage (0 to 100)."
 msgstr "Taux annuel d'amortissement, en pourcentage (de 0 à 100)."
 
-#: sotrama/setup/material_request.py:109
+#: sotrama/setup/material_request.py:171
 #, python-brace-format
 msgid "Another active Workflow already controls Internal Material Request: {0}."
 msgstr "Un autre workflow actif contrôle déjà la demande interne de matériel : {0}."
@@ -1101,7 +1101,7 @@ msgstr "Calendrier"
 msgid "Cancel Maintenance Job Card {0} before cancelling its Stock Entry."
 msgstr "Annulez la fiche d'intervention {0} avant d'annuler son écriture de stock."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:114
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:121
 #, python-brace-format
 msgid "Cancel linked Operational Tasks before cancelling this plan: {0}"
 msgstr "Annulez les tâches opérationnelles liées avant d'annuler ce plan : {0}"
@@ -1452,7 +1452,7 @@ msgstr "Société qui emploie ou affecte ce conducteur. Préremplie à partir de
 msgid "Company is required for a Company Classification."
 msgstr "La société est obligatoire pour une classification d'entreprise."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:124
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:131
 msgid "Company is required for a Fleet Logistics Plan."
 msgstr "La société est obligatoire pour un plan logistique du parc."
 
@@ -1691,7 +1691,7 @@ msgstr "Le centre de coûts doit être un centre actif de niveau terminal."
 msgid "Cost Center must belong to the Vehicle Company."
 msgstr "Le centre de coûts doit appartenir à la société du véhicule."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:210
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:217
 #, python-brace-format
 msgid "Cost Center {0} belongs to another Company."
 msgstr "Le centre de coûts {0} appartient à une autre société."
@@ -2423,7 +2423,7 @@ msgstr "Les dossiers de conformité des conducteurs sont réservés aux RH."
 msgid "Driver compliance records can only be accessed through the permitted Driver form."
 msgstr "Les dossiers de conformité des conducteurs ne sont accessibles que depuis la fiche Conducteur autorisée."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:434
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:441
 msgid "Driver has an overlapping allocation in another approved plan."
 msgstr "Un conducteur fait déjà l’objet d’une affectation qui se chevauche dans un autre plan approuvé."
 
@@ -3082,7 +3082,7 @@ msgstr "Références d'exécution et score final"
 msgid "Execution Time"
 msgstr "Temps d'exécution"
 
-#: sotrama/setup/material_request.py:48
+#: sotrama/setup/material_request.py:49
 msgid "Existing Material Request field needs review"
 msgstr "Le champ de demande de matériel existant doit être vérifié"
 
@@ -3094,7 +3094,7 @@ msgstr "Le champ de gestion de la qualité existant doit être vérifié"
 msgid "Existing Stock Entry field needs review"
 msgstr "Le champ Stock Entry existant doit être vérifié"
 
-#: sotrama/setup/material_request.py:123
+#: sotrama/setup/material_request.py:185
 msgid "Existing Workflow needs review"
 msgstr "Le workflow existant doit être vérifié"
 
@@ -3388,7 +3388,7 @@ msgstr "Paramètres du parc"
 msgid "Fleet Vehicle"
 msgstr "Véhicule"
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:431
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:438
 msgid "Fleet Vehicle has an overlapping allocation in another approved plan."
 msgstr "Un engin fait déjà l’objet d’une affectation qui se chevauche dans un autre plan approuvé."
 
@@ -4000,7 +4000,7 @@ msgstr "Demande interne de matériel"
 msgid "Internal Material Request must belong to the same Company as the task."
 msgstr "La demande interne de matériel doit appartenir à la même société que la tâche."
 
-#: sotrama/setup/material_request.py:112
+#: sotrama/setup/material_request.py:174
 msgid "Internal Material Request workflow conflict"
 msgstr "Conflit de workflow de la demande interne de matériel"
 
@@ -4720,7 +4720,7 @@ msgstr "Bon de sortie de matériel"
 msgid "Material Issue generated for consumed maintenance parts."
 msgstr "Sortie de stock générée pour les pièces consommées lors de l'intervention de maintenance."
 
-#: sotrama/setup/material_request.py:45
+#: sotrama/setup/material_request.py:46
 #, python-brace-format
 msgid "Material Request field {0} already exists but is not owned by Sotrama."
 msgstr "Le champ de demande de matériel {0} existe déjà mais n'appartient pas à Sotrama."
@@ -5210,7 +5210,7 @@ msgstr "Seul le Gestionnaire système peut définir la société principale et l
 msgid "Only System Manager can share company-scoped Fleet records."
 msgstr "Seul le System Manager peut partager les fiches du parc limitées à une société."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:96
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:103
 msgid "Only a Draft Fleet Logistics Plan can be submitted."
 msgstr "Seul un plan logistique à l'état Brouillon peut être soumis."
 
@@ -5230,7 +5230,7 @@ msgstr "Seul un relevé actif du même véhicule et du même compteur peut être
 msgid "Only completed Operational Tasks can be submitted."
 msgstr "Seules les tâches opérationnelles terminées peuvent être soumises."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:441
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:448
 msgid "Only completed or cancelled tasks can update a logistics allocation."
 msgstr "Seules les tâches terminées ou annulées peuvent mettre à jour une affectation logistique."
 
@@ -5349,7 +5349,7 @@ msgstr "Tâche opérationnelle"
 msgid "Operational Task Company must match its Vehicle Company."
 msgstr "La société de la fiche d'exploitation doit correspondre à celle du véhicule."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:450
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:457
 msgid "Operational Task and Fleet Logistics Plan must belong to the same Company and plan."
 msgstr "La tâche opérationnelle et le plan logistique du parc doivent appartenir à la même société et au même plan."
 
@@ -5358,16 +5358,16 @@ msgstr "La tâche opérationnelle et le plan logistique du parc doivent apparten
 msgid "Operational Task records for construction and public-works fleet operations."
 msgstr "Enregistrements des tâches opérationnelles pour les opérations de construction et de travaux publics de la flotte."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:454
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:461
 msgid "Operational Task status does not match the requested allocation update."
 msgstr "Le statut de la tâche opérationnelle ne correspond pas à la mise à jour d’affectation demandée."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:241
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:248
 #, python-brace-format
 msgid "Operational Task {0} does not match this plan allocation."
 msgstr "La tâche opérationnelle {0} ne correspond pas à cette affectation du plan."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:466
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:473
 #, python-brace-format
 msgid "Operational Task {0} must match exactly one allocation in Fleet Logistics Plan {1}."
 msgstr "La tâche opérationnelle {0} doit correspondre à une seule affectation du plan logistique {1}."
@@ -5758,7 +5758,7 @@ msgstr "Photos et justificatifs"
 msgid "Pickup"
 msgstr "Pick-up"
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:135
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:142
 msgid "Plan Period End cannot be before Plan Period Start."
 msgstr "La fin de période ne peut pas précéder le début de période."
 
@@ -5810,7 +5810,7 @@ msgstr "Affectation planifiée"
 msgid "Planned End"
 msgstr "Fin prévue"
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:184
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:191
 msgid "Planned End must be after Planned Start."
 msgstr "La fin prévue doit être postérieure au début prévu."
 
@@ -5827,7 +5827,7 @@ msgstr "Heures prévues"
 msgid "Planned Start"
 msgstr "Début prévu"
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:176
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:183
 msgid "Planned Start and Planned End are required for every allocation."
 msgstr "Le début et la fin prévus sont obligatoires pour chaque affectation."
 
@@ -6150,7 +6150,7 @@ msgstr "Numéro de l'attestation professionnelle de transport, lorsque l'activit
 msgid "Project"
 msgstr "Projet"
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:131
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:138
 msgid "Project is required when the Plan Type is Project."
 msgstr "Le projet est obligatoire lorsque le type de plan est Projet."
 
@@ -6159,7 +6159,7 @@ msgstr "Le projet est obligatoire lorsque le type de plan est Projet."
 msgid "Project {0} belongs to Company {1}, not {2}."
 msgstr "Le projet {0} appartient à la société {1}, et non à {2}."
 
-#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:200
+#: sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.py:207
 #, python-brace-format
 msgid "Project {0} belongs to another Company."
 msgstr "Le projet {0} appartient à une autre société."
@@ -7105,6 +7105,11 @@ msgstr "Risque et opportunité"
 #: sotrama/tp/print_format/risk_opportunity_record/risk_opportunity_record.json:21
 msgid "Risk Opportunity Record"
 msgstr "Fiche des risques et opportunités"
+
+#. Static text in Builder Beta Print Format 'Risk Opportunity Record'
+#: sotrama/tp/print_format/risk_opportunity_record/risk_opportunity_record.json:21
+msgid "Risk Opportunity Record | Version 00"
+msgstr "Fiche Risque et Opportunité | Version 00"
 
 #. Name of a DocType
 #: sotrama/tp/doctype/risk_opportunity_register_printout/risk_opportunity_register_printout.json:3
@@ -9131,7 +9136,7 @@ msgstr "Temps de travail et relevés des compteurs"
 msgid "Workflow Status"
 msgstr "Statut du flux de travail"
 
-#: sotrama/setup/material_request.py:122
+#: sotrama/setup/material_request.py:184
 #, python-brace-format
 msgid "Workflow {0} exists but is not owned by Sotrama."
 msgstr "Le workflow {0} existe mais n'appartient pas à Sotrama."
