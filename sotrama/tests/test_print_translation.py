@@ -183,9 +183,38 @@ def _fields_used(layout):
     return used
 
 
-def _renderer_strings(layout):
-    """Yield (kind, message) for every string the templates pass to _()."""
-    def walk(value):
+def _renderer_strings(layout, doc):
+    """Yield only strings the installed Frappe print templates pass to ``_()``."""
+
+    def section_has_content(section):
+        """Mirror the labelled-section visibility check in print_format.html."""
+        for column in section.get("columns") or []:
+            for field in column.get("fields") or []:
+                if field.get("_hidden"):
+                    continue
+                fieldtype = field.get("fieldtype")
+                if fieldtype in CONTENT_FIELDTYPES:
+                    return True
+                if fieldtype == "Static Text":
+                    if (field.get("text") or "").strip():
+                        return True
+                elif fieldtype == "Typst":
+                    if (field.get("typst") or "").strip():
+                        return True
+                elif fieldtype == "Repeater":
+                    if field.get("source") and doc.get(field["source"]):
+                        return True
+                elif fieldtype == "Table":
+                    rows = field.get("_rows")
+                    if rows is None:
+                        rows = doc.get(field.get("fieldname"))
+                    if rows and field.get("table_columns"):
+                        return True
+                elif field.get("_value") or doc.get(field.get("fieldname")):
+                    return True
+        return False
+
+    def walk(value, *, is_section=False):
         if isinstance(value, dict):
             label = value.get("label")
             fieldtype = value.get("fieldtype")
@@ -195,6 +224,7 @@ def _renderer_strings(layout):
                 fieldtype not in ("Static Text", "StaticText", "HTML")
                 and isinstance(label, str)
                 and label.strip()
+                and (not is_section or section_has_content(value))
             ):
                 yield "label", label
             if fieldtype in ("Static Text", "StaticText"):
@@ -210,7 +240,16 @@ def _renderer_strings(layout):
                 ):
                     yield "html", match.group(2)
             for key, child in value.items():
-                if key not in {"label", "text", "html", "section"}:
+                if key in {"label", "text", "html", "section"}:
+                    continue
+                # Table.html renders table_columns; the legacy ``fields`` list
+                # is not consulted by the Builder Beta table renderer.
+                if fieldtype == "Table" and key == "fields":
+                    continue
+                if key == "sections" and isinstance(child, list):
+                    for section in child:
+                        yield from walk(section, is_section=True)
+                else:
                     yield from walk(child)
         elif isinstance(value, list):
             for child in value:
@@ -283,9 +322,9 @@ class PrintTranslationRenderingTest(_PrintTestCase):
 
     def _render(self, record):
         raw_layout = json.loads(record["format_data"])
-        expected = list(_renderer_strings(raw_layout))
         layout = _normalise(raw_layout)
         doc = _Doc("Sotrama Print Fixture", layout)
+        expected = list(_renderer_strings(layout, doc))
 
         # Mirror PrintFormatGenerator.prepare_html(): HTML fields are rendered
         # before print_format.html consumes df._html. The metadata fixture makes

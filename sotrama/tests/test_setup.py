@@ -684,11 +684,12 @@ class TestSotramaTranslations(IntegrationTestCase):
 
             def check_print_format_content(value, location, path=path):
                 if isinstance(value, dict):
-                    # StaticText.html renders df.text only: a Static Text label is
-                    # never passed to _(), so it needs no catalogue entry.
+                    # StaticText.html renders df.text, and HTML.html renders its
+                    # prepared Jinja body: neither renderer passes df.label to _().
                     if value.get("label") and value.get("fieldtype") not in (
                         "Static Text",
                         "StaticText",
+                        "HTML",
                     ):
                         assert_translated(
                             value["label"],
