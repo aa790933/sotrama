@@ -1135,6 +1135,24 @@ class TestPackaging(unittest.TestCase):
             with self.subTest(path=relative):
                 self.assertTrue((APP_ROOT / relative).is_file())
 
+    def test_every_doctype_ships_its_controller_module(self):
+        """Frappe imports the module of every DocType it syncs.
+
+        ``DocType.on_update`` calls ``on_doctype_update`` through
+        ``load_doctype_module``, so a DocType JSON without its controller raises
+        ImportError while the app installs: ``bench install-app sotrama`` fails
+        before a single test runs.
+        """
+        for path in PACKAGE.rglob("doctype/*/*.json"):
+            record = json.loads(path.read_text(encoding="utf-8"))
+            if record.get("doctype") != "DocType":
+                continue
+            with self.subTest(doctype=record["name"]):
+                self.assertTrue(
+                    path.with_suffix(".py").is_file(),
+                    f"{record['name']} ships no controller module",
+                )
+
     def test_every_record_json_declares_its_name(self):
         for path in PACKAGE.rglob("*.json"):
             data = json.loads(path.read_text(encoding="utf-8"))
