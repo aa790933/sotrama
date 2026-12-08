@@ -2181,8 +2181,23 @@ class TestSotramaCompanySetup(IntegrationTestCase):
         catalogue = meta.get_field("section_public_works_designations")
         self.assertIn("202-title", catalogue.description)
         self.assertIn("Only missing", catalogue.description)
-        self.assertFalse(
-            any(permission.permlevel == 1 for permission in meta.permissions)
+        # The print-template metadata section is deliberately System Manager only,
+        # so permlevel 1 exists; everything else must stay visible at permlevel 0.
+        restricted = [
+            permission for permission in meta.permissions if permission.permlevel == 1
+        ]
+        self.assertEqual({permission.role for permission in restricted}, {"System Manager"})
+        self.assertEqual(
+            {
+                fieldname
+                for fieldname in (
+                    "tab_print_templates",
+                    "section_print_templates",
+                    "print_templates",
+                )
+                if meta.get_field(fieldname).permlevel != 1
+            },
+            set(),
         )
 
         company_field = meta.get_field("enable_algerian_company_fields")

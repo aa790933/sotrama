@@ -384,6 +384,8 @@ class TestVehicleMeterReading(IntegrationTestCase):
         task.service_performed = "Completed the assigned earthmoving work."
         task.requester_name = "Test Requester"
         task.requester_function = "Site Supervisor"
+        task.logistics_operation_type = "Handling"
+        task.service_done = "Yes"
         task.start_date = task_start
         task.end_date = now_datetime().replace(microsecond=0)
         task.end_odometer = 110

@@ -1029,6 +1029,8 @@ class TestOperationalTaskDriverLifecycle(IntegrationTestCase):
                 "service_performed": "Moved 400 cubic metres of spoil.",
                 "requester_name": "Test Requester",
                 "requester_function": "Site Supervisor",
+                "logistics_operation_type": "Handling",
+                "service_done": "Yes",
             }
         )
 
