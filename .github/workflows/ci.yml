@@ -100,18 +100,19 @@ jobs:
               assert "sotrama/public/js/fleet_logistics_plan.js" in names
               assert "sotrama/tp/print_format/fleet_vehicle_profile/fleet_vehicle_profile.json" in names
               assert "sotrama/tp/print_format/fleet_maintenance_plan/fleet_maintenance_plan.json" in names
-              assert "sotrama/tp/print_format/e_log_01_logistics_plan/e_log_01_logistics_plan.json" in names
-              assert "sotrama/tp/print_format/e_log_02_operational_task_record/e_log_02_operational_task_record.json" in names
-              assert "sotrama/tp/print_format/e_log_03_stock_transfer_voucher/e_log_03_stock_transfer_voucher.json" in names
-              assert "sotrama/tp/print_format/e_log_04_goods_receipt_voucher/e_log_04_goods_receipt_voucher.json" in names
-              assert "sotrama/tp/print_format/e_log_05_material_issue_voucher/e_log_05_material_issue_voucher.json" in names
-              assert "sotrama/tp/print_format/e_mnt_03_maintenance_job_card/e_mnt_03_maintenance_job_card.json" in names
+              assert "sotrama/tp/print_format/logistics_plan/logistics_plan.json" in names
+              assert "sotrama/tp/print_format/operational_task_record/operational_task_record.json" in names
+              assert "sotrama/tp/print_format/stock_transfer_voucher/stock_transfer_voucher.json" in names
+              assert "sotrama/tp/print_format/goods_receipt_voucher/goods_receipt_voucher.json" in names
+              assert "sotrama/tp/print_format/material_issue_voucher/material_issue_voucher.json" in names
+              assert "sotrama/tp/print_format/maintenance_job_card/maintenance_job_card.json" in names
               assert "sotrama/tp/print_format/risk_opportunity_record/risk_opportunity_record.json" in names
               assert "sotrama/tp/print_format/asset_movement_voucher/asset_movement_voucher.json" in names
-              assert "sotrama/tp/report/e_mnt_01_equipment_register/e_mnt_01_equipment_register.py" in names
-              assert "sotrama/tp/report/e_mnt_02_preventive_maintenance_summary/e_mnt_02_preventive_maintenance_summary.py" in names
-              assert "sotrama/tp/report/e_mnt_04_equipment_history/e_mnt_04_equipment_history.py" in names
-              assert "sotrama/tp/report/e_mng_11_risk_and_opportunity_register/e_mng_11_risk_and_opportunity_register.py" in names
+              assert "sotrama/tp/report/equipment_register/equipment_register.py" in names
+              assert "sotrama/tp/report/preventive_maintenance_summary/preventive_maintenance_summary.py" in names
+              assert "sotrama/tp/report/equipment_history/equipment_history.py" in names
+              assert "sotrama/tp/report/risk_and_opportunity_register/risk_and_opportunity_register.py" in names
+              assert "sotrama/docs/print-template-metadata.md" in names
               assert "sotrama/gettext/extractors/print_format.py" in names
               assert not any(name.startswith("sotrama/tp/doctype/vehicle/") for name in names)
               assert not any(name.startswith("sotrama/tp/doctype/driver/") for name in names)
@@ -214,12 +215,15 @@ jobs:
       - name: Create test site and install apps
         working-directory: /home/runner/frappe-bench
         run: |
-          bench new-site test_site --db-host 127.0.0.1 --db-port 3306 --db-root-password root --admin-password admin
-          bench --site test_site install-app erpnext
-          bench --site test_site install-app hrms
-          bench --site test_site install-app sotrama
-          bench --site test_site migrate
-          bench --site test_site set-config allow_tests true
+          set -o pipefail
+          {
+            bench new-site test_site --db-host 127.0.0.1 --db-port 3306 --db-root-password root --admin-password admin
+            bench --site test_site install-app erpnext
+            bench --site test_site install-app hrms
+            bench --site test_site install-app sotrama
+            bench --site test_site migrate
+            bench --site test_site set-config allow_tests true
+          } 2>&1 | tee /tmp/sotrama-install.log
 
       - name: Sync and validate Sotrama French Gettext catalog
         working-directory: /home/runner/frappe-bench
@@ -353,7 +357,20 @@ jobs:
           log_path = Path("/tmp/sotrama-tests.log")
           lines = log_path.read_text(errors="replace").splitlines() if log_path.exists() else []
           if not lines:
-              print("::error::The Sotrama test log was not produced; the test step failed before running tests.")
+              install_path = Path("/tmp/sotrama-install.log")
+              install_lines = (
+                  install_path.read_text(errors="replace").splitlines() if install_path.exists() else []
+              )
+              if install_lines:
+                  print(
+                      "::error::"
+                      + escape_command_value(
+                          "Bench failed before the tests ran; last install output:\n"
+                          + "\n".join(install_lines[-60:])
+                      )
+                  )
+              else:
+                  print("::error::The Sotrama test log was not produced; the test step failed before running tests.")
               raise SystemExit(0)
 
           # GitHub keeps only 10 annotations per step, so publish one complete

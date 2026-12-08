@@ -844,9 +844,9 @@ class TestPackaging(unittest.TestCase):
         the renderer translates.
         """
         reports = (
-            "sotrama/tp/report/e_mnt_01_equipment_register/e_mnt_01_equipment_register.py",
-            "sotrama/tp/report/e_mnt_02_preventive_maintenance_summary/e_mnt_02_preventive_maintenance_summary.py",
-            "sotrama/tp/report/e_mnt_04_equipment_history/e_mnt_04_equipment_history.py",
+            "sotrama/tp/report/equipment_register/equipment_register.py",
+            "sotrama/tp/report/preventive_maintenance_summary/preventive_maintenance_summary.py",
+            "sotrama/tp/report/equipment_history/equipment_history.py",
         )
 
         def column_labels(tree):

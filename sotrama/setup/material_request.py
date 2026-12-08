@@ -56,7 +56,14 @@ def ensure_internal_material_request_fields() -> int:
 
 
 def ensure_material_request_permissions() -> None:
-    """Grant only the standard Material Request permissions needed by the approval roles."""
+    """Grant the Material Request permissions the approval roles need.
+
+    ``frappe.permissions.add_permission`` returns early once a row exists for the
+    role, level and if-owner combination, so granting one permission type per
+    call only ever set the first one. Grant the whole set on that single Custom
+    DocPerm row instead. Frappe refuses Submit without Write, and every role that
+    acts on the workflow needs Write to save the document it moves.
+    """
     if not frappe.db.exists("DocType", "Material Request"):
         return
     from frappe.permissions import add_permission, setup_custom_perms
@@ -64,18 +71,32 @@ def ensure_material_request_permissions() -> None:
     setup_custom_perms("Material Request")
     grants = {
         "Sotrama Requester": ("read", "write", "create", "print"),
-        "Sotrama Hierarchical Approver": ("read", "print"),
-        "Sotrama Request Processor": ("read", "print"),
-        "Sotrama General Manager": ("read", "submit", "print"),
+        "Sotrama Hierarchical Approver": ("read", "write", "print"),
+        "Sotrama Request Processor": ("read", "write", "print"),
+        "Sotrama General Manager": ("read", "write", "submit", "print"),
     }
+    changed = False
     for role, permission_types in grants.items():
         if not frappe.db.exists("Role", role):
             continue
         filters = {"parent": "Material Request", "role": role, "permlevel": 0, "if_owner": 0}
+        permission_name = frappe.db.get_value("Custom DocPerm", filters, "name")
+        if not permission_name:
+            add_permission("Material Request", role, 0, permission_types[0])
+            permission_name = frappe.db.get_value("Custom DocPerm", filters, "name")
+            changed = True
+        if not permission_name:
+            continue
         for permission_type in permission_types:
             if frappe.db.get_value("Custom DocPerm", filters, permission_type):
                 continue
-            add_permission("Material Request", role, 0, permission_type)
+            frappe.db.set_value(
+                "Custom DocPerm", permission_name, permission_type, 1, update_modified=False
+            )
+            changed = True
+
+    if changed:
+        frappe.clear_cache(doctype="Material Request")
 
 
 def _ensure_workflow_state(state: str, style: str = "Info") -> None:

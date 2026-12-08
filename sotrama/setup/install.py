@@ -67,11 +67,11 @@ def prepare_before_install():
 
 def initialize_app():
     """Initialize idempotent Fleet reference masters after DocType sync."""
-    from sotrama.setup.quality import ensure_quality_procedure_profile_fields
     from sotrama.setup.material_request import (
         ensure_internal_material_request_fields,
         ensure_internal_request_workflow,
     )
+    from sotrama.setup.quality import ensure_quality_procedure_profile_fields
     from sotrama.setup.stock_entry import ensure_stock_entry_document_fields
     from sotrama.sotrama.document_control import ensure_print_templates_for_existing_companies
 
@@ -117,11 +117,11 @@ def ensure_quality_procedure_read_access():
 
 def recover_incomplete_install():
     """Reconcile schema extensions and retry first-time defaults when needed."""
-    from sotrama.setup.quality import ensure_quality_procedure_profile_fields
     from sotrama.setup.material_request import (
         ensure_internal_material_request_fields,
         ensure_internal_request_workflow,
     )
+    from sotrama.setup.quality import ensure_quality_procedure_profile_fields
     from sotrama.setup.stock_entry import ensure_stock_entry_document_fields
 
     ensure_roles()

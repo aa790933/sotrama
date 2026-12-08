@@ -143,9 +143,15 @@ def validate_internal_material_request_workflow(doc, method=None):
         expected_field, by_field, at_field = role_for_state[new_state]
         if doc.get(expected_field) != user:
             frappe.throw(_("Only the assigned approver can perform this workflow action."))
-        if new_state == "Pending General Manager Approval":
-            if doc.processing_opinion != "Favorable" or not doc.processing_method:
-                frappe.throw(_("A favorable processing opinion and processing method are required before General Manager review."))
+        if new_state == "Pending General Manager Approval" and (
+            doc.processing_opinion != "Favorable" or not doc.processing_method
+        ):
+            frappe.throw(
+                _(
+                    "A favorable processing opinion and processing method are required "
+                    "before General Manager review."
+                )
+            )
         doc.set(by_field, user)
         doc.set(at_field, now_datetime())
         return

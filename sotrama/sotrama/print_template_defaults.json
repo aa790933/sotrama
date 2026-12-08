@@ -21,19 +21,19 @@
   },
   {
     "document_key": "stock_transfer_voucher",
-    "title": "Internal Stock Transfer Voucher",
-    "status": "Planned",
-    "revision": "00"
-  },
-  {
-    "document_key": "tool_custody_voucher",
     "document_reference": "E.LOG.03",
-    "title": "Tool Custody and Return Voucher",
+    "title": "Internal Stock Transfer Voucher",
     "revision": "00",
     "status": "Active",
     "target_type": "Print Format",
-    "target_name": "Tool Custody Voucher",
-    "applies_to_doctype": "Tool Custody Voucher"
+    "target_name": "Stock Transfer Voucher",
+    "applies_to_doctype": "Stock Entry"
+  },
+  {
+    "document_key": "tool_custody_voucher",
+    "title": "Tool Custody and Return Voucher",
+    "revision": "00",
+    "status": "Planned"
   },
   {
     "document_key": "goods_receipt_voucher",
@@ -60,10 +60,7 @@
     "document_reference": "E.LOG.06",
     "title": "Internal Request",
     "revision": "00",
-    "status": "Active",
-    "target_type": "Print Format",
-    "target_name": "Internal Material Request",
-    "applies_to_doctype": "Internal Material Request"
+    "status": "Planned"
   },
   {
     "document_key": "equipment_register",
@@ -71,9 +68,9 @@
     "title": "Equipment Register",
     "revision": "00",
     "status": "Active",
-    "target_type": "Print Format",
+    "target_type": "Report",
     "target_name": "Equipment Register",
-    "applies_to_doctype": "Equipment Register Printout"
+    "applies_to_doctype": "Fleet Vehicle"
   },
   {
     "document_key": "preventive_maintenance_summary",
@@ -81,9 +78,9 @@
     "title": "Preventive Maintenance Summary",
     "revision": "00",
     "status": "Active",
-    "target_type": "Print Format",
+    "target_type": "Report",
     "target_name": "Preventive Maintenance Summary",
-    "applies_to_doctype": "Preventive Maintenance Summary Printout"
+    "applies_to_doctype": "Fleet Maintenance Plan"
   },
   {
     "document_key": "maintenance_job_card",
@@ -101,29 +98,26 @@
     "title": "Equipment History",
     "revision": "00",
     "status": "Active",
-    "target_type": "Print Format",
+    "target_type": "Report",
     "target_name": "Equipment History",
-    "applies_to_doctype": "Equipment History Printout"
+    "applies_to_doctype": "Fleet Vehicle"
   },
   {
     "document_key": "risk_opportunity_register",
     "document_reference": "E.MNG.11",
     "title": "Risk and Opportunity Register",
     "status": "Active",
-    "target_type": "Print Format",
+    "target_type": "Report",
     "target_name": "Risk and Opportunity Register",
-    "applies_to_doctype": "Risk Opportunity Register Printout",
+    "applies_to_doctype": "Risk Opportunity",
     "revision": "01"
   },
   {
     "document_key": "quality_kpi_register",
     "document_reference": "E.MNG.14",
     "title": "Maintenance KPIs and Objectives",
-    "status": "Active",
-    "revision": "00",
-    "target_type": "Print Format",
-    "target_name": "Maintenance KPI and Objectives",
-    "applies_to_doctype": "Quality Goal"
+    "status": "Planned",
+    "revision": "00"
   },
   {
     "document_key": "document_register",
@@ -134,11 +128,8 @@
   {
     "document_key": "quality_process_sheet",
     "title": "Maintenance and Logistics Process Profile",
-    "status": "Active",
+    "status": "Planned",
     "document_reference": "E.MNG.13",
-    "revision": "00",
-    "target_type": "Print Format",
-    "target_name": "Maintenance and Logistics Process Sheet",
-    "applies_to_doctype": "Quality Procedure"
+    "revision": "00"
   }
 ]
