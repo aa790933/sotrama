@@ -14,6 +14,11 @@ class FleetLogisticsPlan(Document):
         self._validate_submitted_allocations_are_immutable()
         if self.docstatus == 0 and self.status != "Draft":
             frappe.throw(_("A draft Fleet Logistics Plan must remain in Draft status."))
+        # Frappe validates before before_submit runs, and has already flipped
+        # docstatus to 1 by then. Promoting here keeps the Draft rule for stored
+        # drafts without forbidding the submit itself.
+        if self.docstatus == 1 and self.status == "Draft":
+            self.status = "Approved"
         if self.docstatus == 1 and self.status not in {"Approved", "Completed"}:
             frappe.throw(_("A submitted Fleet Logistics Plan must be Approved or Completed."))
         active_allocations = [

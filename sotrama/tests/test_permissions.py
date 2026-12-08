@@ -1027,6 +1027,8 @@ class TestOperationalTaskDriverLifecycle(IntegrationTestCase):
                 "end_odometer": 10,
                 "end_engine_hours": 1,
                 "service_performed": "Moved 400 cubic metres of spoil.",
+                "requester_name": "Test Requester",
+                "requester_function": "Site Supervisor",
             }
         )
 

@@ -977,7 +977,9 @@ class TestSotramaFleetFormConfiguration(IntegrationTestCase):
         settings = frappe.get_doc("Sotrama Settings", "Sotrama Settings")
         company_rows = [row for row in settings.get("print_templates", []) if row.company == company]
         defaults = json.loads(
-            Path(frappe.get_app_path("sotrama")).joinpath("print_template_defaults.json").read_text()
+            Path(frappe.get_app_path("sotrama"))
+            .joinpath("sotrama", "print_template_defaults.json")
+            .read_text()
         )
         expected_keys = {row["document_key"] for row in defaults}
         actual_keys = {row.document_key for row in company_rows}

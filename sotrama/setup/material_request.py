@@ -3,6 +3,7 @@
 import frappe
 from frappe import _
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.utils import cint
 
 INTERNAL_REQUEST_FIELD_MARKER = "Managed by Sotrama — Internal Material Request integration."
 INTERNAL_REQUEST_WORKFLOW = "Sotrama Internal Material Request Workflow"
@@ -99,6 +100,46 @@ def ensure_material_request_permissions() -> None:
         frappe.clear_cache(doctype="Material Request")
 
 
+def _workflow_matches(workflow, states, transitions) -> bool:
+    """Return whether the stored workflow already holds the wanted definition.
+
+    Saving an unchanged workflow still runs ``Workflow.on_update``, which
+    re-attempts to create the ``workflow_state`` Custom Field. Inside one process,
+    Frappe defers clearing that metadata until commit, so the second save sees a
+    stale meta and hits a duplicate-name IntegrityError. Skipping the no-op save
+    keeps ``initialize_app`` and the after-migrate reconcile safe to call twice.
+    """
+    if (
+        not cint(workflow.is_active)
+        or not cint(workflow.override_status)
+        or cint(workflow.send_email_alert)
+        or workflow.workflow_state_field != "workflow_state"
+    ):
+        return False
+
+    stored_states = [
+        (row.state, cint(row.doc_status), row.allow_edit) for row in workflow.get("states", [])
+    ]
+    wanted_states = [
+        (state, cint(docstatus), role) for state, docstatus, role, _style in states
+    ]
+    if stored_states != wanted_states:
+        return False
+
+    stored_transitions = [
+        (
+            row.state,
+            row.action,
+            row.next_state,
+            row.allowed,
+            row.condition or "",
+            cint(row.allow_self_approval),
+        )
+        for row in workflow.get("transitions", [])
+    ]
+    return stored_transitions == list(transitions)
+
+
 def _ensure_workflow_state(state: str, style: str = "Info") -> None:
     if not frappe.db.exists("Workflow State", state):
         frappe.get_doc(
@@ -176,6 +217,9 @@ def ensure_internal_request_workflow() -> None:
         ("Rejected", "Revise Request", "Draft", "Sotrama Requester",
          "doc.owner == frappe.session.user", 1),
     ]
+    if exists and _workflow_matches(workflow, states, transitions):
+        return
+
     for _state, action, _next_state, _role, _condition, _self_approval in transitions:
         _ensure_workflow_action(action)
 
