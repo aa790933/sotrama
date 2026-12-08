@@ -1,7 +1,7 @@
 """Equipment register for preventive maintenance."""
 
 import frappe
-from frappe import _
+from frappe import N_, _
 
 
 def execute(filters=None):
@@ -36,17 +36,19 @@ def execute(filters=None):
             "width": width,
             **({"options": options} if options else {}),
         }
+        # N_ marks each label for extraction while _(label) translates it at
+        # render time; babel never follows a variable back to this table.
         for label, field, fieldtype, options, width in (
-            ("Equipment Record ID", "name", "Link", "Fleet Vehicle", 120),
-            ("Registration / Fleet Number", "license_plate", "Data", None, 145),
-            ("Vehicle / Equipment Category", "vehicle_category", "Data", None, 150),
-            ("Make", "vehicle_make", "Link", "Vehicle Make", 110),
-            ("Model", "model", "Link", "Vehicle Model", 120),
-            ("Year of Manufacture", "year_of_manufacture", "Int", None, 100),
-            ("Chassis Number", "chassis_no", "Data", None, 135),
-            ("Current Location", "current_location", "Data", None, 145),
-            ("Department", "department", "Link", "Department", 120),
-            ("Company", "company", "Link", "Company", 130),
+            (N_("Equipment Record ID"), "name", "Link", "Fleet Vehicle", 120),
+            (N_("Registration / Fleet Number"), "license_plate", "Data", None, 145),
+            (N_("Vehicle / Equipment Category"), "vehicle_category", "Data", None, 150),
+            (N_("Make"), "vehicle_make", "Link", "Vehicle Make", 110),
+            (N_("Model"), "model", "Link", "Vehicle Model", 120),
+            (N_("Year of Manufacture"), "year_of_manufacture", "Int", None, 100),
+            (N_("Chassis Number"), "chassis_no", "Data", None, 135),
+            (N_("Current Location"), "current_location", "Data", None, 145),
+            (N_("Department"), "department", "Link", "Department", 120),
+            (N_("Company"), "company", "Link", "Company", 130),
         )
     ]
     return columns, rows

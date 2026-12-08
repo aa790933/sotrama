@@ -3,6 +3,7 @@
 import frappe
 from frappe import _
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.utils import cint
 
 INTERNAL_REQUEST_FIELD_MARKER = "Managed by Sotrama — Internal Material Request integration."
 INTERNAL_REQUEST_WORKFLOW = "Sotrama Internal Material Request Workflow"
@@ -56,7 +57,14 @@ def ensure_internal_material_request_fields() -> int:
 
 
 def ensure_material_request_permissions() -> None:
-    """Grant only the standard Material Request permissions needed by the approval roles."""
+    """Grant the Material Request permissions the approval roles need.
+
+    ``frappe.permissions.add_permission`` returns early once a row exists for the
+    role, level and if-owner combination, so granting one permission type per
+    call only ever set the first one. Grant the whole set on that single Custom
+    DocPerm row instead. Frappe refuses Submit without Write, and every role that
+    acts on the workflow needs Write to save the document it moves.
+    """
     if not frappe.db.exists("DocType", "Material Request"):
         return
     from frappe.permissions import add_permission, setup_custom_perms
@@ -64,18 +72,72 @@ def ensure_material_request_permissions() -> None:
     setup_custom_perms("Material Request")
     grants = {
         "Sotrama Requester": ("read", "write", "create", "print"),
-        "Sotrama Hierarchical Approver": ("read", "print"),
-        "Sotrama Request Processor": ("read", "print"),
-        "Sotrama General Manager": ("read", "submit", "print"),
+        "Sotrama Hierarchical Approver": ("read", "write", "print"),
+        "Sotrama Request Processor": ("read", "write", "print"),
+        "Sotrama General Manager": ("read", "write", "submit", "print"),
     }
+    changed = False
     for role, permission_types in grants.items():
         if not frappe.db.exists("Role", role):
             continue
         filters = {"parent": "Material Request", "role": role, "permlevel": 0, "if_owner": 0}
+        permission_name = frappe.db.get_value("Custom DocPerm", filters, "name")
+        if not permission_name:
+            add_permission("Material Request", role, 0, permission_types[0])
+            permission_name = frappe.db.get_value("Custom DocPerm", filters, "name")
+            changed = True
+        if not permission_name:
+            continue
         for permission_type in permission_types:
             if frappe.db.get_value("Custom DocPerm", filters, permission_type):
                 continue
-            add_permission("Material Request", role, 0, permission_type)
+            frappe.db.set_value(
+                "Custom DocPerm", permission_name, permission_type, 1, update_modified=False
+            )
+            changed = True
+
+    if changed:
+        frappe.clear_cache(doctype="Material Request")
+
+
+def _workflow_matches(workflow, states, transitions) -> bool:
+    """Return whether the stored workflow already holds the wanted definition.
+
+    Saving an unchanged workflow still runs ``Workflow.on_update``, which
+    re-attempts to create the ``workflow_state`` Custom Field. Inside one process,
+    Frappe defers clearing that metadata until commit, so the second save sees a
+    stale meta and hits a duplicate-name IntegrityError. Skipping the no-op save
+    keeps ``initialize_app`` and the after-migrate reconcile safe to call twice.
+    """
+    if (
+        not cint(workflow.is_active)
+        or not cint(workflow.override_status)
+        or cint(workflow.send_email_alert)
+        or workflow.workflow_state_field != "workflow_state"
+    ):
+        return False
+
+    stored_states = [
+        (row.state, cint(row.doc_status), row.allow_edit) for row in workflow.get("states", [])
+    ]
+    wanted_states = [
+        (state, cint(docstatus), role) for state, docstatus, role, _style in states
+    ]
+    if stored_states != wanted_states:
+        return False
+
+    stored_transitions = [
+        (
+            row.state,
+            row.action,
+            row.next_state,
+            row.allowed,
+            row.condition or "",
+            cint(row.allow_self_approval),
+        )
+        for row in workflow.get("transitions", [])
+    ]
+    return stored_transitions == list(transitions)
 
 
 def _ensure_workflow_state(state: str, style: str = "Info") -> None:
@@ -155,6 +217,9 @@ def ensure_internal_request_workflow() -> None:
         ("Rejected", "Revise Request", "Draft", "Sotrama Requester",
          "doc.owner == frappe.session.user", 1),
     ]
+    if exists and _workflow_matches(workflow, states, transitions):
+        return
+
     for _state, action, _next_state, _role, _condition, _self_approval in transitions:
         _ensure_workflow_action(action)
 

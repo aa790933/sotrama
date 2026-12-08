@@ -14,7 +14,14 @@ class FleetLogisticsPlan(Document):
         self._validate_submitted_allocations_are_immutable()
         if self.docstatus == 0 and self.status != "Draft":
             frappe.throw(_("A draft Fleet Logistics Plan must remain in Draft status."))
-        if self.docstatus == 1 and self.status not in {"Approved", "Completed"}:
+        # Frappe validates after flipping docstatus but before before_submit runs,
+        # and before_submit is what turns a Draft into an Approved plan. Accept the
+        # transient Draft on the submitting save only; a plan saved later while
+        # still Draft is still rejected.
+        submitting = getattr(self, "_action", None) == "submit"
+        if self.docstatus == 1 and self.status not in {"Approved", "Completed"} and not (
+            submitting and self.status == "Draft"
+        ):
             frappe.throw(_("A submitted Fleet Logistics Plan must be Approved or Completed."))
         active_allocations = [
             row for row in self.allocations or [] if row.status != "Cancelled"

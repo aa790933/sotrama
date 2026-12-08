@@ -832,6 +832,97 @@ class TestPackaging(unittest.TestCase):
                     missing.append(f"{path.parent.name}: {message!r}")
         self.assertEqual(missing, [], "renderer strings missing from the POT")
 
+    def test_report_column_labels_stay_extractable_and_translated(self):
+        """A report builds `_(label)` from a table, so mark each label with N_.
+
+        babel's python extractor only follows literal ``_(...)`` calls: a label
+        that lives in the column table and reaches ``_()`` through the loop
+        variable disappears from the POT, so ``update-po-files`` drops its
+        French translation and the report falls back to English. ``N_`` is
+        Frappe's extract-only marker (frappe.utils.translations.N_ returns the
+        message unchanged), so it feeds the catalogue without changing what
+        the renderer translates.
+        """
+        reports = (
+            "sotrama/tp/report/equipment_register/equipment_register.py",
+            "sotrama/tp/report/preventive_maintenance_summary/preventive_maintenance_summary.py",
+            "sotrama/tp/report/equipment_history/equipment_history.py",
+        )
+
+        def column_labels(tree):
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.ListComp) or not isinstance(
+                    node.elt, ast.Dict
+                ):
+                    continue
+                name = None
+                for key, value in zip(node.elt.keys, node.elt.values, strict=True):
+                    if (
+                        isinstance(key, ast.Constant)
+                        and key.value == "label"
+                        and isinstance(value, ast.Call)
+                        and isinstance(value.func, ast.Name)
+                        and value.func.id == "_"
+                        and value.args
+                        and isinstance(value.args[0], ast.Name)
+                    ):
+                        name = value.args[0].id
+                if name is None:
+                    continue
+                for generator in node.generators:
+                    if not isinstance(generator.target, ast.Tuple):
+                        continue
+                    targets = [
+                        element.id
+                        for element in generator.target.elts
+                        if isinstance(element, ast.Name)
+                    ]
+                    if name not in targets or not isinstance(
+                        generator.iter, (ast.Tuple, ast.List)
+                    ):
+                        continue
+                    index = targets.index(name)
+                    for row in generator.iter.elts:
+                        yield row.elts[index]
+
+        po_entries = {}
+        current_id = None
+        current_str = ""
+        field = None
+        for line in _source("sotrama/locale/fr.po").splitlines():
+            if line.startswith("msgctxt "):
+                current_id, current_str, field = None, "", None
+            elif line.startswith("msgid "):
+                if current_id is not None:
+                    po_entries[current_id] = current_str
+                current_id = json.loads(line[6:])
+                current_str, field = "", "id"
+            elif line.startswith("msgstr "):
+                current_str, field = json.loads(line[7:]), "str"
+            elif line.startswith('"') and field == "id":
+                current_id += json.loads(line)
+            elif line.startswith('"') and field == "str":
+                current_str += json.loads(line)
+        if current_id is not None:
+            po_entries[current_id] = current_str
+
+        for relative in reports:
+            labels = list(column_labels(ast.parse(_source(relative))))
+            self.assertTrue(labels, f"no column table found in {relative}")
+            for cell in labels:
+                with self.subTest(report=relative, line=cell.lineno):
+                    self.assertIsInstance(
+                        cell,
+                        ast.Call,
+                        f"{relative}:{cell.lineno} label must be marked with N_()",
+                    )
+                    self.assertEqual(cell.func.id, "N_")
+                    message = cell.args[0].value
+                    self.assertTrue(
+                        po_entries.get(message),
+                        f"{relative}:{cell.lineno} {message!r} has no French entry",
+                    )
+
     def test_doctype_fields_do_not_shadow_frappe_meta_methods(self):
         # Frappe v16.63.1 calls Meta.process() after loading the DocType.
         # A field named "process" shadows that bound method with its field value
@@ -1043,6 +1134,24 @@ class TestPackaging(unittest.TestCase):
         ):
             with self.subTest(path=relative):
                 self.assertTrue((APP_ROOT / relative).is_file())
+
+    def test_every_doctype_ships_its_controller_module(self):
+        """Frappe imports the module of every DocType it syncs.
+
+        ``DocType.on_update`` calls ``on_doctype_update`` through
+        ``load_doctype_module``, so a DocType JSON without its controller raises
+        ImportError while the app installs: ``bench install-app sotrama`` fails
+        before a single test runs.
+        """
+        for path in PACKAGE.rglob("doctype/*/*.json"):
+            record = json.loads(path.read_text(encoding="utf-8"))
+            if record.get("doctype") != "DocType":
+                continue
+            with self.subTest(doctype=record["name"]):
+                self.assertTrue(
+                    path.with_suffix(".py").is_file(),
+                    f"{record['name']} ships no controller module",
+                )
 
     def test_every_record_json_declares_its_name(self):
         for path in PACKAGE.rglob("*.json"):

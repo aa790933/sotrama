@@ -46,6 +46,6 @@
   {"role": "Sotrama Request Processor", "read": 1, "write": 1, "print": 1},
   {"role": "Sotrama General Manager", "read": 1, "write": 1, "submit": 1, "print": 1}
  ],
- "icon": "clipboard-check",
+ "icon": "file-input",
  "description": "Approval cover sheet linked to the standard ERPNext Material Request. The standard request remains the source of truth for items, warehouses, quantities and fulfilment."
 }

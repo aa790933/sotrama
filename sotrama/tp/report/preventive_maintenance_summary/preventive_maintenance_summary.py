@@ -1,7 +1,7 @@
 """Current preventive maintenance plan and meter summary."""
 
 import frappe
-from frappe import _
+from frappe import N_, _
 from frappe.utils import flt, getdate, strip_html_tags, today
 
 
@@ -164,29 +164,31 @@ def get_columns():
             "width": width,
             **({"options": options[field]} if field in options else {}),
         }
+        # N_ marks each label for extraction while _(label) translates it at
+        # render time; babel never follows a variable back to this table.
         for label, field, width in (
-            ("Equipment", "vehicle", 120),
-            ("Registration / Fleet Number", "license_plate", 145),
-            ("Make", "vehicle_make", 110),
-            ("Model", "model", 120),
-            ("Company", "company", 130),
-            ("Current Odometer (km)", "current_odometer", 115),
-            ("Current Engine Hours", "current_engine_hours", 115),
-            ("Service / Inspection Required", "job_type", 165),
-            ("Job Category", "job_category", 110),
-            ("Service Description", "service_description", 200),
-            ("Due Status", "due_status", 105),
-            ("Standard Labour Hours", "standard_labour_hours", 120),
-            ("Interval Type", "schedule_type", 100),
-            ("Interval Months", "interval_months", 100),
-            ("Interval (km)", "interval_km", 100),
-            ("Interval (Engine Hours)", "interval_hours", 125),
-            ("Next Due Date", "next_due_date", 105),
-            ("Next Due Odometer (km)", "next_due_odometer", 120),
-            ("Next Due Engine Hours", "next_due_engine_hours", 120),
-            ("Last Service Date", "last_service_date", 105),
-            ("Last Service Odometer (km)", "last_service_odometer", 120),
-            ("Last Service Engine Hours", "last_service_engine_hours", 125),
-            ("Maintenance Plan", "plan", 150),
+            (N_("Equipment"), "vehicle", 120),
+            (N_("Registration / Fleet Number"), "license_plate", 145),
+            (N_("Make"), "vehicle_make", 110),
+            (N_("Model"), "model", 120),
+            (N_("Company"), "company", 130),
+            (N_("Current Odometer (km)"), "current_odometer", 115),
+            (N_("Current Engine Hours"), "current_engine_hours", 115),
+            (N_("Service / Inspection Required"), "job_type", 165),
+            (N_("Job Category"), "job_category", 110),
+            (N_("Service Description"), "service_description", 200),
+            (N_("Due Status"), "due_status", 105),
+            (N_("Standard Labour Hours"), "standard_labour_hours", 120),
+            (N_("Interval Type"), "schedule_type", 100),
+            (N_("Interval Months"), "interval_months", 100),
+            (N_("Interval (km)"), "interval_km", 100),
+            (N_("Interval (Engine Hours)"), "interval_hours", 125),
+            (N_("Next Due Date"), "next_due_date", 105),
+            (N_("Next Due Odometer (km)"), "next_due_odometer", 120),
+            (N_("Next Due Engine Hours"), "next_due_engine_hours", 120),
+            (N_("Last Service Date"), "last_service_date", 105),
+            (N_("Last Service Odometer (km)"), "last_service_odometer", 120),
+            (N_("Last Service Engine Hours"), "last_service_engine_hours", 125),
+            (N_("Maintenance Plan"), "plan", 150),
         )
     ]

@@ -94,13 +94,13 @@ def sotrama_logistics_plan_grid(doc):
         "Fleet Vehicle",
         filters={"name": ["in", vehicle_names], "company": company},
         fields=["name", "license_plate", "vehicle_make", "model"],
-        limit_page_length=500,
+        limit=500,
     ) if vehicle_names else []
     drivers = frappe.get_list(
         "Fleet Driver",
         filters={"name": ["in", driver_names], "company": company},
         fields=["name", "driver_name"],
-        limit_page_length=500,
+        limit=500,
     ) if driver_names else []
     vehicles_by_name = {row.name: row for row in vehicles}
     drivers_by_name = {row.name: row.driver_name for row in drivers}
@@ -177,7 +177,7 @@ def sotrama_equipment_register_rows(doc):
             "department",
         ],
         order_by="license_plate asc",
-        limit_page_length=5000,
+        limit=5000,
     )
     return [
         frappe._dict(
@@ -188,7 +188,7 @@ def sotrama_equipment_register_rows(doc):
             assignment=row.current_location or row.department or "",
             vehicle=row.name,
         )
-        for index, row in enumerate(rows, start=1)
+        for index, row in enumerate(rows, 1)
     ]
 
 
@@ -218,14 +218,14 @@ def sotrama_preventive_maintenance_rows(doc):
             "next_due_engine_hours",
         ],
         order_by="schedule_type asc, job_type asc",
-        limit_page_length=1000,
+        limit=1000,
     )
     job_types = sorted({row.job_type for row in plans if row.job_type})
     descriptions = frappe.get_list(
         "Maintenance Job Type",
         filters={"name": ["in", job_types]},
         fields=["name", "description"],
-        limit_page_length=500,
+        limit=500,
     ) if job_types else []
     descriptions_by_name = {row.name: _plain(row.description) for row in descriptions}
 
@@ -274,7 +274,7 @@ def sotrama_equipment_history_rows(doc):
         filters=filters,
         fields=["name", "job_date", "job_nature", "work_performed", "diagnosis", "supplier", "total_cost", "notes", "downtime_hours"],
         order_by="job_date asc, name asc",
-        limit_page_length=1000,
+        limit=1000,
     )
     output = []
     for summary in jobs:
@@ -289,13 +289,8 @@ def sotrama_equipment_history_rows(doc):
         )
         labour_hours = sum(flt(row.hours) for row in job.get("labour_lines", []))
         parts = [
-            "{0} × {1}".format(row.item_name or row.item, flt(row.quantity))
+            f"{row.item_name or row.item} × {flt(row.quantity)}"
             for row in job.get("parts_used", [])
-        ]
-        subcontracting = [
-            _plain(row.description)
-            for row in job.get("other_costs", [])
-            if row.get("description")
         ]
         output.append(
             frappe._dict(
@@ -334,7 +329,7 @@ def sotrama_risk_register_rows(doc):
         filters={"company": company, "process_reference": ["in", process_step_names]},
         fields=["name", "risk_type", "risk_description", "evaluation", "action_plan", "deadline", "responsible", "evidence_record"],
         order_by="creation asc, name asc",
-        limit_page_length=1000,
+        limit=1000,
     )
     return [
         frappe._dict(
@@ -359,7 +354,7 @@ def sotrama_quality_review_history(doc):
         filters={"goal": doc.name, "sotrama_company": company},
         fields=["name", "date", "status", "additional_information"],
         order_by="date desc, creation desc",
-        limit_page_length=3,
+        limit=3,
     )
     output = []
     for summary in reversed(reviews):
@@ -399,7 +394,7 @@ def sotrama_quality_procedure_goals(doc):
         filters={"procedure": doc.name},
         fields=["name", "goal", "frequency", "date", "weekday"],
         order_by="name asc",
-        limit_page_length=500,
+        limit=500,
     )
     output = []
     for summary in goals:

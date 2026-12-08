@@ -189,11 +189,19 @@ def ensure_print_templates_for_company(company: str) -> int:
             continue
 
         row = {**default, "company": company}
-        if row.get("status") == "Active":
-            if not row.get("target_type") or not row.get("target_name") or not frappe.db.exists(
-                row["target_type"], row["target_name"]
-            ):
-                row.update({"status": "Planned", "target_type": None, "target_name": None, "applies_to_doctype": None})
+        if row.get("status") == "Active" and (
+            not row.get("target_type")
+            or not row.get("target_name")
+            or not frappe.db.exists(row["target_type"], row["target_name"])
+        ):
+            row.update(
+                {
+                    "status": "Planned",
+                    "target_type": None,
+                    "target_name": None,
+                    "applies_to_doctype": None,
+                }
+            )
         settings.append("print_templates", row)
         existing_keys.add((company, key))
         added += 1

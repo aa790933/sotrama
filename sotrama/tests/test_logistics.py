@@ -934,7 +934,12 @@ class TestFleetLogisticsPlan(IntegrationTestCase):
         get_value.assert_not_called()
 
     def test_completed_operational_task_requires_requester_identity(self):
-        task = frappe._dict(status="Completed", requester_name="", requester_function="")
+        task = frappe._dict(
+            status="Completed",
+            requester_name="",
+            requester_function="",
+            _validate_ready_for_submission=lambda: None,
+        )
         with self.assertRaisesRegex(
             frappe.ValidationError,
             "Requester Name and Requester Function are required",

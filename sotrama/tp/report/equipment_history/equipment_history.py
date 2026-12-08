@@ -1,7 +1,7 @@
 """Submitted maintenance interventions for equipment history."""
 
 import frappe
-from frappe import _
+from frappe import N_, _
 
 
 def execute(filters=None):
@@ -77,22 +77,24 @@ def get_job_nature_flags(job_nature):
 def get_columns():
     return [
         {"label": _(label), "fieldname": field, "fieldtype": typ, "width": width, **({"options": options} if options else {})}
+        # N_ marks each label for extraction while _(label) translates it at
+        # render time; babel never follows a variable back to this table.
         for label, field, typ, options, width in (
-            ("Equipment", "vehicle", "Link", "Fleet Vehicle", 120),
-            ("Registration", "license_plate", "Data", None, 110),
-            ("Company", "company", "Link", "Company", 130),
-            ("Intervention Date", "date", "Date", None, 110),
-            ("Technician(s)", "technician", "Data", None, 120),
-            ("Nature", "nature", "Data", None, 110),
-            ("Description", "description", "Data", None, 220),
-            ("Intervention Reference", "job_card", "Link", "Maintenance Job Card", 150),
-            ("Spare Parts", "parts", "Data", None, 180),
-            ("Intervention Hours", "hours", "Float", None, 120),
-            ("Subcontractor", "subcontractor", "Link", "Supplier", 120),
-            ("Intervention Cost", "cost", "Currency", "company_currency", 130),
-            ("Observations / Linked Breakdown", "observations", "Data", None, 150),
-            ("Preventive", "preventive", "Check", None, 70),
-            ("Corrective", "corrective", "Check", None, 70),
-            ("Downtime (h)", "downtime_hours", "Float", None, 110),
+            (N_("Equipment"), "vehicle", "Link", "Fleet Vehicle", 120),
+            (N_("Registration"), "license_plate", "Data", None, 110),
+            (N_("Company"), "company", "Link", "Company", 130),
+            (N_("Intervention Date"), "date", "Date", None, 110),
+            (N_("Technician(s)"), "technician", "Data", None, 120),
+            (N_("Nature"), "nature", "Data", None, 110),
+            (N_("Description"), "description", "Data", None, 220),
+            (N_("Intervention Reference"), "job_card", "Link", "Maintenance Job Card", 150),
+            (N_("Spare Parts"), "parts", "Data", None, 180),
+            (N_("Intervention Hours"), "hours", "Float", None, 120),
+            (N_("Subcontractor"), "subcontractor", "Link", "Supplier", 120),
+            (N_("Intervention Cost"), "cost", "Currency", "company_currency", 130),
+            (N_("Observations / Linked Breakdown"), "observations", "Data", None, 150),
+            (N_("Preventive"), "preventive", "Check", None, 70),
+            (N_("Corrective"), "corrective", "Check", None, 70),
+            (N_("Downtime (h)"), "downtime_hours", "Float", None, 110),
         )
     ]
