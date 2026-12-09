@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  Sotrama\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-08 06:26+0000\n"
+"POT-Creation-Date: 2026-12-09 05:11+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -2247,21 +2247,6 @@ msgstr "Détails du document"
 msgid "Document Identity"
 msgstr "Identification du document"
 
-#. Label in Builder Beta Print Format 'Goods Receipt Voucher'
-#. Label in Builder Beta Print Format 'Logistics Plan'
-#. Label in Builder Beta Print Format 'Maintenance Job Card'
-#. Label in Builder Beta Print Format 'Material Issue Voucher'
-#. Label in Builder Beta Print Format 'Operational Task Record'
-#. Label in Builder Beta Print Format 'Stock Transfer Voucher'
-#: sotrama/tp/print_format/goods_receipt_voucher/goods_receipt_voucher.json:20
-#: sotrama/tp/print_format/logistics_plan/logistics_plan.json:20
-#: sotrama/tp/print_format/maintenance_job_card/maintenance_job_card.json:21
-#: sotrama/tp/print_format/material_issue_voucher/material_issue_voucher.json:20
-#: sotrama/tp/print_format/operational_task_record/operational_task_record.json:20
-#: sotrama/tp/print_format/stock_transfer_voucher/stock_transfer_voucher.json:20
-msgid "Document Metadata"
-msgstr "Métadonnées du document"
-
 #. Label of the owner (Link) field in DocType 'Controlled Document Register'
 #: sotrama/tp/doctype/controlled_document_register/controlled_document_register.json
 msgid "Document Owner"
@@ -2271,10 +2256,22 @@ msgstr "Responsable du document"
 #. Template'
 #. Label of the document_reference (Data) field in DocType 'Controlled Document
 #. Register'
+#. HTML text in Builder Beta Print Format 'Goods Receipt Voucher'
+#. HTML text in Builder Beta Print Format 'Logistics Plan'
+#. HTML text in Builder Beta Print Format 'Maintenance Job Card'
+#. HTML text in Builder Beta Print Format 'Material Issue Voucher'
+#. HTML text in Builder Beta Print Format 'Operational Task Record'
 #. Label in Builder Beta Print Format 'Risk Opportunity Record'
+#. HTML text in Builder Beta Print Format 'Stock Transfer Voucher'
 #: sotrama/sotrama/doctype/sotrama_print_template/sotrama_print_template.json:28
 #: sotrama/tp/doctype/controlled_document_register/controlled_document_register.json
+#: sotrama/tp/print_format/goods_receipt_voucher/goods_receipt_voucher.json:20
+#: sotrama/tp/print_format/logistics_plan/logistics_plan.json:20
+#: sotrama/tp/print_format/maintenance_job_card/maintenance_job_card.json:21
+#: sotrama/tp/print_format/material_issue_voucher/material_issue_voucher.json:20
+#: sotrama/tp/print_format/operational_task_record/operational_task_record.json:20
 #: sotrama/tp/print_format/risk_opportunity_record/risk_opportunity_record.json:21
+#: sotrama/tp/print_format/stock_transfer_voucher/stock_transfer_voucher.json:20
 msgid "Document Reference"
 msgstr "Référence du document"
 
@@ -3665,7 +3662,8 @@ msgstr "Remis par"
 msgid "Handed Over To"
 msgstr "Remis à"
 
-#. Option for the 'Logistics Operation Type' (Select) field in DocType 'Operational Task'
+#. Option for the 'Logistics Operation Type' (Select) field in DocType
+#. 'Operational Task'
 #: sotrama/tp/doctype/operational_task/operational_task.json:148
 msgid "Handling"
 msgstr "Manutention"
@@ -4434,15 +4432,16 @@ msgstr "Date de délivrance du permis"
 msgid "License Number"
 msgstr "Numéro du permis"
 
-#. Option for the 'Logistics Operation Type' (Select) field in DocType 'Operational Task'
-#: sotrama/tp/doctype/operational_task/operational_task.json:148
-msgid "Lifting"
-msgstr "Levage"
-
 #: sotrama/tp/report/fleet_cost_analysis/fleet_cost_analysis.py:39
 #: sotrama/tp/report/upcoming_document_expiries/upcoming_document_expiries.py:21
 msgid "License Plate"
 msgstr "Immatriculation / N° de parc"
+
+#. Option for the 'Logistics Operation Type' (Select) field in DocType
+#. 'Operational Task'
+#: sotrama/tp/doctype/operational_task/operational_task.json:148
+msgid "Lifting"
+msgstr "Levage"
 
 #. Option for the 'Weight Class (Optional)' (Select) field in DocType 'Fleet
 #. Vehicle'
@@ -5011,14 +5010,14 @@ msgstr "Le planning suivant et la dernière fiche d'intervention sont gérés pa
 msgid "Next recurring schedule generated when this plan is completed."
 msgstr "Plan récurrent suivant, généré lorsque le plan actuel est clôturé."
 
-#: sotrama/sotrama/doctype/sotrama_settings/sotrama_settings.py:111
-msgid "No Missing Job Titles"
-msgstr "Aucun intitulé de poste manquant"
-
 #. Option for the 'Service Done' (Select) field in DocType 'Operational Task'
 #: sotrama/tp/doctype/operational_task/operational_task.json:162
 msgid "No"
 msgstr "Non"
+
+#: sotrama/sotrama/doctype/sotrama_settings/sotrama_settings.py:111
+msgid "No Missing Job Titles"
+msgstr "Aucun intitulé de poste manquant"
 
 #: sotrama/tp/doctype/operational_task/operational_task.py:113
 #, python-brace-format
@@ -5498,10 +5497,13 @@ msgstr "L'origine et la destination sont obligatoires pour une tâche de transpo
 #. Option for the 'Processing Method' (Select) field in DocType 'Internal
 #. Material Request'
 #. Option for the 'Category' (Select) field in DocType 'Job Card Other Cost'
+#. Option for the 'Logistics Operation Type' (Select) field in DocType
+#. 'Operational Task'
 #: sotrama/tp/doctype/controlled_document_register/controlled_document_register.json
 #: sotrama/tp/doctype/internal_material_request/internal_material_request.json:9
 #: sotrama/tp/doctype/internal_material_request/internal_material_request.json:22
 #: sotrama/tp/doctype/job_card_other_cost/job_card_other_cost.json:26
+#: sotrama/tp/doctype/operational_task/operational_task.json:148
 msgid "Other"
 msgstr "Autre"
 
@@ -6677,7 +6679,7 @@ msgstr "Le nom du demandeur, sa fonction et l'objet sont obligatoires avant la s
 msgid "Requester Observations"
 msgstr "Observations du demandeur"
 
-#. Label in Builder Beta Print Format 'Operational Task Record'
+#. HTML text in Builder Beta Print Format 'Operational Task Record'
 #: sotrama/tp/print_format/operational_task_record/operational_task_record.json:20
 msgid "Requester Signature"
 msgstr "Signature du demandeur"
@@ -7056,8 +7058,20 @@ msgstr "Consultez les prochaines échéances des documents et les rapports de ma
 
 #. Label of the revision (Data) field in DocType 'Sotrama Print Template'
 #. Label of the revision (Data) field in DocType 'Controlled Document Register'
+#. HTML text in Builder Beta Print Format 'Goods Receipt Voucher'
+#. HTML text in Builder Beta Print Format 'Logistics Plan'
+#. HTML text in Builder Beta Print Format 'Maintenance Job Card'
+#. HTML text in Builder Beta Print Format 'Material Issue Voucher'
+#. HTML text in Builder Beta Print Format 'Operational Task Record'
+#. HTML text in Builder Beta Print Format 'Stock Transfer Voucher'
 #: sotrama/sotrama/doctype/sotrama_print_template/sotrama_print_template.json:42
 #: sotrama/tp/doctype/controlled_document_register/controlled_document_register.json
+#: sotrama/tp/print_format/goods_receipt_voucher/goods_receipt_voucher.json:20
+#: sotrama/tp/print_format/logistics_plan/logistics_plan.json:20
+#: sotrama/tp/print_format/maintenance_job_card/maintenance_job_card.json:21
+#: sotrama/tp/print_format/material_issue_voucher/material_issue_voucher.json:20
+#: sotrama/tp/print_format/operational_task_record/operational_task_record.json:20
+#: sotrama/tp/print_format/stock_transfer_voucher/stock_transfer_voucher.json:20
 msgid "Revision"
 msgstr "Révision"
 
@@ -8681,7 +8695,10 @@ msgid "Transferred Items"
 msgstr "Articles transférés"
 
 #. Option for the 'Task Type' (Select) field in DocType 'Operational Task'
+#. Option for the 'Logistics Operation Type' (Select) field in DocType
+#. 'Operational Task'
 #: sotrama/tp/doctype/operational_task/operational_task.json:37
+#: sotrama/tp/doctype/operational_task/operational_task.json:148
 msgid "Transport"
 msgstr "Transport"
 
