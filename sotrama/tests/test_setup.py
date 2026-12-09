@@ -501,6 +501,10 @@ class TestSotramaTranslations(IntegrationTestCase):
             ("Technical Specifications", "Caractéristiques techniques"),
             ("Driver / Operator", "Conducteur / opérateur"),
             ("Fleet Cost Analysis", "Analyse des coûts du parc"),
+            ("Handling", "Manutention"),
+            ("Lifting", "Levage"),
+            ("No", "Non"),
+            ("Yes", "Oui"),
             (
                 "Registration Certificate",
                 "Certificat d'immatriculation (carte grise)",
@@ -680,11 +684,12 @@ class TestSotramaTranslations(IntegrationTestCase):
 
             def check_print_format_content(value, location, path=path):
                 if isinstance(value, dict):
-                    # StaticText.html renders df.text only: a Static Text label is
-                    # never passed to _(), so it needs no catalogue entry.
+                    # StaticText.html renders df.text, and HTML.html renders its
+                    # prepared Jinja body: neither renderer passes df.label to _().
                     if value.get("label") and value.get("fieldtype") not in (
                         "Static Text",
                         "StaticText",
+                        "HTML",
                     ):
                         assert_translated(
                             value["label"],
@@ -1131,9 +1136,9 @@ class TestSotramaPatchMigrations(IntegrationTestCase):
         self.assertEqual(
             deleted_names,
             {
-                "Equipment Register",
-                "Preventive Maintenance Summary",
-                "Equipment History",
+                "E.MNT.01 Equipment Register",
+                "E.MNT.02 Preventive Maintenance Summary",
+                "E.MNT.04 Equipment History",
                 "E.MNT.03 - Fiche d'intervention de maintenance",
                 "Maintenance Job Card Report",
             },

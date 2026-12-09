@@ -13,12 +13,13 @@ shared line for the whole file.
 The strings are exactly the ones the runtime templates pass to ``_()``:
 
 * ``templates/print_format/print_format.html`` — ``_(section.label)``
-* ``templates/print_format/macros/{Data,Image,AttachImage,Repeater,Signature,
-  Table}.html`` — ``_(df.label)`` and ``_(column.label)``
-* ``templates/print_format/macros/StaticText.html`` — ``_(line)`` for every
-  line of ``df.text``; that macro renders no label, so a Static Text ``label``
+* Print-format field macros — _(df.label) and _(column.label)
+* StaticText.html — _(line) for every line of df.text; that macro renders no
+  label, so a Static Text label
   (Frappe HR ships 19 such builder labels, all literally "Text") is never
-  passed to ``_()`` and is not extracted here.
+  passed to _() and is not extracted here;
+* HTML.html — literal _('message') calls inside the field's Jinja body; its
+  Builder Beta label is not rendered.
 """
 
 import json
@@ -31,6 +32,7 @@ import re
 # a digit are treated as codes.
 _DOCUMENT_CODE = re.compile(r"[A-Z0-9][A-Z0-9._/-]*\Z")
 _DIGIT = re.compile(r"\d")
+_JINJA_TRANSLATION = re.compile(r"""_[(]\s*(['"])(.*?)\1\s*[)]""")
 
 
 def _is_translatable(value):
@@ -141,6 +143,18 @@ def extract(fileobj, *args, **kwargs):
                             message,
                             [f"Static text in Builder Beta Print Format '{format_name}'"],
                         )
+            elif fieldtype == "HTML":
+                # HTML.html renders the prepared Jinja body, not df.label.
+                html = value.get("html") or ""
+                for match in _JINJA_TRANSLATION.finditer(html):
+                    message = match.group(2).strip()
+                    if _is_translatable(message):
+                        yield (
+                            location("html", html),
+                            "_",
+                            message,
+                            [f"HTML text in Builder Beta Print Format '{format_name}'"],
+                        )
             elif isinstance(label := value.get("label"), str) and _is_translatable(label):
                 yield (
                     location("label", label),
@@ -149,7 +163,7 @@ def extract(fileobj, *args, **kwargs):
                     [f"Label in Builder Beta Print Format '{format_name}'"],
                 )
             for key, child in value.items():
-                if key not in {"label", "text"}:
+                if key not in {"label", "text", "html"}:
                     yield from walk(child)
         elif isinstance(value, list):
             for child in value:

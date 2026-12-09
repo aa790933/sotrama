@@ -3665,6 +3665,11 @@ msgstr "Remis par"
 msgid "Handed Over To"
 msgstr "Remis à"
 
+#. Option for the 'Logistics Operation Type' (Select) field in DocType 'Operational Task'
+#: sotrama/tp/doctype/operational_task/operational_task.json:148
+msgid "Handling"
+msgstr "Manutention"
+
 #. Label of the has_critical_defect (Check) field in DocType 'Vehicle
 #. Inspection'
 #: sotrama/tp/doctype/vehicle_inspection/vehicle_inspection.json:133
@@ -4429,6 +4434,11 @@ msgstr "Date de délivrance du permis"
 msgid "License Number"
 msgstr "Numéro du permis"
 
+#. Option for the 'Logistics Operation Type' (Select) field in DocType 'Operational Task'
+#: sotrama/tp/doctype/operational_task/operational_task.json:148
+msgid "Lifting"
+msgstr "Levage"
+
 #: sotrama/tp/report/fleet_cost_analysis/fleet_cost_analysis.py:39
 #: sotrama/tp/report/upcoming_document_expiries/upcoming_document_expiries.py:21
 msgid "License Plate"
@@ -5004,6 +5014,11 @@ msgstr "Plan récurrent suivant, généré lorsque le plan actuel est clôturé.
 #: sotrama/sotrama/doctype/sotrama_settings/sotrama_settings.py:111
 msgid "No Missing Job Titles"
 msgstr "Aucun intitulé de poste manquant"
+
+#. Option for the 'Service Done' (Select) field in DocType 'Operational Task'
+#: sotrama/tp/doctype/operational_task/operational_task.json:162
+msgid "No"
+msgstr "Non"
 
 #: sotrama/tp/doctype/operational_task/operational_task.py:113
 #, python-brace-format
@@ -9189,6 +9204,11 @@ msgstr "Année de fabrication"
 msgid "Year the vehicle was manufactured"
 msgstr "Année de fabrication du véhicule."
 
+#. Option for the 'Service Done' (Select) field in DocType 'Operational Task'
+#: sotrama/tp/doctype/operational_task/operational_task.json:162
+msgid "Yes"
+msgstr "Oui"
+
 #: sotrama/permissions.py:1200
 msgid "You do not have Company-scoped read access to this Driver record."
 msgstr "Vous ne disposez pas d'un accès en lecture à cette fiche Conducteur dans le périmètre de sa société."
@@ -9243,17 +9263,6 @@ msgstr "Vous avez besoin d'un accès en écriture au parent du parc d'origine av
 #, python-brace-format
 msgid "[Vehicle Inspection] {0} — {1}"
 msgstr "[Contrôle du véhicule] {0} — {1}"
-
-#. Option for the 'Logistics Operation Type' (Select) field in DocType
-#. 'Operational Task'
-#: sotrama/tp/doctype/operational_task/operational_task.json:148
-msgid "\\nTransport\\nLifting\\nHandling\\nOther"
-msgstr "\\nTransport\\nLevage\\nManutention\\nAutre"
-
-#. Option for the 'Service Done' (Select) field in DocType 'Operational Task'
-#: sotrama/tp/doctype/operational_task/operational_task.json:162
-msgid "\\nYes\\nNo"
-msgstr "\\nOui\\nNon"
 
 #: sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.py:413
 msgid "an unresolved Breakdown Incident"

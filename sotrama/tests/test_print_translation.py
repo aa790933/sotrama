@@ -183,24 +183,73 @@ def _fields_used(layout):
     return used
 
 
-def _renderer_strings(layout):
-    """Yield (kind, message) for every string the templates pass to _()."""
-    def walk(value):
+def _renderer_strings(layout, doc):
+    """Yield only strings the installed Frappe print templates pass to ``_()``."""
+
+    def section_has_content(section):
+        """Mirror the labelled-section visibility check in print_format.html."""
+        for column in section.get("columns") or []:
+            for field in column.get("fields") or []:
+                if field.get("_hidden"):
+                    continue
+                fieldtype = field.get("fieldtype")
+                if fieldtype in CONTENT_FIELDTYPES:
+                    return True
+                if fieldtype == "Static Text":
+                    if (field.get("text") or "").strip():
+                        return True
+                elif fieldtype == "Typst":
+                    if (field.get("typst") or "").strip():
+                        return True
+                elif fieldtype == "Repeater":
+                    if field.get("source") and doc.get(field["source"]):
+                        return True
+                elif fieldtype == "Table":
+                    rows = field.get("_rows")
+                    if rows is None:
+                        rows = doc.get(field.get("fieldname"))
+                    if rows and field.get("table_columns"):
+                        return True
+                elif field.get("_value") or doc.get(field.get("fieldname")):
+                    return True
+        return False
+
+    def walk(value, *, is_section=False):
         if isinstance(value, dict):
             label = value.get("label")
-            # StaticText.html renders df.text only; its builder label never reaches _().
+            fieldtype = value.get("fieldtype")
+            # StaticText renders df.text; HTML renders its Jinja body. Neither
+            # renderer displays the builder-only field label.
             if (
-                value.get("fieldtype") not in ("Static Text", "StaticText")
+                fieldtype not in ("Static Text", "StaticText", "HTML")
                 and isinstance(label, str)
                 and label.strip()
+                and (not is_section or section_has_content(value))
             ):
                 yield "label", label
-            if value.get("fieldtype") in ("Static Text", "StaticText"):
+            if fieldtype in ("Static Text", "StaticText"):
                 for line in (value.get("text") or "").split("\n"):
-                    if line.strip():
+                    stripped = line.strip()
+                    # Signature rules are visual separators, not translatable text.
+                    if stripped and not re.fullmatch(r"[_\W]+", stripped):
                         yield "static", line
+            elif fieldtype == "HTML":
+                # Match the literal gettext calls used by Frappe's HTML renderer.
+                for match in re.finditer(
+                    r"""_\(\s*(['"])(.*?)\1\s*\)""", value.get("html") or ""
+                ):
+                    yield "html", match.group(2)
             for key, child in value.items():
-                if key not in {"label", "text", "section"}:
+                if key in {"label", "text", "html", "section"}:
+                    continue
+                # Table.html renders table_columns; the legacy ``fields`` list
+                # is not consulted by the Builder Beta table renderer.
+                if fieldtype == "Table" and key == "fields":
+                    continue
+                if key == "sections" and isinstance(child, list):
+                    for section in child:
+                        yield from walk(section, is_section=True)
+                else:
                     yield from walk(child)
         elif isinstance(value, list):
             for child in value:
@@ -226,9 +275,14 @@ class PrintTranslationRenderingTest(_PrintTestCase):
             catalogs = _catalogue()
         except ModuleNotFoundError:
             raise unittest.SkipTest("babel is not available here") from None
+        try:
+            from bs4 import BeautifulSoup
+        except ModuleNotFoundError:
+            raise unittest.SkipTest("beautifulsoup4 is not available here") from None
 
         cls.templates = templates
         cls.catalogs = catalogs
+        cls.BeautifulSoup = BeautifulSoup
         # staticmethod: a plain function on the class would receive self as msgid.
         cls.translator = staticmethod(_bind(catalogs))
         cls.environment = jinja2.Environment(
@@ -268,11 +322,36 @@ class PrintTranslationRenderingTest(_PrintTestCase):
 
     def _render(self, record):
         raw_layout = json.loads(record["format_data"])
-        expected = list(_renderer_strings(raw_layout))
         layout = _normalise(raw_layout)
+        doc = _Doc("Sotrama Print Fixture", layout)
+        expected = list(_renderer_strings(layout, doc))
+
+        # Mirror PrintFormatGenerator.prepare_html(): HTML fields are rendered
+        # before print_format.html consumes df._html. The metadata fixture makes
+        # the same translated labels observable without depending on site data.
+        self.environment.globals["sotrama_document_metadata"] = (
+            lambda _doc, _key: {
+                "document_reference": "SOTRAMA-REF-001",
+                "revision": "A",
+            }
+        )
+        for zone in (layout, layout.get("header"), layout.get("footer")):
+            if not isinstance(zone, dict):
+                continue
+            for section in zone.get("sections") or [zone]:
+                for column in section.get("columns") or []:
+                    for field in column.get("fields") or []:
+                        if field.get("fieldtype") == "HTML":
+                            rendered = self.environment.from_string(
+                                field.get("html") or ""
+                            ).render(doc=doc)
+                            field["_html"] = self.BeautifulSoup(
+                                f"<body>{rendered}</body>", "html5lib"
+                            ).body.decode_contents()
+
         context = {
             "layout": layout,
-            "doc": _Doc("Sotrama Print Fixture", layout),
+            "doc": doc,
             "legacy": False,
             "for_chrome": False,
             "repeat_frame": False,

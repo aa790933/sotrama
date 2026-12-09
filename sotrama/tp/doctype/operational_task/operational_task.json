@@ -145,7 +145,7 @@
    "label": "Logistics Operation Type",
    "fieldname": "logistics_operation_type",
    "fieldtype": "Select",
-   "options": "\\nTransport\\nLifting\\nHandling\\nOther",
+   "options": "\nTransport\nLifting\nHandling\nOther",
    "mandatory_depends_on": "eval:doc.status == 'Completed'"
   },
   {
@@ -159,7 +159,7 @@
    "label": "Service Done",
    "fieldname": "service_done",
    "fieldtype": "Select",
-   "options": "\\nYes\\nNo",
+   "options": "\nYes\nNo",
    "mandatory_depends_on": "eval:doc.status == 'Completed'"
   },
   {
