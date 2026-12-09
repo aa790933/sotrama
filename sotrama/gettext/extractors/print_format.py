@@ -19,7 +19,12 @@ The strings are exactly the ones the runtime templates pass to ``_()``:
   (Frappe HR ships 19 such builder labels, all literally "Text") is never
   passed to _() and is not extracted here;
 * HTML.html — literal _('message') calls inside the field's Jinja body; its
-  Builder Beta label is not rendered.
+  Builder Beta label is not rendered;
+* Table.html — _(df.label), _(column.label or column.fieldname) and the alt
+  text of image cells. The element's builder-time ``fields`` list and the
+  ``merged_fields`` labels are never passed to _(), so they are not extracted;
+* Barcode/Divider/Spacer/FieldTemplate/Typst macros render no field label and
+  do not extend Data.html, so their labels stay out of the catalogue.
 """
 
 import json
@@ -32,7 +37,15 @@ import re
 # a digit are treated as codes.
 _DOCUMENT_CODE = re.compile(r"[A-Z0-9][A-Z0-9._/-]*\Z")
 _DIGIT = re.compile(r"\d")
-_JINJA_TRANSLATION = re.compile(r"""_[(]\s*(['"])(.*?)\1\s*[)]""")
+# Same shape as frappe.gettext.extractors.utils.TRANSLATE_PATTERN (line 4):
+# one or three quotes; an optional context= argument is not a catalogue key.
+_JINJA_TRANSLATION = re.compile(r"""_[(]\s*(['"]{1,3})((?:(?!\1).)*)\1\s*(?=[,)])""", re.S)
+# Macros that render no field label: none of these extends Data.html and none
+# contains _(df.label) in frappe/templates/print_format/macros/, so a label on
+# such a Builder element is builder-only text and never reaches _().
+_LABELLESS_FIELDTYPES = frozenset(
+    {"Barcode", "Divider", "FieldTemplate", "HTML", "Spacer", "StaticText", "Typst"}
+)
 
 
 def _is_translatable(value):
@@ -155,14 +168,38 @@ def extract(fileobj, *args, **kwargs):
                             message,
                             [f"HTML text in Builder Beta Print Format '{format_name}'"],
                         )
-            elif isinstance(label := value.get("label"), str) and _is_translatable(label):
+            elif (
+                (fieldtype or "").replace(" ", "") not in _LABELLESS_FIELDTYPES
+                and isinstance(label := value.get("label"), str)
+                and _is_translatable(label)
+            ):
                 yield (
                     location("label", label),
                     "_",
                     label.strip(),
                     [f"Label in Builder Beta Print Format '{format_name}'"],
                 )
+            if fieldtype == "Table":
+                # Table.html prints _(column.label or column.fieldname) (line 65),
+                # so an unlabelled column is still a translatable header.
+                for column in value.get("table_columns") or []:
+                    if not isinstance(column, dict) or (column.get("label") or "").strip():
+                        continue
+                    fieldname = (column.get("fieldname") or "").strip()
+                    if fieldname and _is_translatable(fieldname):
+                        yield (
+                            location("fieldname", fieldname),
+                            "_",
+                            fieldname,
+                            [f"Table column of Builder Beta Print Format '{format_name}'"],
+                        )
             for key, child in value.items():
+                # A Table renders table_columns and merged_fields; its legacy
+                # ``fields`` list is builder-time data the template never reads,
+                # and merged-field labels come from the child DocType meta
+                # (Table.html line 106), not from the layout.
+                if fieldtype == "Table" and key in {"fields", "merged_fields"}:
+                    continue
                 if key not in {"label", "text", "html"}:
                     yield from walk(child)
         elif isinstance(value, list):

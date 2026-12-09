@@ -795,26 +795,42 @@ class TestPackaging(unittest.TestCase):
         }
         self.assertTrue(extracted, "the Builder Beta extractor produced no messages")
 
+        # Mirrors frappe/templates/print_format/macros/: Data.html renders
+        # _(df.label) and its subclasses inherit it; StaticText.html renders the
+        # text lines; HTML.html renders the Jinja body; Barcode/Divider/
+        # Spacer/FieldTemplate/Typst render no label at all; Table.html renders
+        # column.label or column.fieldname and never the builder-only fields list.
+        label_less = {"StaticText", "HTML", "Barcode", "Divider", "FieldTemplate", "Spacer", "Typst"}
+
         def visible_strings(layout):
             if isinstance(layout, dict):
-                fieldtype = layout.get("fieldtype")
+                fieldtype = (layout.get("fieldtype") or "").replace(" ", "")
                 if (
-                    fieldtype not in ("Static Text", "StaticText", "HTML")
+                    fieldtype not in label_less
                     and isinstance(layout.get("label"), str)
                     and layout["label"].strip()
                 ):
                     yield "label", layout["label"]
-                if fieldtype in ("Static Text", "StaticText"):
+                if fieldtype == "StaticText":
                     for line in (layout.get("text") or "").split("\n"):
                         if re.search(r"[a-zA-Z]", line):
                             yield "static", line
                 elif fieldtype == "HTML":
                     for match in re.finditer(
-                        r"""_[(]\s*(['"])(.*?)\1\s*[)]""", layout.get("html") or ""
+                        r"""_[(]\s*(['\"]{1,3})((?:(?!\1).)*)\1\s*(?=[,)])""",
+                        layout.get("html") or "",
                     ):
                         if re.search(r"[a-zA-Z]", match.group(2)):
                             yield "html", match.group(2)
+                if fieldtype == "Table":
+                    for column in layout.get("table_columns") or []:
+                        if isinstance(column, dict) and not (column.get("label") or "").strip():
+                            fieldname = (column.get("fieldname") or "").strip()
+                            if re.search(r"[a-zA-Z]", fieldname):
+                                yield "column", fieldname
                 for key, child in layout.items():
+                    if fieldtype == "Table" and key in {"fields", "merged_fields"}:
+                        continue
                     if key not in {"label", "text", "html"}:
                         yield from visible_strings(child)
             elif isinstance(layout, list):

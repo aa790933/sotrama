@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  Sotrama\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-09 05:11+0000\n"
+"POT-Creation-Date: 2026-12-09 05:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -2164,11 +2164,7 @@ msgid "Description of the risk or opportunity identified"
 msgstr "Description du risque ou de l'opportunité identifié"
 
 #. Label in Builder Beta Print Format 'Goods Receipt Voucher'
-#. Label in Builder Beta Print Format 'Material Issue Voucher'
-#. Label in Builder Beta Print Format 'Stock Transfer Voucher'
 #: sotrama/tp/print_format/goods_receipt_voucher/goods_receipt_voucher.json:20
-#: sotrama/tp/print_format/material_issue_voucher/material_issue_voucher.json:20
-#: sotrama/tp/print_format/stock_transfer_voucher/stock_transfer_voucher.json:20
 msgid "Designation"
 msgstr "Désignation"
 
@@ -4132,11 +4128,9 @@ msgstr "Articles sortis"
 #. Label of the item (Link) field in DocType 'Job Card Part'
 #. Label in Builder Beta Print Format 'Goods Receipt Voucher'
 #. Label in Builder Beta Print Format 'Maintenance Job Card'
-#. Label in Builder Beta Print Format 'Stock Transfer Voucher'
 #: sotrama/tp/doctype/job_card_part/job_card_part.json:12
 #: sotrama/tp/print_format/goods_receipt_voucher/goods_receipt_voucher.json:20
 #: sotrama/tp/print_format/maintenance_job_card/maintenance_job_card.json:21
-#: sotrama/tp/print_format/stock_transfer_voucher/stock_transfer_voucher.json:20
 msgid "Item"
 msgstr "Équipement"
 
@@ -6408,13 +6402,6 @@ msgstr "Coût enregistré avant amortissement estimé"
 #: sotrama/tp/report/fleet_cost_analysis/fleet_cost_analysis.py:100
 msgid "Recorded Cost per km (excl. Estimated Depreciation)"
 msgstr "Coût enregistré par km (hors amortissement estimé)"
-
-#. Label in Builder Beta Print Format 'Material Issue Voucher'
-#. Label in Builder Beta Print Format 'Stock Transfer Voucher'
-#: sotrama/tp/print_format/material_issue_voucher/material_issue_voucher.json:20
-#: sotrama/tp/print_format/stock_transfer_voucher/stock_transfer_voucher.json:20
-msgid "Reference"
-msgstr "Référence"
 
 #. Label in Builder Beta Print Format 'Asset Movement Voucher'
 #: sotrama/tp/print_format/asset_movement_voucher/asset_movement_voucher.json:20
