@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   static-and-package:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -136,7 +136,7 @@ jobs:
 
   frappe-integration:
     name: Frappe 16.63.1 / ERPNext 16.62.0 / HRMS 16.60.2
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     services:
       mariadb:

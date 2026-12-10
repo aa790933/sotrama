@@ -363,6 +363,11 @@ msgstr "Actif"
 msgid "Active Maintenance Plans"
 msgstr "Plans de maintenance actifs"
 
+#. Label of a quick list in the Sotrama Fleet Workspace
+#: sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json:221
+msgid "Active Operational Tasks"
+msgstr "Tâches opérationnelles actives"
+
 #. Label of a number card in the Sotrama Fleet Workspace
 #: sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json:198
 msgid "Active Vehicles"
@@ -3395,6 +3400,11 @@ msgstr "Le véhicule est obligatoire."
 msgid "Fleet at a glance"
 msgstr "Vue d'ensemble du parc"
 
+#. Label of a quick list in the Sotrama Fleet Workspace
+#: sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json:226
+msgid "Inspections Requiring Follow-up"
+msgstr "Inspections nécessitant un suivi"
+
 #: sotrama/permissions.py:1821
 msgid "Fleet attachments inherit access from their parent record and cannot be shared independently."
 msgstr "Les pièces jointes du parc héritent des droits d'accès de leur document parent et ne peuvent pas être partagées séparément."
@@ -4559,6 +4569,11 @@ msgstr "Gérez les marques, les modèles et les types de services de maintenance
 #: sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json:73
 msgid "Maintenance & Safety"
 msgstr "Maintenance et sécurité"
+
+#. Label of a quick list in the Sotrama Fleet Workspace
+#: sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json:216
+msgid "Maintenance Jobs to Follow"
+msgstr "Interventions de maintenance à suivre"
 
 #. Label of the maintenance_due_alert_days (Int) field in DocType 'TP Settings'
 #: sotrama/tp/doctype/tp_settings/tp_settings.json:165
