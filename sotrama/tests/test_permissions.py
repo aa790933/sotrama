@@ -927,9 +927,11 @@ class TestFleetDriverIncidentCountLifecycle(IntegrationTestCase):
         )
 
     def test_a_saved_driver_cannot_change_the_incident_count(self):
+        # A submitted Driver is already protected by Frappe's own guard for a
+        # field that is not ``allow_on_submit``, so the controller rule is only
+        # reachable while the Driver is still a draft.
         driver = self._driver()
         driver.insert(ignore_permissions=True)
-        driver.submit()
 
         saved = frappe.get_doc("Fleet Driver", driver.name)
         saved.total_incidents = 1
