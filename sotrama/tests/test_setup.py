@@ -670,6 +670,19 @@ class TestSotramaTranslations(IntegrationTestCase):
             is_translatable_static_text_line,
         )
 
+        # frappe/templates/print_format/macros/: none of these renders
+        # _(df.label) and none extends Data.html, so their label is
+        # builder-only text.
+        print_label_less = {
+            "Barcode",
+            "Divider",
+            "FieldTemplate",
+            "HTML",
+            "Spacer",
+            "StaticText",
+            "Typst",
+        }
+
         for path in package_path.rglob("print_format/**/*.json"):
             try:
                 definition = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -686,11 +699,8 @@ class TestSotramaTranslations(IntegrationTestCase):
                 if isinstance(value, dict):
                     # StaticText.html renders df.text, and HTML.html renders its
                     # prepared Jinja body: neither renderer passes df.label to _().
-                    if value.get("label") and value.get("fieldtype") not in (
-                        "Static Text",
-                        "StaticText",
-                        "HTML",
-                    ):
+                    print_fieldtype = (value.get("fieldtype") or "").replace(" ", "")
+                    if value.get("label") and print_fieldtype not in print_label_less:
                         assert_translated(
                             value["label"],
                             f"French print-format label: {path}:{location}",
@@ -719,7 +729,21 @@ class TestSotramaTranslations(IntegrationTestCase):
                                     option,
                                     f"French print-format option: {path}:{location}",
                                 )
+                    if print_fieldtype == "Table":
+                        # Table.html prints _(column.label or column.fieldname).
+                        for column in value.get("table_columns") or []:
+                            if isinstance(column, dict) and not (column.get("label") or "").strip():
+                                fieldname = (column.get("fieldname") or "").strip()
+                                if re.search(r"[a-zA-Z]", fieldname):
+                                    assert_translated(
+                                        fieldname,
+                                        f"French print-format column: {path}:{location}",
+                                    )
                     for key, child in value.items():
+                        # A Table's builder-time fields list and merged-field
+                        # labels never reach _() (Table.html:52-116).
+                        if print_fieldtype == "Table" and key in {"fields", "merged_fields"}:
+                            continue
                         check_print_format_content(child, f"{location}/{key}")
                 elif isinstance(value, list):
                     for index, child in enumerate(value):

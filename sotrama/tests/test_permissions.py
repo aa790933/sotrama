@@ -876,84 +876,452 @@ class TestFleetLinkedDocumentPermissions(IntegrationTestCase):
         self.assertIn("docstatus: 1", task_js)
 
 
-class TestFleetSystemManagedFields(IntegrationTestCase):
-    """Protect controller-owned values from direct document/API writes."""
+class TestFleetDriverIncidentCountLifecycle(IntegrationTestCase):
+    """Prove the driver's incident count is workflow-owned on the real path.
 
-    def test_driver_incident_count_cannot_be_set_or_changed_by_users(self):
-        driver = frappe.new_doc("Fleet Driver")
-        driver.total_incidents = 3
-        with self.assertRaises(frappe.ValidationError):
-            driver._validate_system_managed_fields()
+    The replaced coverage built a ``new_doc`` and called
+    ``FleetDriver._validate_system_managed_fields()`` directly, with a patched
+    ``get_doc_before_save``, so a driver whose ``validate()`` stopped running
+    the rule stayed green. These tests insert, save and submit real documents.
+    """
 
-        driver.total_incidents = 4
-        with (
-            patch.object(
-                driver,
-                "get_doc_before_save",
-                return_value=frappe._dict(total_incidents=2),
-            ),
-            self.assertRaises(frappe.ValidationError),
-        ):
-            driver._validate_system_managed_fields()
+    def setUp(self):
+        self.company = _get_test_company()
 
-    def test_breakdown_status_and_job_card_link_are_server_managed(self):
-        incident = frappe.new_doc("Breakdown Incident")
-        incident.status = "Resolved"
-        with self.assertRaises(frappe.ValidationError):
-            incident._validate_status_transition()
-
-        incident.status = "Reported"
-        incident.linked_job_card = "JC-FORGED"
-        with self.assertRaises(frappe.ValidationError):
-            incident._validate_system_managed_fields()
-
-        incident.linked_job_card = None
-        incident.resolution_notes = "Forged resolution"
-        with self.assertRaises(frappe.ValidationError):
-            incident._validate_system_managed_fields()
-
-    def test_inspection_issue_link_and_clearance_reference_are_server_managed(self):
-        inspection = frappe.new_doc("Vehicle Inspection")
-        row = inspection.append(
-            "inspection_items",
+    def _driver(self, **values):
+        return frappe.get_doc(
             {
-                "category": "Test check",
-                "item_details": "Test details",
-                "status": "Okay",
-                "linked_issue": "ISSUE-FORGED",
-            },
+                "doctype": "Fleet Driver",
+                "driver_name": f"Incident Count {uuid.uuid4().hex[:8]}",
+                "company": self.company,
+                "status": "Active",
+                **values,
+            }
         )
-        with self.assertRaises(frappe.ValidationError):
-            inspection._validate_system_managed_fields()
 
-        row.linked_issue = None
-        inspection.critical_defect_cleared_by = "INSP-FORGED"
-        with self.assertRaises(frappe.ValidationError):
-            inspection._validate_system_managed_fields()
+    def _submitted_vehicle(self):
+        vehicle = frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": self.company,
+                "license_plate": f"DRV-{uuid.uuid4().hex[:10].upper()}",
+            }
+        )
+        vehicle.current_odometer = 0
+        vehicle.current_engine_hours = 0
+        vehicle.insert(ignore_permissions=True)
+        vehicle.submit()
+        return vehicle
 
-    def test_maintenance_schedule_cannot_forge_next_schedule_or_start_paused(self):
-        schedule = frappe.new_doc("Fleet Maintenance Plan")
-        schedule.next_schedule = "SCH-FORGED"
-        with self.assertRaises(frappe.ValidationError):
-            schedule._validate_system_managed_fields()
+    def test_a_new_driver_cannot_declare_incidents(self):
+        with self.assertRaises(frappe.ValidationError) as raised:
+            self._driver(total_incidents=3).insert(ignore_permissions=True)
+        self.assertIn(
+            "Total Incidents is calculated from submitted Breakdown Incidents.",
+            str(raised.exception),
+        )
+        self.assertFalse(
+            frappe.db.exists(
+                "Fleet Driver", {"total_incidents": 3, "company": self.company}
+            )
+        )
 
-        schedule.next_schedule = None
-        schedule.last_service_job_card = "JC-FORGED"
-        with self.assertRaises(frappe.ValidationError):
-            schedule._validate_system_managed_fields()
+    def test_a_saved_driver_cannot_change_the_incident_count(self):
+        # A submitted Driver is already protected by Frappe's own guard for a
+        # field that is not ``allow_on_submit``, so the controller rule is only
+        # reachable while the Driver is still a draft.
+        driver = self._driver()
+        driver.insert(ignore_permissions=True)
 
-        schedule.last_service_job_card = None
-        schedule.status = "Paused"
-        with self.assertRaises(frappe.ValidationError):
-            schedule._validate_status_transition()
+        saved = frappe.get_doc("Fleet Driver", driver.name)
+        saved.total_incidents = 1
+        with self.assertRaises(frappe.ValidationError) as raised:
+            saved.save(ignore_permissions=True)
+        self.assertIn(
+            "Total Incidents is calculated from submitted Breakdown Incidents.",
+            str(raised.exception),
+        )
+        self.assertEqual(
+            frappe.db.get_value("Fleet Driver", driver.name, "total_incidents"), 0
+        )
 
-        schedule.status = "Active"
-        schedule.last_service_job_card = "JC-GENERATED"
-        schedule.flags.from_schedule_generation = True
-        with self.assertRaises(frappe.ValidationError):
-            schedule._validate_system_managed_fields()
-        with patch.dict(frappe.flags, {"in_fleet_maintenance_plan_generation": True}):
-            schedule._validate_system_managed_fields()
+    def test_a_submitted_breakdown_updates_the_count(self):
+        vehicle = self._submitted_vehicle()
+        driver = self._driver()
+        driver.insert(ignore_permissions=True)
+        driver.submit()
+
+        incident = frappe.get_doc(
+            {
+                "doctype": "Breakdown Incident",
+                "company": self.company,
+                "vehicle": vehicle.name,
+                "driver": driver.name,
+                "incident_date": now_datetime(),
+                "description": "Hydraulic hose burst on the return line.",
+            }
+        )
+        incident.insert(ignore_permissions=True)
+        incident.submit()
+
+        self.assertEqual(
+            frappe.db.get_value("Fleet Driver", driver.name, "total_incidents"), 1
+        )
+
+
+class TestBreakdownIncidentWorkflowFieldsLifecycle(IntegrationTestCase):
+    """Prove the incident's workflow fields are refused by the real lifecycle.
+
+    The replaced coverage called ``_validate_status_transition`` and
+    ``_validate_system_managed_fields`` on a bare ``new_doc``, so an incident
+    whose ``validate()`` stopped running either rule stayed green.
+    """
+
+    def setUp(self):
+        self.company = _get_test_company()
+
+    def _submitted_vehicle(self):
+        vehicle = frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": self.company,
+                "license_plate": f"BI-{uuid.uuid4().hex[:10].upper()}",
+            }
+        )
+        vehicle.current_odometer = 0
+        vehicle.current_engine_hours = 0
+        vehicle.insert(ignore_permissions=True)
+        vehicle.submit()
+        return vehicle
+
+    def _incident(self, vehicle, **values):
+        return frappe.get_doc(
+            {
+                "doctype": "Breakdown Incident",
+                "company": self.company,
+                "vehicle": vehicle.name,
+                "incident_date": now_datetime(),
+                "description": "Hydraulic hose burst on the return line.",
+                **values,
+            }
+        )
+
+    def test_a_new_incident_cannot_declare_workflow_state(self):
+        vehicle = self._submitted_vehicle()
+
+        forged_status = self._incident(vehicle, previous_vehicle_status="Available")
+        with self.assertRaises(frappe.ValidationError) as raised:
+            forged_status.insert(ignore_permissions=True)
+        self.assertIn(
+            "Previous Vehicle Status and Linked Job Card are managed by the "
+            "breakdown workflow.",
+            str(raised.exception),
+        )
+
+        forged_resolution = self._incident(vehicle, resolution_notes="Forged resolution")
+        with self.assertRaises(frappe.ValidationError) as raised:
+            forged_resolution.insert(ignore_permissions=True)
+        self.assertIn(
+            "Resolution details can only be recorded when the incident is "
+            "Resolved or Closed.",
+            str(raised.exception),
+        )
+
+    def test_a_new_incident_cannot_forge_the_job_card_link(self):
+        vehicle = self._submitted_vehicle()
+        source = self._incident(vehicle)
+        source.insert(ignore_permissions=True)
+        source.submit()
+        source.reload()
+        self.assertTrue(source.linked_job_card)
+
+        # The forged link points at a real job card, so link validation cannot be
+        # the refusal: only the workflow rule can reject this insert.
+        forged = self._incident(vehicle, linked_job_card=source.linked_job_card)
+        with self.assertRaises(frappe.ValidationError) as raised:
+            forged.insert(ignore_permissions=True)
+        self.assertIn(
+            "Previous Vehicle Status and Linked Job Card are managed by the "
+            "breakdown workflow.",
+            str(raised.exception),
+        )
+        self.assertEqual(
+            frappe.db.count(
+                "Breakdown Incident", {"linked_job_card": source.linked_job_card}
+            ),
+            1,
+        )
+
+    def test_a_saved_incident_cannot_change_the_previous_status(self):
+        vehicle = self._submitted_vehicle()
+        incident = self._incident(vehicle)
+        incident.insert(ignore_permissions=True)
+
+        saved = frappe.get_doc("Breakdown Incident", incident.name)
+        saved.previous_vehicle_status = "Available"
+        with self.assertRaises(frappe.ValidationError) as raised:
+            saved.save(ignore_permissions=True)
+        self.assertIn(
+            "Previous Vehicle Status is managed by the breakdown workflow.",
+            str(raised.exception),
+        )
+        self.assertFalse(
+            frappe.db.get_value(
+                "Breakdown Incident", incident.name, "previous_vehicle_status"
+            )
+        )
+
+    def test_an_incident_without_workflow_state_saves_and_submits(self):
+        vehicle = self._submitted_vehicle()
+        incident = self._incident(vehicle)
+        incident.insert(ignore_permissions=True)
+        self.assertEqual(incident.status, "Reported")
+        self.assertEqual(incident.company, self.company)
+
+        incident.description = "Hydraulic hose burst on the pressure line."
+        incident.save(ignore_permissions=True)
+        incident.submit()
+        incident.reload()
+
+        self.assertEqual(incident.docstatus, 1)
+        self.assertTrue(incident.linked_job_card)
+        self.assertEqual(
+            frappe.db.get_value("Fleet Vehicle", vehicle.name, "vehicle_status"),
+            "Out of Service",
+        )
+
+
+class TestVehicleInspectionWorkflowFieldsLifecycle(IntegrationTestCase):
+    """Prove the inspection's workflow fields are refused by the real lifecycle.
+
+    The replaced coverage called ``_validate_system_managed_fields`` on a bare
+    ``new_doc`` with a forged string link, so only the controller method was
+    exercised and no real insert or save had to refuse anything.
+    """
+
+    def setUp(self):
+        self.company = _get_test_company()
+
+    def _submitted_vehicle(self):
+        vehicle = frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": self.company,
+                "license_plate": f"INSP-{uuid.uuid4().hex[:10].upper()}",
+            }
+        )
+        vehicle.current_odometer = 0
+        vehicle.current_engine_hours = 0
+        vehicle.insert(ignore_permissions=True)
+        vehicle.submit()
+        return vehicle
+
+    def _inspection(self, vehicle, **values):
+        return frappe.get_doc(
+            {
+                "doctype": "Vehicle Inspection",
+                "company": self.company,
+                "vehicle": vehicle.name,
+                "inspection_type": "Periodic",
+                "inspection_date": getdate(now_datetime()),
+                "inspection_items": [
+                    {
+                        "category": "Test check",
+                        "item_details": "Test details",
+                        "status": "Okay",
+                    }
+                ],
+                **values,
+            }
+        )
+
+    def _draft(self, vehicle):
+        inspection = self._inspection(vehicle)
+        inspection.insert(ignore_permissions=True)
+        return frappe.get_doc("Vehicle Inspection", inspection.name)
+
+    def _issue(self):
+        return frappe.get_doc(
+            {
+                "doctype": "Issue",
+                "subject": f"Sotrama inspection link {uuid.uuid4().hex[:8]}",
+            }
+        ).insert(ignore_permissions=True)
+
+    def test_a_new_inspection_cannot_declare_workflow_state(self):
+        vehicle = self._submitted_vehicle()
+
+        forged_status = self._inspection(vehicle, previous_vehicle_status="Available")
+        with self.assertRaises(frappe.ValidationError) as raised:
+            forged_status.insert(ignore_permissions=True)
+        self.assertIn(
+            "Critical Defect Cleared By and Linked Issue are managed by the "
+            "inspection workflow.",
+            str(raised.exception),
+        )
+
+        forged_link = self._inspection(vehicle)
+        forged_link.inspection_items[0].linked_issue = self._issue().name
+        with self.assertRaises(frappe.ValidationError) as raised:
+            forged_link.insert(ignore_permissions=True)
+        self.assertIn(
+            "Critical Defect Cleared By and Linked Issue are managed by the "
+            "inspection workflow.",
+            str(raised.exception),
+        )
+
+    def test_a_saved_inspection_cannot_change_the_previous_status(self):
+        vehicle = self._submitted_vehicle()
+        saved = self._draft(vehicle)
+
+        saved.previous_vehicle_status = "Available"
+        with self.assertRaises(frappe.ValidationError) as raised:
+            saved.save(ignore_permissions=True)
+        self.assertIn(
+            "Previous Vehicle Status is managed by the inspection workflow and "
+            "cannot be edited directly.",
+            str(raised.exception),
+        )
+        self.assertFalse(
+            frappe.db.get_value(
+                "Vehicle Inspection", saved.name, "previous_vehicle_status"
+            )
+        )
+
+    def test_a_saved_inspection_cannot_change_a_row_issue_link(self):
+        vehicle = self._submitted_vehicle()
+        saved = self._draft(vehicle)
+
+        saved.inspection_items[0].linked_issue = self._issue().name
+        with self.assertRaises(frappe.ValidationError) as raised:
+            saved.save(ignore_permissions=True)
+        self.assertIn(
+            "Linked Issue is managed by the inspection workflow and cannot be "
+            "edited directly.",
+            str(raised.exception),
+        )
+        self.assertFalse(
+            frappe.db.get_value(
+                "Inspection Item", saved.inspection_items[0].name, "linked_issue"
+            )
+        )
+
+    def test_a_completed_inspection_submits_with_workflow_state(self):
+        vehicle = self._submitted_vehicle()
+        saved = self._draft(vehicle)
+        for row in saved.inspection_items:
+            row.status = "Okay"
+        saved.save(ignore_permissions=True)
+
+        saved.submit()
+        saved.reload()
+        self.assertEqual(saved.docstatus, 1)
+        self.assertEqual(saved.overall_status, "Pass")
+        self.assertTrue(saved.previous_vehicle_status)
+
+
+class TestFleetMaintenancePlanLifecycle(IntegrationTestCase):
+    """Prove the plan's workflow-owned fields are refused by the real lifecycle.
+
+    The replaced coverage built a ``new_doc`` and called
+    ``FleetMaintenancePlan._validate_system_managed_fields()`` directly, which
+    still passes when the controller stops running that rule. These tests insert
+    and save real documents and read them back, so the guard has to stay wired
+    into ``validate()`` to pass.
+    """
+
+    def setUp(self):
+        self.company = _get_test_company()
+        self.vehicle = frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": self.company,
+                "license_plate": f"PLAN-{uuid.uuid4().hex[:10].upper()}",
+                "vehicle_category": "Truck",
+            }
+        )
+        self.vehicle.insert(ignore_permissions=True)
+        self.vehicle.submit()
+        self.job_type = frappe.get_doc(
+            {
+                "doctype": "Maintenance Job Type",
+                "job_category": "General",
+                "job_type_name": f"Plan Lifecycle {uuid.uuid4().hex[:8]}",
+            }
+        ).insert(ignore_permissions=True)
+
+    def _plan(self, **values):
+        return frappe.get_doc(
+            {
+                "doctype": "Fleet Maintenance Plan",
+                "vehicle": self.vehicle.name,
+                "job_type": self.job_type.name,
+                "schedule_type": "Calendar",
+                "interval_months": 6,
+                "last_service_date": getdate(now_datetime()),
+                **values,
+            }
+        )
+
+    def test_a_new_plan_cannot_forge_the_next_schedule_link(self):
+        linked = self._plan()
+        linked.insert(ignore_permissions=True)
+
+        forged = self._plan(next_schedule=linked.name)
+        with self.assertRaises(frappe.ValidationError) as raised:
+            forged.insert(ignore_permissions=True)
+        self.assertIn(
+            "Next Schedule and Last Service Job Card are managed by the maintenance workflow.",
+            str(raised.exception),
+        )
+        self.assertFalse(
+            frappe.db.exists("Fleet Maintenance Plan", {"next_schedule": linked.name})
+        )
+
+    def test_a_saved_plan_cannot_edit_the_engine_hour_readings(self):
+        plan = self._plan(
+            schedule_type="Operating Hours",
+            interval_hours=250,
+            last_service_engine_hours=1000,
+        )
+        plan.insert(ignore_permissions=True)
+        self.assertEqual(plan.last_service_engine_hours, 1000)
+        self.assertEqual(plan.next_due_engine_hours, 1250)
+
+        saved = frappe.get_doc("Fleet Maintenance Plan", plan.name)
+        saved.last_service_engine_hours = 1250
+        saved.next_due_engine_hours = 1500
+        with self.assertRaises(frappe.ValidationError) as raised:
+            saved.save(ignore_permissions=True)
+        self.assertIn(
+            "Last Service Engine Hours is managed by the maintenance workflow.",
+            str(raised.exception),
+        )
+        stored = frappe.get_doc("Fleet Maintenance Plan", plan.name)
+        self.assertEqual(stored.last_service_engine_hours, 1000)
+        self.assertEqual(stored.next_due_engine_hours, 1250)
+
+    def test_a_valid_plan_submits_and_completes_into_a_successor(self):
+        from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
+            update_fleet_maintenance_plan_status,
+        )
+
+        plan = self._plan(
+            schedule_type="Operating Hours",
+            interval_hours=250,
+            last_service_engine_hours=1000,
+        )
+        plan.insert(ignore_permissions=True)
+        plan.submit()
+        self.assertEqual(plan.docstatus, 1)
+
+        result = update_fleet_maintenance_plan_status(plan.name, "Completed")
+        successor = frappe.get_doc("Fleet Maintenance Plan", result["next_schedule"])
+        self.assertEqual(successor.docstatus, 1)
+        self.assertEqual(successor.status, "Active")
+        self.assertEqual(successor.last_service_engine_hours, 1000)
+        self.assertEqual(successor.next_due_engine_hours, 1250)
+
 
 class TestOperationalTaskDriverLifecycle(IntegrationTestCase):
     """Prove a task's driver is revalidated by the real submit lifecycle.

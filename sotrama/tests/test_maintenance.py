@@ -1465,40 +1465,8 @@ class TestMaintenanceIntegration(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             job_card._validate_other_costs()
 
-    def test_vehicle_cannot_return_to_service_with_an_open_safety_hold(self):
-        from sotrama.tp.doctype.fleet_vehicle.fleet_vehicle import (
-            FleetVehicle as Vehicle,
-        )
-
-        vehicle = frappe.new_doc("Fleet Vehicle")
-        vehicle.name = "VEH-TEST-001"
-        vehicle.vehicle_status = "Active"
-        with (
-            patch(
-                "sotrama.tp.validation.get_open_vehicle_safety_holds",
-                return_value={"breakdown": "BI-OPEN", "critical_inspection": None},
-            ),
-            self.assertRaises(frappe.ValidationError),
-        ):
-            Vehicle._validate_safety_hold(vehicle)
-
-        with (
-            patch(
-                "sotrama.tp.validation.get_open_vehicle_safety_holds",
-                return_value={"breakdown": None, "critical_inspection": "INSP-OPEN"},
-            ),
-            self.assertRaises(frappe.ValidationError),
-        ):
-            Vehicle._validate_safety_hold(vehicle)
-
-        with (
-            patch(
-                "sotrama.tp.validation.get_open_vehicle_safety_holds",
-                return_value={"breakdown": "BI-OPEN", "critical_inspection": None},
-            ),
-            self.assertRaises(frappe.ValidationError),
-        ):
-            Vehicle.before_cancel(vehicle)
+    # The Vehicle safety-hold rule is proven through the real lifecycle in
+    # TestFleetVehicleSafetyHoldLifecycle below.
 
     def test_critical_inspection_cannot_be_cancelled(self):
         from sotrama.tp.doctype.vehicle_inspection.vehicle_inspection import (
@@ -1671,3 +1639,149 @@ class TestMaintenanceIntegration(IntegrationTestCase):
 
         task.end_engine_hours = 1300
         OperationalTask._validate_engine_hours(task)
+
+
+class TestFleetVehicleSafetyHoldLifecycle(IntegrationTestCase):
+    """Prove the Vehicle safety hold blocks real saves and cancels.
+
+    The replaced coverage patched ``get_open_vehicle_safety_holds`` and called
+    ``FleetVehicle._validate_safety_hold`` and ``FleetVehicle.before_cancel``
+    directly, so a controller that stopped running the rule, or a hook Frappe
+    never calls, stayed green. These tests patch nothing: a real Breakdown
+    Incident and a real safety-critical Vehicle Inspection open the hold, and
+    every refusal comes from a real ``save()`` or ``cancel()``.
+    """
+
+    def setUp(self):
+        self.company = _get_test_company()
+
+    def _submitted_vehicle(self):
+        vehicle = frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": self.company,
+                "license_plate": f"HOLD-{uuid.uuid4().hex[:9].upper()}",
+            }
+        )
+        vehicle.current_odometer = 0
+        vehicle.current_engine_hours = 0
+        vehicle.insert(ignore_permissions=True)
+        vehicle.submit()
+        return vehicle
+
+    def _open_breakdown(self, vehicle):
+        incident = frappe.get_doc(
+            {
+                "doctype": "Breakdown Incident",
+                "company": self.company,
+                "vehicle": vehicle.name,
+                "incident_date": now_datetime(),
+                "description": "Hydraulic hose burst on the return line.",
+            }
+        )
+        incident.insert(ignore_permissions=True)
+        incident.submit()
+        return incident
+
+    def _open_critical_inspection(self, vehicle):
+        inspection = frappe.get_doc(
+            {
+                "doctype": "Vehicle Inspection",
+                "company": self.company,
+                "vehicle": vehicle.name,
+                "inspection_type": "Periodic",
+                "inspection_date": getdate(now_datetime()),
+            }
+        )
+        inspection._ensure_standard_checklist()
+        for row in inspection.inspection_items:
+            row.status = "Okay"
+        brake_check = next(
+            row
+            for row in inspection.inspection_items
+            if row.category == "Freinage et direction"
+        )
+        brake_check.item_details = "Brake system check"
+        brake_check.status = "Defective"
+        brake_check.remarks = "Test brake defect"
+        brake_check.is_safety_critical = 1
+        inspection.insert(ignore_permissions=True)
+        inspection.submit()
+        return inspection
+
+    def test_a_vehicle_cannot_return_to_service_while_a_breakdown_is_open(self):
+        vehicle = self._submitted_vehicle()
+        self._open_breakdown(vehicle)
+
+        reopened = frappe.get_doc("Fleet Vehicle", vehicle.name)
+        self.assertEqual(reopened.vehicle_status, "Out of Service")
+        reopened.vehicle_status = "Active"
+        with self.assertRaises(frappe.ValidationError) as raised:
+            reopened.save(ignore_permissions=True)
+        self.assertIn(
+            "Vehicle cannot be set to Active or In Service while an unresolved "
+            "Breakdown Incident exists.",
+            str(raised.exception),
+        )
+        self.assertEqual(
+            frappe.db.get_value("Fleet Vehicle", vehicle.name, "vehicle_status"),
+            "Out of Service",
+        )
+
+    def test_a_vehicle_cannot_return_to_service_while_an_inspection_is_open(self):
+        vehicle = self._submitted_vehicle()
+        self._open_critical_inspection(vehicle)
+
+        reopened = frappe.get_doc("Fleet Vehicle", vehicle.name)
+        self.assertEqual(reopened.vehicle_status, "Out of Service")
+        reopened.vehicle_status = "In Service"
+        with self.assertRaises(frappe.ValidationError) as raised:
+            reopened.save(ignore_permissions=True)
+        self.assertIn(
+            "Vehicle cannot be set to Active or In Service while an unresolved "
+            "safety-critical Inspection exists.",
+            str(raised.exception),
+        )
+        self.assertEqual(
+            frappe.db.get_value("Fleet Vehicle", vehicle.name, "vehicle_status"),
+            "Out of Service",
+        )
+
+    def test_a_vehicle_returns_to_service_once_the_hold_is_resolved(self):
+        from sotrama.tp.doctype.breakdown_incident.breakdown_incident import (
+            update_breakdown_status,
+        )
+
+        vehicle = self._submitted_vehicle()
+        incident = self._open_breakdown(vehicle)
+        update_breakdown_status(
+            incident.name,
+            "Resolved",
+            resolution_date=now_datetime(),
+            resolution_notes="Replaced the return hose.",
+        )
+
+        reopened = frappe.get_doc("Fleet Vehicle", vehicle.name)
+        self.assertEqual(reopened.vehicle_status, "Active")
+        reopened.vehicle_status = "In Service"
+        reopened.save(ignore_permissions=True)
+        self.assertEqual(
+            frappe.db.get_value("Fleet Vehicle", vehicle.name, "vehicle_status"),
+            "In Service",
+        )
+
+    def test_a_vehicle_with_an_open_hold_cannot_be_cancelled(self):
+        vehicle = self._submitted_vehicle()
+        self._open_breakdown(vehicle)
+
+        loaded = frappe.get_doc("Fleet Vehicle", vehicle.name)
+        with self.assertRaises(frappe.ValidationError) as raised:
+            loaded.cancel()
+        self.assertIn(
+            "Resolve all open breakdowns and safety-critical inspections before "
+            "cancelling this Vehicle.",
+            str(raised.exception),
+        )
+        self.assertEqual(
+            frappe.db.get_value("Fleet Vehicle", vehicle.name, "docstatus"), 1
+        )
