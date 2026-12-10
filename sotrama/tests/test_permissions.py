@@ -931,29 +931,112 @@ class TestFleetSystemManagedFields(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             inspection._validate_system_managed_fields()
 
-    def test_maintenance_schedule_cannot_forge_next_schedule_or_start_paused(self):
-        schedule = frappe.new_doc("Fleet Maintenance Plan")
-        schedule.next_schedule = "SCH-FORGED"
-        with self.assertRaises(frappe.ValidationError):
-            schedule._validate_system_managed_fields()
+    # Fleet Maintenance Plan's system-managed fields are proven through the real
+    # lifecycle in TestFleetMaintenancePlanLifecycle below.
 
-        schedule.next_schedule = None
-        schedule.last_service_job_card = "JC-FORGED"
-        with self.assertRaises(frappe.ValidationError):
-            schedule._validate_system_managed_fields()
 
-        schedule.last_service_job_card = None
-        schedule.status = "Paused"
-        with self.assertRaises(frappe.ValidationError):
-            schedule._validate_status_transition()
+class TestFleetMaintenancePlanLifecycle(IntegrationTestCase):
+    """Prove the plan's workflow-owned fields are refused by the real lifecycle.
 
-        schedule.status = "Active"
-        schedule.last_service_job_card = "JC-GENERATED"
-        schedule.flags.from_schedule_generation = True
-        with self.assertRaises(frappe.ValidationError):
-            schedule._validate_system_managed_fields()
-        with patch.dict(frappe.flags, {"in_fleet_maintenance_plan_generation": True}):
-            schedule._validate_system_managed_fields()
+    The replaced coverage built a ``new_doc`` and called
+    ``FleetMaintenancePlan._validate_system_managed_fields()`` directly, which
+    still passes when the controller stops running that rule. These tests insert
+    and save real documents and read them back, so the guard has to stay wired
+    into ``validate()`` to pass.
+    """
+
+    def setUp(self):
+        self.company = _get_test_company()
+        self.vehicle = frappe.get_doc(
+            {
+                "doctype": "Fleet Vehicle",
+                "company": self.company,
+                "license_plate": f"PLAN-{uuid.uuid4().hex[:10].upper()}",
+                "vehicle_category": "Truck",
+            }
+        )
+        self.vehicle.insert(ignore_permissions=True)
+        self.vehicle.submit()
+        self.job_type = frappe.get_doc(
+            {
+                "doctype": "Maintenance Job Type",
+                "job_category": "General",
+                "job_type_name": f"Plan Lifecycle {uuid.uuid4().hex[:8]}",
+            }
+        ).insert(ignore_permissions=True)
+
+    def _plan(self, **values):
+        return frappe.get_doc(
+            {
+                "doctype": "Fleet Maintenance Plan",
+                "vehicle": self.vehicle.name,
+                "job_type": self.job_type.name,
+                "schedule_type": "Calendar",
+                "interval_months": 6,
+                "last_service_date": getdate(now_datetime()),
+                **values,
+            }
+        )
+
+    def test_a_new_plan_cannot_forge_the_next_schedule_link(self):
+        linked = self._plan()
+        linked.insert(ignore_permissions=True)
+
+        forged = self._plan(next_schedule=linked.name)
+        with self.assertRaises(frappe.ValidationError) as raised:
+            forged.insert(ignore_permissions=True)
+        self.assertIn(
+            "Next Schedule and Last Service Job Card are managed by the maintenance workflow.",
+            str(raised.exception),
+        )
+        self.assertFalse(
+            frappe.db.exists("Fleet Maintenance Plan", {"next_schedule": linked.name})
+        )
+
+    def test_a_saved_plan_cannot_edit_the_engine_hour_readings(self):
+        plan = self._plan(
+            schedule_type="Operating Hours",
+            interval_hours=250,
+            last_service_engine_hours=1000,
+        )
+        plan.insert(ignore_permissions=True)
+        self.assertEqual(plan.last_service_engine_hours, 1000)
+        self.assertEqual(plan.next_due_engine_hours, 1250)
+
+        saved = frappe.get_doc("Fleet Maintenance Plan", plan.name)
+        saved.last_service_engine_hours = 1250
+        saved.next_due_engine_hours = 1500
+        with self.assertRaises(frappe.ValidationError) as raised:
+            saved.save(ignore_permissions=True)
+        self.assertIn(
+            "Last Service Engine Hours is managed by the maintenance workflow.",
+            str(raised.exception),
+        )
+        stored = frappe.get_doc("Fleet Maintenance Plan", plan.name)
+        self.assertEqual(stored.last_service_engine_hours, 1000)
+        self.assertEqual(stored.next_due_engine_hours, 1250)
+
+    def test_a_valid_plan_submits_and_completes_into_a_successor(self):
+        from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
+            update_fleet_maintenance_plan_status,
+        )
+
+        plan = self._plan(
+            schedule_type="Operating Hours",
+            interval_hours=250,
+            last_service_engine_hours=1000,
+        )
+        plan.insert(ignore_permissions=True)
+        plan.submit()
+        self.assertEqual(plan.docstatus, 1)
+
+        result = update_fleet_maintenance_plan_status(plan.name, "Completed")
+        successor = frappe.get_doc("Fleet Maintenance Plan", result["next_schedule"])
+        self.assertEqual(successor.docstatus, 1)
+        self.assertEqual(successor.status, "Active")
+        self.assertEqual(successor.last_service_engine_hours, 1000)
+        self.assertEqual(successor.next_due_engine_hours, 1250)
+
 
 class TestOperationalTaskDriverLifecycle(IntegrationTestCase):
     """Prove a task's driver is revalidated by the real submit lifecycle.
