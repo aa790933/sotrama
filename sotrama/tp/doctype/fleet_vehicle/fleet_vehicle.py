@@ -59,6 +59,17 @@ class FleetVehicle(Document):
                 )
             )
 
+    def before_update_after_submit(self):
+        """Re-run the document rules on a save of a submitted Vehicle.
+
+        Frappe calls ``validate`` only for a draft save and a submit; a save of
+        a submitted document runs ``before_update_after_submit`` instead
+        (``frappe/model/document.py``, ``run_before_save_methods``). Without
+        this hook the safety-hold rule never ran on the one path that can put
+        the Vehicle back into service.
+        """
+        self._validate_safety_hold()
+
     def on_cancel(self):
         self._cancel_related_records()
 
