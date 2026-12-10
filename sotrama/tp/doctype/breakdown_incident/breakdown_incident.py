@@ -282,6 +282,8 @@ def update_breakdown_status(name, status, resolution_date=None, resolution_notes
 
     incident = frappe.get_doc("Breakdown Incident", name)
     incident.check_permission("write")
+    incident = frappe.get_doc("Breakdown Incident", name, for_update=True)
+    incident.check_permission("write")
     if incident.docstatus != 1:
         frappe.throw(
             _("Only submitted Breakdown Incidents can change operational status.")

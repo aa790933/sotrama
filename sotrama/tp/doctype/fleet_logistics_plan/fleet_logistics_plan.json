@@ -129,6 +129,7 @@
  "autoname": "FLP-.YYYY.-.####",
  "title_field": "plan_title",
  "search_fields": "plan_title,company,project,status",
+ "show_name_in_global_search": 1,
  "sort_field": "period_start",
  "sort_order": "ASC",
  "permissions": [

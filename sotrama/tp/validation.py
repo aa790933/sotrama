@@ -270,7 +270,9 @@ def validate_professional_transport_certificate(driver_name: str, transport_kind
 
 def get_vehicle_status_before_out_of_service(vehicle_name: str):
     """Preserve the original non-OOS state across overlapping failure causes."""
-    current_status = frappe.db.get_value("Fleet Vehicle", vehicle_name, "vehicle_status")
+    current_status = frappe.db.get_value(
+        "Fleet Vehicle", vehicle_name, "vehicle_status", for_update=True
+    )
     if current_status != "Out of Service":
         return current_status
 
@@ -379,10 +381,16 @@ def restore_vehicle_status_when_clear(
     if not vehicle_name:
         return
 
+    # Serialize every breakdown/critical-inspection transition on the Vehicle
+    # row before checking all remaining holds. Otherwise two concurrent
+    # resolutions can each observe the other's uncommitted hold and leave the
+    # Vehicle Out of Service after the final hold has cleared.
+    current_status = frappe.db.get_value(
+        "Fleet Vehicle", vehicle_name, "vehicle_status", for_update=True
+    )
     holds = get_open_vehicle_safety_holds(
         vehicle_name, cancelled_doctype, cancelled_name
     )
-    current_status = frappe.db.get_value("Fleet Vehicle", vehicle_name, "vehicle_status")
     if not any(holds.values()) and current_status == "Out of Service":
         frappe.db.set_value(
             "Fleet Vehicle",

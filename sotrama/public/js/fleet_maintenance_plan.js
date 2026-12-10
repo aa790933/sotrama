@@ -7,10 +7,18 @@ frappe.ui.form.on('Fleet Maintenance Plan', {
     },
 
     vehicle(frm) {
-        if (!frm.doc.vehicle) return;
+        frm._vehicle_lookup_sequence = (frm._vehicle_lookup_sequence || 0) + 1;
+        const requestSequence = frm._vehicle_lookup_sequence;
         const vehicle = frm.doc.vehicle;
+        if (frm.doc.company) frm.set_value('company', '');
+        if (!vehicle) return frm.set_value('company', '');
         return frappe.db.get_value('Fleet Vehicle', vehicle, 'company').then(({ message }) => {
-            if (message && message.company && frm.doc.vehicle === vehicle) frm.set_value('company', message.company);
+            if (
+                frm._vehicle_lookup_sequence === requestSequence &&
+                message &&
+                message.company &&
+                frm.doc.vehicle === vehicle
+            ) frm.set_value('company', message.company);
         });
     },
 

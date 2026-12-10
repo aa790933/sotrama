@@ -68,6 +68,9 @@ class FleetVehicle(Document):
         this hook the safety-hold rule never ran on the one path that can put
         the Vehicle back into service.
         """
+        previous = self.get_doc_before_save()
+        if previous and previous.primary_driver != self.primary_driver:
+            self._validate_primary_driver_link()
         self._validate_safety_hold()
 
     def on_cancel(self):
@@ -337,34 +340,39 @@ class FleetVehicle(Document):
             if department and department.disabled:
                 frappe.throw(_("Department must be an enabled Department."))
 
-        if self.primary_driver:
-            previous = self.get_doc_before_save()
-            from sotrama.tp.validation import validate_linked_document_read_permission
+        self._validate_primary_driver_link()
 
-            validate_linked_document_read_permission("Fleet Driver", self.primary_driver)
-            driver_company = frappe.db.get_value(
-                "Fleet Driver", self.primary_driver, "company"
-            )
-            if not frappe.db.exists("Fleet Driver", self.primary_driver):
-                frappe.throw(_("Selected Primary Driver does not exist."))
-            if driver_company:
-                from sotrama.tp.settings import validate_company_access
+    def _validate_primary_driver_link(self):
+        if not self.primary_driver:
+            return
 
-                validate_company_access(driver_company, "Fleet Driver")
-            if driver_company and self.company and driver_company != self.company:
-                frappe.throw(_("Primary Driver must belong to the Vehicle Company."))
+        previous = self.get_doc_before_save()
+        from sotrama.tp.validation import validate_linked_document_read_permission
 
-            assignment_changed = (
-                not previous
-                or self.docstatus == 0
-                or getattr(self, "_action", None) == "submit"
-                or previous.primary_driver != self.primary_driver
-                or previous.company != self.company
-            )
-            if assignment_changed:
-                from sotrama.tp.validation import validate_active_driver
+        validate_linked_document_read_permission("Fleet Driver", self.primary_driver)
+        driver_company = frappe.db.get_value(
+            "Fleet Driver", self.primary_driver, "company"
+        )
+        if not frappe.db.exists("Fleet Driver", self.primary_driver):
+            frappe.throw(_("Selected Primary Driver does not exist."))
+        if driver_company:
+            from sotrama.tp.settings import validate_company_access
 
-                validate_active_driver(self.primary_driver, self.company)
+            validate_company_access(driver_company, "Fleet Driver")
+        if driver_company and self.company and driver_company != self.company:
+            frappe.throw(_("Primary Driver must belong to the Vehicle Company."))
+
+        assignment_changed = (
+            not previous
+            or self.docstatus == 0
+            or getattr(self, "_action", None) == "submit"
+            or previous.primary_driver != self.primary_driver
+            or previous.company != self.company
+        )
+        if assignment_changed:
+            from sotrama.tp.validation import validate_active_driver
+
+            validate_active_driver(self.primary_driver, self.company)
 
     def _validate_asset_link(self):
         if not self.asset:

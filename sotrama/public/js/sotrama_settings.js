@@ -32,11 +32,6 @@ frappe.ui.form.on("Sotrama Settings", {
 							method: "sotrama.sotrama.doctype.sotrama_settings.sotrama_settings.create_missing_public_works_designations",
 							freeze: true,
 							freeze_message: __("Checking the Frappe HR Designation catalogue..."),
-							error: () => frm.reload_doc(),
-							callback: (response) => {
-								const count = response.message?.created_count || 0;
-								if (count) frm.reload_doc();
-							},
 						}),
 				);
 			},

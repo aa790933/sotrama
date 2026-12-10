@@ -1,5 +1,9 @@
 frappe.ui.form.on('Fleet Logistics Plan', {
     setup(frm) {
+        frm.set_query('company', () => ({
+            query: 'sotrama.tp.settings.search_companies_for_doctype',
+            filters: { applicable_for: 'Fleet Logistics Plan' },
+        }));
         frm.set_query('fleet_vehicle', 'allocations', () => ({
             filters: {
                 company: frm.doc.company,

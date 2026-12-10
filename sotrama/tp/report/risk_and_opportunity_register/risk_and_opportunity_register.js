@@ -6,6 +6,11 @@ frappe.query_reports["Risk and Opportunity Register"] = {
 			fieldtype: "Link",
 			options: "Company",
 			default: frappe.defaults.get_user_default("Company"),
+			get_query() {
+				return {
+					query: "sotrama.tp.report.risk_and_opportunity_register.risk_and_opportunity_register.search_risk_opportunity_companies",
+				};
+			},
 		},
 		{
 			fieldname: "status",

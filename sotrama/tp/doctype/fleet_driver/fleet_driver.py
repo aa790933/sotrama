@@ -30,6 +30,12 @@ class FleetDriver(Document):
         self._validate_company_ownership()
         self._validate_system_managed_fields()
 
+    def before_update_after_submit(self):
+        """Revalidate HR-owned Employee link changes on submitted Driver records."""
+        previous = self.get_doc_before_save()
+        if previous and previous.employee != self.employee:
+            self._validate_employee_link()
+
     def _validate_system_managed_fields(self):
         previous = self.get_doc_before_save()
         if previous:

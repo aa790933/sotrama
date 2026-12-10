@@ -3,7 +3,7 @@
  "creation": "2026-11-17 00:00:00",
  "docstatus": 0,
  "doctype": "Workspace",
- "content": "[{\"id\":\"fleet_overview_heading\",\"type\":\"header\",\"data\":{\"text\":\"Fleet at a glance\",\"level\":4,\"col\":12}},{\"id\":\"sotrama_active_vehicles\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Active Vehicles\",\"col\":4}},{\"id\":\"sotrama_out_of_service\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Vehicles Out of Service\",\"col\":4}},{\"id\":\"sotrama_active_maintenance\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Active Maintenance Plans\",\"col\":4}},{\"id\":\"fleet_daily_work_heading\",\"type\":\"header\",\"data\":{\"text\":\"Daily fleet work\",\"level\":4,\"col\":12}},{\"id\":\"fleet_open_job_cards\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Maintenance Jobs to Follow\",\"col\":4}},{\"id\":\"fleet_active_tasks\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Active Operational Tasks\",\"col\":4}},{\"id\":\"fleet_inspections_followup\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Inspections Requiring Follow-up\",\"col\":4}},{\"id\":\"fleet_operations_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Fleet Operations\",\"col\":6}},{\"id\":\"fleet_maintenance_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Maintenance & Safety\",\"col\":6}},{\"id\":\"fleet_reports_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports & Analysis\",\"col\":6}},{\"id\":\"fleet_masters_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Setup & Masters\",\"col\":6}}]",
+ "content": "[{\"id\":\"fleet_overview_heading\",\"type\":\"header\",\"data\":{\"text\":\"Fleet at a glance\",\"level\":4,\"col\":12}},{\"id\":\"sotrama_active_vehicles\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Active Vehicles\",\"col\":4}},{\"id\":\"sotrama_out_of_service\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Vehicles Out of Service\",\"col\":4}},{\"id\":\"sotrama_active_maintenance\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Active Maintenance Plans\",\"col\":4}},{\"id\":\"fleet_daily_work_heading\",\"type\":\"header\",\"data\":{\"text\":\"Daily fleet work\",\"level\":4,\"col\":12}},{\"id\":\"fleet_open_job_cards\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Maintenance Jobs to Follow\",\"col\":4}},{\"id\":\"fleet_active_tasks\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Active Operational Tasks\",\"col\":4}},{\"id\":\"fleet_inspections_followup\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Inspections Requiring Follow-up\",\"col\":4}},{\"id\":\"fleet_breakdown_followup\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Active Breakdown Incidents\",\"col\":4}},{\"id\":\"fleet_operations_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Fleet Operations\",\"col\":6}},{\"id\":\"fleet_maintenance_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Maintenance & Safety\",\"col\":6}},{\"id\":\"fleet_reports_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports & Analysis\",\"col\":6}},{\"id\":\"fleet_masters_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Setup & Masters\",\"col\":6}}]",
  "for_user": "",
  "hide_custom": 0,
  "icon": "truck",
@@ -225,6 +225,11 @@
    "document_type": "Vehicle Inspection",
    "label": "Inspections Requiring Follow-up",
    "quick_list_filter": "{\"overall_status\":[\"in\",[\"Fail\",\"Conditional Pass\"]]}"
+  },
+  {
+   "document_type": "Breakdown Incident",
+   "label": "Active Breakdown Incidents",
+   "quick_list_filter": "{\"status\":[\"in\",[\"Reported\",\"Acknowledged\",\"In Progress\"]]}"
   }
  ],
  "restrict_to_domain": "",

@@ -4,6 +4,7 @@ const { runInNewContext } = require("node:vm");
 
 const reports = {};
 let selectedCompany = "COMPANY-A";
+let defaultCompany = "COMPANY-A";
 const context = {
     __: (value) => value,
     frappe: {
@@ -12,7 +13,7 @@ const context = {
             get_filter_value: () => selectedCompany,
         },
         defaults: {
-            get_user_default: (key) => (key === "Company" ? "COMPANY-A" : null),
+            get_user_default: (key) => (key === "Company" ? defaultCompany : null),
         },
         datetime: {
             add_months: (date, months) => `${date}:${months}`,
@@ -38,12 +39,12 @@ for (const [reportName, moduleName] of [
     const filters = reports[reportName].filters;
     const companyFilter = filters.find((filter) => filter.fieldname === "company");
     assert.equal(companyFilter.default, "COMPANY-A");
-    if (moduleName !== "risk_and_opportunity_register") {
-        assert.equal(
-            companyFilter.get_query().query,
-            "sotrama.tp.settings.search_fleet_report_companies",
-        );
-    }
+    assert.equal(
+        companyFilter.get_query().query,
+        moduleName === "risk_and_opportunity_register"
+            ? "sotrama.tp.report.risk_and_opportunity_register.risk_and_opportunity_register.search_risk_opportunity_companies"
+            : "sotrama.tp.settings.search_fleet_report_companies",
+    );
     const vehicleFilter = filters.find((filter) => filter.fieldname === "vehicle");
 
     if (!vehicleFilter) continue;
@@ -78,5 +79,17 @@ for (const [reportName, moduleName] of [
         expectedVehicleFilters.sort((a, b) => a[0].localeCompare(b[0])),
     );
 }
+
+defaultCompany = null;
+runInNewContext(
+    readFileSync("sotrama/tp/report/equipment_register/equipment_register.js", "utf8"),
+    context,
+    { filename: "equipment_register.js (no user default)" },
+);
+assert.equal(
+    reports["Equipment Register"].filters[0].default,
+    null,
+    "Fleet reports must leave Company unset when the user has no default instead of inventing one",
+);
 
 console.log("Fleet report Company defaults, scoped lookups and dependent Vehicle filters are covered.");

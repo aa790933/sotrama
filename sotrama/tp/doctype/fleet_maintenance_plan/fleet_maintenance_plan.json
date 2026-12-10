@@ -97,6 +97,7 @@
    "label": "Last Service Odometer",
    "fieldname": "last_service_odometer",
    "fieldtype": "Float",
+   "non_negative": 1,
    "description": "Historical service reading used for schedule due calculations. The Vehicle's current meter is maintained from Vehicle Meter Reading."
   },
   {
@@ -125,13 +126,16 @@
    "fieldname": "next_due_date",
    "fieldtype": "Date",
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "depends_on": "eval:doc.schedule_type == 'Calendar'"
   },
   {
    "label": "Next Due Odometer",
    "fieldname": "next_due_odometer",
    "fieldtype": "Float",
-   "in_list_view": 1
+   "non_negative": 1,
+   "in_list_view": 1,
+   "depends_on": "eval:doc.schedule_type == 'Mileage'"
   },
   {
    "label": "Next Due Engine Hours",
@@ -225,7 +229,7 @@
    "print": 1,
    "email": 0,
    "export": 0,
-   "report": 0,
+   "report": 1,
    "share": 0
   }
  ],

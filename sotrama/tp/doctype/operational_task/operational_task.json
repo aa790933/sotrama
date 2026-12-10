@@ -320,7 +320,9 @@
   {
    "fieldtype": "Section Break",
    "fieldname": "section_logistics_visa",
-   "label": "Logistics Approval"
+   "label": "Logistics Approval",
+   "depends_on": "eval:doc.logistics_plan",
+   "collapsible": 1
   },
   {
    "label": "Logistics Visa By",

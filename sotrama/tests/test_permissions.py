@@ -1568,6 +1568,30 @@ class TestFleetVehicleCompanyLinkLifecycle(IntegrationTestCase):
         vehicle.save()
         self.assertTrue(frappe.db.exists("Fleet Vehicle", vehicle.name))
 
+    def test_submitted_vehicle_revalidates_primary_driver_changes(self):
+        original_driver = self._submitted_driver(self.company)
+        inactive_driver = self._submitted_driver(self.company)
+        other_company_driver = self._submitted_driver(self.other_company)
+        vehicle = self._draft_vehicle(primary_driver=original_driver.name)
+        vehicle.insert()
+        vehicle.submit()
+
+        frappe.db.set_value("Fleet Driver", inactive_driver.name, "status", "Suspended")
+        vehicle.primary_driver = inactive_driver.name
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            f"Driver {inactive_driver.name} must be a submitted, Active Driver",
+        ):
+            vehicle.save()
+
+        vehicle.reload()
+        vehicle.primary_driver = other_company_driver.name
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            "Primary Driver must belong to the Vehicle Company",
+        ):
+            vehicle.save()
+
 
 class TestFleetPermissionsIntegration(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""

@@ -1,5 +1,6 @@
 import importlib
 import json
+import uuid
 from unittest.mock import patch
 
 import frappe
@@ -11,6 +12,65 @@ from sotrama.tests.helpers import _sotrama_package_path
 
 class TestFleetReports(IntegrationTestCase):
     """Domain-focused integration coverage extracted from the former setup monolith."""
+
+    def test_company_link_lookup_is_allowlisted_and_create_scoped(self):
+        from sotrama.tp.settings import (
+            COMPANY_LINK_LOOKUP_DOCTYPES,
+            search_companies_for_doctype,
+        )
+
+        for applicable_for in COMPANY_LINK_LOOKUP_DOCTYPES:
+            with self.subTest(applicable_for=applicable_for):
+                with (
+                    patch("sotrama.tp.settings.frappe.has_permission") as has_permission,
+                    patch(
+                        "sotrama.tp.settings._search_company_names",
+                        return_value=[("SOTRAMA CI",)],
+                    ) as search_companies,
+                ):
+                    result = search_companies_for_doctype(
+                        "Company",
+                        "SOT",
+                        "name",
+                        0,
+                        20,
+                        filters={"applicable_for": applicable_for},
+                    )
+
+                self.assertEqual(result, [("SOTRAMA CI",)])
+                has_permission.assert_called_once_with(
+                    applicable_for, "create", throw=True
+                )
+                search_companies.assert_called_once_with(
+                    "SOT", 0, 20, applicable_for=applicable_for
+                )
+
+        with self.assertRaises(frappe.PermissionError):
+            search_companies_for_doctype(
+                "Company",
+                "SOT",
+                "name",
+                0,
+                20,
+                filters={"applicable_for": "Employee"},
+            )
+
+    def test_fleet_report_roles_receive_company_select_without_company_read(self):
+        for role in ("Fleet Manager", "Workshop"):
+            with self.subTest(role=role):
+                permission = frappe.db.get_value(
+                    "Custom DocPerm",
+                    {
+                        "parent": "Company",
+                        "role": role,
+                        "permlevel": 0,
+                        "if_owner": 0,
+                    },
+                    ["select", "read"],
+                    as_dict=True,
+                )
+                self.assertTrue(permission and permission.select)
+                self.assertFalse(permission.read if permission else 0)
 
     def test_fleet_report_company_filters_use_permission_scoped_link_lookup(self):
         for report in (
@@ -172,7 +232,6 @@ class TestFleetReports(IntegrationTestCase):
             fields=["company"],
             filters=[
                 ["docstatus", "=", 1],
-                ["vehicle_status", "not in", ["Retired", "Scrapped"]],
                 ["company", "like", "%SOT%"],
             ],
             group_by="company",
@@ -190,6 +249,43 @@ class TestFleetReports(IntegrationTestCase):
             self.assertRaises(frappe.PermissionError),
         ):
             search_fleet_report_companies("Company", "", "name", 0, 20)
+
+    def test_risk_report_company_lookup_uses_only_permission_visible_risk_records(self):
+        from sotrama.tp.report.risk_and_opportunity_register.risk_and_opportunity_register import (
+            search_risk_opportunity_companies,
+        )
+
+        with (
+            patch(
+                "sotrama.tp.report.risk_and_opportunity_register.risk_and_opportunity_register.frappe.has_permission"
+            ) as has_permission,
+            patch(
+                "sotrama.tp.report.risk_and_opportunity_register.risk_and_opportunity_register.frappe.get_list",
+                return_value=[frappe._dict(company="SOTRAMA")],
+            ) as get_list,
+        ):
+            result = search_risk_opportunity_companies("Company", "SOT", "name", 0, 20)
+
+        has_permission.assert_called_once_with("Risk Opportunity", "read", throw=True)
+        get_list.assert_called_once_with(
+            "Risk Opportunity",
+            fields=["company"],
+            filters=[["company", "like", "%SOT%"]],
+            group_by="company",
+            order_by="company asc",
+            offset=0,
+            limit=20,
+        )
+        self.assertEqual(result, [["SOTRAMA"]])
+
+        with (
+            patch(
+                "sotrama.tp.report.risk_and_opportunity_register.risk_and_opportunity_register.frappe.has_permission",
+                side_effect=frappe.PermissionError,
+            ),
+            self.assertRaises(frappe.PermissionError),
+        ):
+            search_risk_opportunity_companies("Company", "", "name", 0, 20)
 
     def test_fleet_reports_have_reference_doctypes(self):
         self.assertEqual(
@@ -210,6 +306,201 @@ class TestFleetReports(IntegrationTestCase):
             with self.subTest(report=name):
                 self.assertEqual(frappe.get_value("Report", name, "report_name"), name)
                 self.assertEqual(frappe.get_value("Report", name, "ref_doctype"), doctype)
+
+    def test_workshop_can_open_reports_listed_in_the_shared_fleet_workspace(self):
+        from frappe.desk.query_report import get_report_doc, run
+
+        user = f"fleet-workshop-reports-{uuid.uuid4().hex[:8]}@example.invalid"
+        frappe.get_doc(
+            {
+                "doctype": "User",
+                "email": user,
+                "first_name": "Fleet Workshop Reports",
+                "send_welcome_email": 0,
+            }
+        ).insert(ignore_permissions=True).add_roles("Workshop")
+        company_names = frappe.get_all("Company", pluck="name", limit=1)
+        self.assertTrue(company_names, "The integration site must provide a Company fixture")
+        vehicle = frappe.new_doc("Fleet Vehicle")
+        vehicle.company = company_names[0]
+        vehicle.license_plate = f"RPT-{uuid.uuid4().hex[:8].upper()}"
+        vehicle.vehicle_category = "Truck"
+        vehicle.insert(ignore_permissions=True)
+        vehicle.submit()
+        self.assertFalse(
+            frappe.defaults.get_user_default("Company", user),
+            "The Workshop report test user must exercise the no-Default-Company path",
+        )
+        report_vehicle_filters = {
+            "Equipment History",
+            "Upcoming Document Expiries",
+            "Preventive Maintenance Summary",
+        }
+        self.addCleanup(frappe.set_user, "Administrator")
+        frappe.set_user(user)
+
+        for report_name, ref_doctype in (
+            ("Equipment History", "Fleet Vehicle"),
+            ("Equipment Register", "Fleet Vehicle"),
+            ("Upcoming Document Expiries", "Fleet Vehicle"),
+            ("Preventive Maintenance Summary", "Fleet Maintenance Plan"),
+            ("Risk and Opportunity Register", "Risk Opportunity"),
+        ):
+            with self.subTest(report=report_name):
+                report = get_report_doc(report_name)
+                self.assertEqual(report.ref_doctype, ref_doctype)
+
+                # Exercise Frappe's real report runner as Workshop, including
+                # the reference DocType report permission and each script's
+                # permission-aware reads of its supporting DocTypes.
+                result = run(
+                    report_name,
+                    filters={},
+                    are_default_filters=False,
+                )
+                self.assertIsInstance(result.get("columns"), list)
+                self.assertIsInstance(result.get("result"), list)
+
+                filters = {"company": company_names[0]}
+                js_filters = [
+                    {"fieldname": "company", "fieldtype": "Link", "options": "Company"}
+                ]
+                if report_name in report_vehicle_filters:
+                    filters["vehicle"] = vehicle.name
+                    js_filters.append(
+                        {
+                            "fieldname": "vehicle",
+                            "fieldtype": "Link",
+                            "options": "Fleet Vehicle",
+                        }
+                    )
+                filtered_result = run(
+                    report_name,
+                    filters=filters,
+                    are_default_filters=False,
+                    js_filters=js_filters,
+                )
+                self.assertIsInstance(filtered_result.get("result"), list)
+
+    def test_fleet_cost_analysis_executes_for_fleet_manager_but_not_workshop(self):
+        from frappe.desk.query_report import get_report_doc, run
+
+        company = frappe.get_value("Company", {}, "name")
+        self.assertTrue(company, "The integration site must provide a Company fixture")
+        vehicle = frappe.new_doc("Fleet Vehicle")
+        vehicle.company = company
+        vehicle.license_plate = f"COST-RPT-{uuid.uuid4().hex[:8].upper()}"
+        vehicle.vehicle_category = "Truck"
+        vehicle.insert(ignore_permissions=True)
+        vehicle.submit()
+
+        manager = f"fleet-manager-reports-{uuid.uuid4().hex[:8]}@example.invalid"
+        workshop = f"fleet-workshop-cost-{uuid.uuid4().hex[:8]}@example.invalid"
+        for email, role, first_name in (
+            (manager, "Fleet Manager", "Fleet Manager Reports"),
+            (workshop, "Workshop", "Fleet Workshop Cost"),
+        ):
+            frappe.get_doc(
+                {
+                    "doctype": "User",
+                    "email": email,
+                    "first_name": first_name,
+                    "send_welcome_email": 0,
+                }
+            ).insert(ignore_permissions=True).add_roles(role)
+
+        self.addCleanup(frappe.set_user, "Administrator")
+        frappe.set_user(manager)
+        self.assertFalse(frappe.defaults.get_user_default("Company", manager))
+        report = get_report_doc("Fleet Cost Analysis")
+        self.assertEqual(report.ref_doctype, "Fleet Vehicle")
+        result = run("Fleet Cost Analysis", filters={}, are_default_filters=False)
+        self.assertIsInstance(result.get("columns"), list)
+        self.assertIsInstance(result.get("result"), list)
+        filtered_result = run(
+            "Fleet Cost Analysis",
+            filters={"company": company, "vehicle": vehicle.name},
+            are_default_filters=False,
+            js_filters=[
+                {"fieldname": "company", "fieldtype": "Link", "options": "Company"},
+                {"fieldname": "vehicle", "fieldtype": "Link", "options": "Fleet Vehicle"},
+            ],
+        )
+        self.assertIsInstance(filtered_result.get("result"), list)
+
+        frappe.set_user(workshop)
+        with self.assertRaises(frappe.PermissionError):
+            get_report_doc("Fleet Cost Analysis")
+
+    def test_workshop_report_company_lookup_and_results_obey_company_user_permissions(self):
+        from frappe.desk.query_report import run
+        from sotrama.tp.settings import search_fleet_report_companies
+
+        permitted_company = frappe.get_value("Company", {}, "name")
+        self.assertTrue(permitted_company)
+        base_company = frappe.get_doc("Company", permitted_company)
+        other_company = frappe.new_doc("Company")
+        other_company.company_name = f"Report Isolation {uuid.uuid4().hex[:8]}"
+        other_company.abbr = f"R{uuid.uuid4().hex[:3].upper()}"
+        other_company.default_currency = base_company.default_currency or "DZD"
+        other_company.country = base_company.country or "Algeria"
+        other_company.create_chart_of_accounts_based_on = "Existing Company"
+        other_company.existing_company = permitted_company
+        other_company.insert(ignore_permissions=True)
+
+        vehicles = []
+        for company in (permitted_company, other_company.name):
+            vehicle = frappe.new_doc("Fleet Vehicle")
+            vehicle.company = company
+            vehicle.license_plate = f"ISO-RPT-{uuid.uuid4().hex[:8].upper()}"
+            vehicle.vehicle_category = "Truck"
+            vehicle.insert(ignore_permissions=True)
+            vehicle.submit()
+            vehicles.append(vehicle.name)
+
+        user = f"fleet-workshop-company-scope-{uuid.uuid4().hex[:8]}@example.invalid"
+        frappe.get_doc(
+            {
+                "doctype": "User",
+                "email": user,
+                "first_name": "Fleet Workshop Company Scope",
+                "send_welcome_email": 0,
+            }
+        ).insert(ignore_permissions=True).add_roles("Workshop")
+        frappe.get_doc(
+            {
+                "doctype": "User Permission",
+                "user": user,
+                "allow": "Company",
+                "for_value": permitted_company,
+                "apply_to_all_doctypes": 1,
+            }
+        ).insert(ignore_permissions=True)
+
+        self.addCleanup(frappe.set_user, "Administrator")
+        frappe.set_user(user)
+        company_options = search_fleet_report_companies("Company", "", "name", 0, 20)
+        option_names = {row[0] for row in company_options}
+        self.assertIn(permitted_company, option_names)
+        self.assertNotIn(other_company.name, option_names)
+        self.assertFalse(
+            frappe.has_permission(
+                "Company", "select", doc=other_company.name, user=user
+            ),
+            "Company.select must still honor the user's Company User Permission",
+        )
+
+        result = run(
+            "Equipment Register",
+            filters={"company": permitted_company},
+            are_default_filters=False,
+            js_filters=[
+                {"fieldname": "company", "fieldtype": "Link", "options": "Company"}
+            ],
+        )
+        result_text = str(result.get("result", []))
+        self.assertIn(vehicles[0], result_text)
+        self.assertNotIn(vehicles[1], result_text)
 
     def test_script_reports_import_through_the_official_frappe_module_path(self):
         from frappe.core.doctype.report.report import get_report_module_dotted_path

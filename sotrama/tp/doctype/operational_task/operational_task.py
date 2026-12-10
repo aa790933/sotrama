@@ -431,6 +431,19 @@ class OperationalTask(Document):
 
     def _validate_logistics_plan(self):
         if not self.logistics_plan:
+            orphaned_fields = (
+                "logistics_plan_allocation",
+                "logistics_allocation_title",
+                "logistics_visa_by",
+                "logistics_visa_at",
+            )
+            for fieldname in orphaned_fields:
+                if self.get(fieldname):
+                    frappe.throw(
+                        _("{0} cannot be set without a Fleet Logistics Plan.").format(
+                            frappe.get_meta(self.doctype).get_label(fieldname)
+                        )
+                    )
             return
 
         from sotrama.tp.validation import validate_linked_document_read_permission
@@ -487,13 +500,9 @@ class OperationalTask(Document):
                     _("Task Equipment Operator must match the approved logistics allocation.")
                 )
             self.equipment_operator = allocation.equipment_operator
-        if plan.mission_order_reference:
-            if (
-                self.mission_order_reference
-                and self.mission_order_reference != plan.mission_order_reference
-            ):
-                frappe.throw(_("Mission Order Reference must match the selected Fleet Logistics Plan."))
-            self.mission_order_reference = plan.mission_order_reference
+        if self.mission_order_reference and self.mission_order_reference != plan.mission_order_reference:
+            frappe.throw(_("Mission Order Reference must match the selected Fleet Logistics Plan."))
+        self.mission_order_reference = plan.mission_order_reference or None
         for fieldname in ("origin", "destination"):
             planned_value = allocation.get(fieldname)
             if planned_value:
@@ -601,14 +610,10 @@ def get_logistics_plan_allocations(plan_name):
 
     allocations = []
     for row in plan.allocations:
-        if row.status == "Cancelled":
+        # Allocation links are an audit trail. A cancelled task does not make
+        # its allocation reusable; a replacement task needs a new allocation.
+        if row.status == "Cancelled" or row.operational_task:
             continue
-        if row.operational_task:
-            task_docstatus = frappe.db.get_value(
-                "Operational Task", row.operational_task, "docstatus"
-            )
-            if task_docstatus != 2:
-                continue
         allocations.append(
             {
                 "name": row.name,

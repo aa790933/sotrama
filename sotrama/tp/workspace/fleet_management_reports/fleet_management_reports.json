@@ -16,21 +16,13 @@
    "label": "Fleet Analysis",
    "description": "Analyze fleet maintenance and operating costs by vehicle and company.",
    "icon": "chart-column",
-   "link_count": 2,
+   "link_count": 1,
    "hidden": 0
   },
   {
    "hidden": 0,
    "label": "Fleet Cost Analysis",
    "link_to": "Fleet Cost Analysis",
-   "link_type": "Report",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "label": "Risk and Opportunity Register",
-   "link_to": "Risk and Opportunity Register",
    "link_type": "Report",
    "onboard": 0,
    "type": "Link"

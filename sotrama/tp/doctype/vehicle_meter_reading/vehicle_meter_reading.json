@@ -15,9 +15,8 @@
    "options": "Fleet Vehicle",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "fetch_from": "correction_of.vehicle",
-   "mandatory_depends_on": "eval:doc.entry_mode == 'Manual Reading'",
-   "read_only_depends_on": "eval:doc.entry_mode == 'Manual Correction' || (doc.source_type && doc.source_type != 'Manual Reading')"
+   "mandatory_depends_on": "eval:doc.entry_mode == 'Manual Reading' || doc.entry_mode == 'Manual Correction'",
+   "read_only_depends_on": "eval:doc.source_type && doc.source_type != 'Manual Reading' && doc.source_type != 'Manual Correction'"
   },
   {
    "label": "Company",
@@ -36,10 +35,9 @@
    "options": "Odometer\nEngine Hours",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "fetch_from": "correction_of.meter_type",
-   "mandatory_depends_on": "eval:doc.entry_mode == 'Manual Reading'",
+   "mandatory_depends_on": "eval:doc.entry_mode == 'Manual Reading' || doc.entry_mode == 'Manual Correction'",
    "description": "Odometer readings are in kilometres; Engine Hours are operating hours.",
-   "read_only_depends_on": "eval:doc.entry_mode == 'Manual Correction' || (doc.source_type && doc.source_type != 'Manual Reading')"
+   "read_only_depends_on": "eval:doc.source_type && doc.source_type != 'Manual Reading' && doc.source_type != 'Manual Correction'"
   },
   {
    "label": "Reading",
@@ -103,7 +101,8 @@
    "fieldtype": "Link",
    "options": "Vehicle Meter Reading",
    "depends_on": "eval:doc.entry_mode == 'Manual Correction'",
-   "mandatory_depends_on": "eval:doc.entry_mode == 'Manual Correction'"
+   "mandatory_depends_on": "eval:doc.entry_mode == 'Manual Correction'",
+   "description": "Select the Vehicle and Meter Type first, then choose an approved reading that has not already been superseded."
   },
   {
    "fieldtype": "Section Break",
@@ -190,7 +189,9 @@
  "issingle": 0,
  "is_submittable": 1,
  "track_changes": 1,
- "title_field": "vehicle",
+ "title_field": "reading_datetime",
+ "show_title_field_in_link": 1,
+ "search_fields": "vehicle,meter_type,source_type,entry_mode",
  "show_title_field_in_link": 1,
  "naming_rule": "Expression",
  "autoname": "VMR-.YYYY.-.#####",

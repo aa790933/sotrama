@@ -17,7 +17,13 @@ function applyTpVehicleDefaults(frm) {
             if (!frm.doc[fieldname] && message[setting]) values[fieldname] = message[setting];
         });
         if (Object.keys(values).length) return frm.set_value(values);
-    }).catch(() => {});
+    }).catch(() => {
+        if (frm.doc.company !== company) return;
+        frappe.show_alert({
+            message: __('Unable to load company defaults. Check TP Settings access and try again.'),
+            indicator: 'orange',
+        });
+    });
 }
 
 frappe.ui.form.on('Fleet Vehicle', {
@@ -70,7 +76,12 @@ frappe.ui.form.on('Fleet Vehicle', {
                 if (company && !frm.doc.company) {
                     frm.set_value('company', company).then(() => applyTpVehicleDefaults(frm));
                 }
-            }).catch(() => {});
+            }).catch(() => {
+                frappe.show_alert({
+                    message: __('Unable to load the default Company. Select a Company manually or check TP Settings access.'),
+                    indicator: 'orange',
+                });
+            });
         } else {
             applyTpVehicleDefaults(frm);
         }

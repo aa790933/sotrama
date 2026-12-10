@@ -232,6 +232,49 @@ class TestBreakdownIncident(IntegrationTestCase):
             any("Resolved" in (comment.content or "") for comment in comments)
         )
 
+    def test_status_endpoint_locks_incident_before_transition_validation(self):
+        from sotrama.tp.doctype.breakdown_incident.breakdown_incident import (
+            update_breakdown_status,
+        )
+
+        breakdown = self._submit_breakdown()
+        with patch(
+            "sotrama.tp.doctype.breakdown_incident.breakdown_incident.frappe.get_doc",
+            wraps=frappe.get_doc,
+        ) as get_doc:
+            update_breakdown_status(breakdown.name, "Reported")
+
+        matching_calls = [
+            call
+            for call in get_doc.call_args_list
+            if call.args[:2] == ("Breakdown Incident", breakdown.name)
+        ]
+        self.assertEqual(len(matching_calls), 2)
+        self.assertFalse(matching_calls[0].kwargs.get("for_update", False))
+        self.assertIs(matching_calls[1].kwargs.get("for_update"), True)
+
+    def test_status_endpoint_checks_write_permission_before_locking_incident(self):
+        from sotrama.tp.doctype.breakdown_incident.breakdown_incident import (
+            update_breakdown_status,
+        )
+
+        breakdown = self._submit_breakdown()
+        with (
+            patch(
+                "sotrama.tp.doctype.breakdown_incident.breakdown_incident.frappe.get_doc",
+                wraps=frappe.get_doc,
+            ) as get_doc,
+            patch(
+                "frappe.model.document.Document.check_permission",
+                side_effect=frappe.PermissionError,
+            ),
+            self.assertRaises(frappe.PermissionError),
+        ):
+            update_breakdown_status(breakdown.name, "Acknowledged")
+
+        self.assertEqual(get_doc.call_count, 1)
+        self.assertFalse(get_doc.call_args.kwargs.get("for_update", False))
+
     def test_overlapping_breakdowns_keep_vehicle_out_of_service_until_last_resolves(
         self,
     ):
@@ -249,6 +292,49 @@ class TestBreakdownIncident(IntegrationTestCase):
         self.assertEqual(
             frappe.db.get_value("Fleet Vehicle", self.vehicle.name, "vehicle_status"),
             "Active",
+        )
+
+    def test_vehicle_safety_hold_helpers_lock_vehicle_before_checking_other_holds(self):
+        from sotrama.tp.validation import (
+            get_vehicle_status_before_out_of_service,
+            restore_vehicle_status_when_clear,
+        )
+
+        with patch(
+            "sotrama.tp.validation.frappe.db.get_value",
+            wraps=frappe.db.get_value,
+        ) as get_value:
+            get_vehicle_status_before_out_of_service(self.vehicle.name)
+
+        self.assertTrue(
+            any(
+                call.args[:3]
+                == ("Fleet Vehicle", self.vehicle.name, "vehicle_status")
+                and call.kwargs.get("for_update") is True
+                for call in get_value.call_args_list
+            ),
+            "Capturing the original Vehicle status must hold the Vehicle row lock",
+        )
+
+        frappe.db.set_value(
+            "Fleet Vehicle", self.vehicle.name, "vehicle_status", "Out of Service"
+        )
+        with patch(
+            "sotrama.tp.validation.frappe.db.get_value",
+            wraps=frappe.db.get_value,
+        ) as get_value:
+            restore_vehicle_status_when_clear(
+                self.vehicle.name, "Active", "Breakdown Incident", "BRK-NOT-REAL"
+            )
+
+        self.assertTrue(
+            any(
+                call.args[:3]
+                == ("Fleet Vehicle", self.vehicle.name, "vehicle_status")
+                and call.kwargs.get("for_update") is True
+                for call in get_value.call_args_list
+            ),
+            "Restoring Vehicle status must lock the Vehicle before checking remaining holds",
         )
 
     def test_resolving_breakdown_preserves_preexisting_manual_out_of_service(self):
