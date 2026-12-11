@@ -674,21 +674,17 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         self.assertEqual(repeated["next_schedule"], successor.name)
 
     def test_blank_odometer_cannot_complete_a_mileage_schedule(self):
-        """An unrecorded odometer must not complete a schedule.
+        """A reading nobody entered must not complete a schedule; an explicit 0 must.
 
-        Frappe's Float cast stores an untouched reading as 0 and the DocType marks
-        the column non_negative, so the reader cannot tell a blank from a real 0.
-        Both documented behaviours are pinned: a blank reading is rejected, and a
-        deliberate zero is accepted.
+        Frappe persists a `Float` as `NOT NULL DEFAULT 0` and casts an untouched
+        value with `flt()`, so a blank reading is stored as 0.0 and looks exactly
+        like a vehicle that really is at 0 km. The controller now normalizes a
+        submitted blank to "not recorded" before saving, and the completion guard
+        treats such a value as missing while accepting a deliberate 0.0.
         """
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
             update_fleet_maintenance_plan_status,
         )
-
-        self.schedule.db_set({"schedule_type": "Mileage", "interval_km": 10000})
-        self.schedule.db_set({"last_service_odometer": 0})
-        result = update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
-        self.created_schedules.append(result["next_schedule"])
 
         blank = frappe.new_doc("Fleet Maintenance Plan")
         blank.vehicle = self.vehicle.name
@@ -699,11 +695,28 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         blank.insert(ignore_permissions=True)
         blank.submit()
         self.created_schedules.append(blank.name)
-        blank.db_set("last_service_odometer", None, update_modified=False)
-        with self.assertRaisesRegex(
-            frappe.ValidationError, "Record the last service odometer"
-        ):
-            update_fleet_maintenance_plan_status(blank.name, "Completed")
+
+        # A form submits "empty" as "" or None; both must stay distinguishable
+        # from a real zero instead of being cast to 0.0.
+        for submitted in (None, ""):
+            with self.subTest(submitted=submitted):
+                blank.last_service_odometer = submitted
+                blank.save(ignore_permissions=True)
+                with self.assertRaisesRegex(
+                    frappe.ValidationError, "Record the last service odometer"
+                ):
+                    update_fleet_maintenance_plan_status(blank.name, "Completed")
+        self.assertEqual(blank.status, "Active")
+        self.assertFalse(blank.next_schedule)
+
+        # A deliberate zero is a real reading and completes normally.
+        blank.last_service_odometer = 0
+        blank.save(ignore_permissions=True)
+        result = update_fleet_maintenance_plan_status(blank.name, "Completed")
+        self.assertEqual(result["status"], "Completed")
+        successor = frappe.get_doc("Fleet Maintenance Plan", result["next_schedule"])
+        self.created_schedules.append(successor.name)
+        self.assertEqual(successor.next_due_odometer, 10000)
 
     def test_mileage_schedule_accepts_zero_odometer_and_calculates_successor(self):
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
@@ -857,14 +870,23 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         )
         self.schedule.before_cancel()
 
-    def test_mileage_plan_cannot_complete_without_a_last_service_reading(self):
+    def test_mileage_plan_completion_preserves_the_zero_odometer_reading(self):
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
             update_fleet_maintenance_plan_status,
         )
 
-        self.schedule.db_set({"schedule_type": "Mileage", "interval_km": 10000})
-        with self.assertRaises(frappe.ValidationError):
-            update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
+        self.schedule.db_set(
+            {
+                "schedule_type": "Mileage",
+                "interval_km": 10000,
+                "last_service_odometer": 0,
+            }
+        )
+        result = update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
+        self.created_schedules.append(result["next_schedule"])
+        successor = frappe.get_doc("Fleet Maintenance Plan", result["next_schedule"])
+        self.assertEqual(successor.last_service_odometer, 0)
+        self.assertEqual(successor.next_due_odometer, 10000)
 
     def test_schedule_interval_fields_are_conditionally_required_and_positive(self):
         meta = frappe.get_meta("Fleet Maintenance Plan", cached=False)
@@ -1005,6 +1027,56 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         self.assertEqual(
             getdate(restored_schedule.next_due_date), getdate(original_due_date)
         )
+
+    def test_scheduled_job_card_without_a_reading_keeps_the_plan_odometer(self):
+        """A card that records no reading must not overwrite the plan with 0.0.
+
+        Frappe stores a Float as NOT NULL DEFAULT 0, so `current_odometer` is
+        never NULL. Falling back to it would wipe the plan's real last service
+        reading (and its next due odometer) whenever a user completes a card
+        without filling Odometer After, which silently suppresses the
+        maintenance-due alert.
+        """
+        self.schedule.db_set(
+            {
+                "schedule_type": "Mileage",
+                "interval_km": 10000,
+                "last_service_date": add_days(today(), -30),
+                "last_service_odometer": 42000,
+                "next_due_odometer": 52000,
+                "last_service_job_card": None,
+            }
+        )
+        self.vehicle.db_set("current_odometer", 0)
+
+        job_card = frappe.new_doc("Maintenance Job Card")
+        job_card.job_date = today()
+        job_card.completion_date = today()
+        job_card.vehicle = self.vehicle.name
+        job_card.job_nature = "Scheduled Service"
+        job_card.job_type = self.job_type.name
+        job_card.maintenance_schedule = self.schedule.name
+        job_card.status = "Draft"
+        job_card.functional_test_result = "Not Applicable"
+        job_card.functional_test_notes = (
+            "Not applicable in this regression test; it verifies that a card "
+            "without a meter reading leaves the plan history untouched."
+        )
+        job_card.insert(ignore_permissions=True)
+        job_card.db_set(
+            {
+                "status": "Completed",
+                "technician_signoff_by": "Administrator",
+                "technician_signoff_at": now_datetime(),
+            }
+        )
+        self.created_job_cards.append(job_card.name)
+        self._approve_return_to_service(job_card)
+        job_card.submit()
+
+        updated_schedule = frappe.get_doc("Fleet Maintenance Plan", self.schedule.name)
+        self.assertEqual(updated_schedule.last_service_odometer, 42000)
+        self.assertEqual(updated_schedule.next_due_odometer, 52000)
 
     def test_operating_hours_job_card_advances_and_restores_schedule(self):
         self.schedule.db_set(
