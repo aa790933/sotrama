@@ -48,3 +48,4 @@ ignore = [
     "T201",  # print statement (used in patches/scripts)
     "PTH118",  # os.path usage (legacy code)
 ]
+known-first-party = ["sotrama"]
