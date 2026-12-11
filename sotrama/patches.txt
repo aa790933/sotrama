@@ -18,6 +18,3 @@ sotrama.patches.v1_5.normalize_asset_movement_print_format
 # unified Builder Beta Maintenance Job Card format.
 sotrama.patches.v1_5.normalize_maintenance_print_formats
 sotrama.patches.v1_6.seed_print_template_metadata
-# Blank meter readings were stored as 0 by Frappe's Float cast; mark them so a
-# genuine zero odometer stays distinguishable and the completion guard applies.
-sotrama.patches.v1_6.mark_unrecorded_meter_readings
