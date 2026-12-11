@@ -16,7 +16,6 @@ class MaintenanceJobCard(Document):
     """
 
     def validate(self):
-        self._capture_meter_reading_presence()
         self._validate_dates()
         self._set_company_and_cost_center()
         from sotrama.tp.settings import validate_company_access
@@ -28,6 +27,12 @@ class MaintenanceJobCard(Document):
         self._validate_driver_at_time()
         self._validate_labour_lines()
         self._validate_other_costs()
+        # Derived presence flags are recomputed on every save from the submitted
+        # closing reading and are never read back from the database, so a client
+        # cannot supply or freeze them. `_generate_next_schedule` reads them to
+        # know whether a closing reading was actually entered, which is
+        # information the Float column cannot carry once Frappe casts it to 0.0.
+        self._capture_meter_reading_presence()
         self._validate_system_managed_fields()
         self._revalidate_completion_signoffs()
         self._calculate_totals()
@@ -114,8 +119,6 @@ class MaintenanceJobCard(Document):
             "stock_entry",
             "total_parts_cost",
             "linked_maintenance_schedule",
-            "odometer_after_recorded",
-            "engine_hours_after_recorded",
             "previous_schedule_last_service_date",
             "previous_schedule_last_service_odometer",
             "previous_schedule_last_service_job_card",
