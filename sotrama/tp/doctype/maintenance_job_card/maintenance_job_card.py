@@ -27,11 +27,9 @@ class MaintenanceJobCard(Document):
         self._validate_driver_at_time()
         self._validate_labour_lines()
         self._validate_other_costs()
-        # Derived presence flags are recomputed on every save from the submitted
-        # closing reading and are never read back from the database, so a client
-        # cannot supply or freeze them. `_generate_next_schedule` reads them to
-        # know whether a closing reading was actually entered, which is
-        # information the Float column cannot carry once Frappe casts it to 0.0.
+        # Capture new closing readings before the tamper guard, then let the guard
+        # protect the stored flags. `_generate_next_schedule` needs them because
+        # the Float column cannot represent "not entered" once it is 0.0.
         self._capture_meter_reading_presence()
         self._validate_system_managed_fields()
         self._revalidate_completion_signoffs()
@@ -490,16 +488,20 @@ class MaintenanceJobCard(Document):
     def _capture_meter_reading_presence(self):
         """Remember which closing meter readings were actually entered.
 
-        The DocType's `Float` columns are `NOT NULL DEFAULT 0` in Frappe 16, and
-        `get_valid_dict()` casts `None` with `flt()`, so a blank reading and a
-        real 0 km are stored identically. Recording presence on `self` while the
-        submitted value is still distinguishable is what lets the schedule update
-        tell them apart later.
+        Frappe stores every Float as `NOT NULL DEFAULT 0` and serializes an
+        untouched value with `flt()`, so a blank reading and a real 0 km are
+        stored identically. The distinction only exists while the submitted
+        document is in memory, which is at insert time: by submit time the card
+        has been reloaded from the database and `odometer_after` already reads
+        0.0. Capture it here so `_generate_next_schedule` can tell the two apart.
+
+        A stored `1` is never recomputed from the reloaded document, otherwise the
+        flag would flip back to `0` on any later save.
         """
-        self.odometer_after_recorded = 0 if _is_blank_meter_reading(self.odometer_after) else 1
-        self.engine_hours_after_recorded = (
-            0 if _is_blank_meter_reading(self.engine_hours_after) else 1
-        )
+        for fieldname in ("odometer_after_recorded", "engine_hours_after_recorded"):
+            if not self.get(fieldname):
+                reading = self.get(fieldname.replace("_recorded", ""))
+                self.set(fieldname, 0 if _is_blank_meter_reading(reading) else 1)
 
     def _validate_odometer(self):
         for fieldname in ("odometer_before", "odometer_after"):
