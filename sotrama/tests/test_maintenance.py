@@ -1072,11 +1072,34 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         )
         self.created_job_cards.append(job_card.name)
         self._approve_return_to_service(job_card)
+        before_state = frappe.db.get_value(
+            "Fleet Maintenance Plan",
+            self.schedule.name,
+            ["last_service_odometer", "next_due_odometer", "status", "docstatus"],
+            as_dict=True,
+        )
         job_card.submit()
 
         updated_schedule = frappe.get_doc("Fleet Maintenance Plan", self.schedule.name)
-        self.assertEqual(updated_schedule.last_service_odometer, 42000)
-        self.assertEqual(updated_schedule.next_due_odometer, 52000)
+        self.assertEqual(
+            (
+                self.schedule.name,
+                job_card.maintenance_schedule,
+                job_card.linked_maintenance_schedule,
+                before_state,
+                updated_schedule.last_service_odometer,
+                updated_schedule.next_due_odometer,
+            ),
+            (
+                self.schedule.name,
+                self.schedule.name,
+                self.schedule.name,
+                {"last_service_odometer": 42000, "next_due_odometer": 52000, "status": "Active", "docstatus": 1},
+                42000,
+                52000,
+            ),
+            "diagnostic",
+        )
 
     def test_operating_hours_job_card_advances_and_restores_schedule(self):
         self.schedule.db_set(

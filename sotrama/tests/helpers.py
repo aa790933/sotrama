@@ -49,11 +49,15 @@ def _call_controller_method(controller, method_name, data):
     "'NoneType' object is not callable" - a harness artefact, not app behaviour.
 
     Bind the controller's own methods onto `data` for the duration of the call
-    so the method body runs exactly as it would on a real instance. Names the
-    data already defines are never rebound, so a stubbed attribute always wins.
-    Every temporary key is removed again afterwards, even when the method raises.
+    so the method body runs exactly as it would on a real instance. A real
+    Document already resolves them through its class, so it is called as is.
+    Names the data already defines are never rebound, so a stub always wins, and
+    every temporary key is removed again, even when the method raises.
     """
     method = inspect.getattr_static(controller, method_name)
+    if isinstance(data, controller):
+        return method(data)
+
     bindings = {
         name: attribute.__get__(data, type(data))
         for name, attribute in inspect.getmembers_static(controller)
