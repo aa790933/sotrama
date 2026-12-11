@@ -232,6 +232,11 @@ jobs:
           python -m pip install --upgrade pip frappe-bench
           npm install --global yarn@1.22.22
 
+      - name: Optimize system for bench (vm.overcommit_memory)
+        run: |
+          sudo sysctl -w vm.overcommit_memory=1
+          echo "vm.overcommit_memory=1" | sudo tee -a /etc/sysctl.conf
+
       - name: Initialize Bench with Frappe 16.63.1
         run: |
           bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.63.1 --python "$(which python)" ~/frappe-bench
@@ -255,7 +260,6 @@ jobs:
             bench --site test_site install-app erpnext
             bench --site test_site install-app hrms
             bench --site test_site install-app sotrama
-            bench --site test_site migrate
             bench --site test_site set-config allow_tests true
           } 2>&1 | tee /tmp/sotrama-install.log
 
