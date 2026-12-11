@@ -1,6 +1,5 @@
 """Shared helpers for Sotrama domain-focused Frappe tests."""
 
-import inspect
 from pathlib import Path
 
 import frappe
@@ -26,20 +25,14 @@ def _sotrama_package_path():
     return Path(frappe.get_app_path("sotrama"))
 
 
-def _call_controller_method(controller, method_name, *args):
-    """Evaluate a controller method the way the framework does at runtime.
+def _call_controller_method(controller, method_name, document):
+    """Evaluate a one-argument controller method the way the framework does.
 
     A Frappe controller method is written as an unbound `def m(self, ...)`. Tests
-    that call it as `Controller.m(data)` therefore bind `data` to `self`, which
-    only works once the body happens to dereference `self`; the same line then
-    evaluates to `None` and later `self.<field>` reads fail. Pass the wrapped
-    document as `self` whenever the function is unbound, and call real bound
-    methods (which already carry their instance) as they are.
+    that call it as `Controller.m(data)` bind `data` to `self`, so `self` is not a
+    document and `self._other_method()` returns `None` and then fails. Calling it
+    on an instance keeps `self` a document and returns the method's real result.
     """
-    method = getattr(controller, method_name)
-    if inspect.isfunction(method):
-        document, *rest = args
-        return method(document, *rest)
-    return method(*args)
+    return getattr(document, method_name)()
 
 

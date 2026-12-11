@@ -701,9 +701,13 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
                 schedule = frappe.new_doc("Fleet Maintenance Plan")
                 schedule.schedule_type = "Mileage"
                 schedule.interval_km = 1000
-                schedule.set(fieldname, -1)
+                # -1 is the "not recorded" sentinel, not a reading, so use a
+                # value that can only be an invalid reading.
+                schedule.set(fieldname, -5)
                 with self.assertRaisesRegex(frappe.ValidationError, "cannot be negative"):
-                    _call_controller_method(FleetMaintenancePlan, "_validate_interval", schedule)
+                    _call_controller_method(
+                        FleetMaintenancePlan, "_validate_interval", schedule
+                    )
 
     def test_status_endpoint_locks_schedule_before_transition_validation(self):
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
@@ -1618,6 +1622,48 @@ class TestMaintenanceIntegration(IntegrationTestCase):
             _call_controller_method(
                 FleetMaintenancePlan, "_validate_status_transition", schedule
             )
+
+    def test_untouched_meter_reading_is_stored_apart_from_a_real_zero(self):
+        from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
+            NOT_RECORDED_SENTINEL,
+            is_meter_reading_missing,
+        )
+
+        schedule = frappe.new_doc("Fleet Maintenance Plan")
+        schedule.schedule_type = "Mileage"
+        schedule.interval_km = 10000
+        self.assertIsNone(schedule.last_service_odometer)
+        schedule.before_save()
+        self.assertEqual(schedule.last_service_odometer, NOT_RECORDED_SENTINEL)
+        self.assertTrue(is_meter_reading_missing(schedule.last_service_odometer))
+
+        # A genuine zero reading is kept as zero and stays accepted.
+        schedule.last_service_odometer = 0
+        schedule.before_save()
+        self.assertEqual(schedule.last_service_odometer, 0)
+        self.assertFalse(is_meter_reading_missing(schedule.last_service_odometer))
+
+    def test_saved_blank_odometer_blocks_completion_but_a_zero_is_kept(self):
+        from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
+            NOT_RECORDED_SENTINEL,
+            update_fleet_maintenance_plan_status,
+        )
+
+        self.schedule.db_set({"schedule_type": "Mileage", "interval_km": 10000})
+        self.assertEqual(
+            frappe.db.get_value(
+                "Fleet Maintenance Plan", self.schedule.name, "last_service_odometer"
+            ),
+            NOT_RECORDED_SENTINEL,
+        )
+        with self.assertRaisesRegex(
+            frappe.ValidationError, "Record the last service odometer"
+        ):
+            update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
+
+        self.schedule.db_set("last_service_odometer", 0)
+        result = update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
+        self.created_schedules.append(result["next_schedule"])
 
     def test_operating_hours_schedule_requires_interval_and_last_service_reading(self):
         schedule = frappe.new_doc("Fleet Maintenance Plan")

@@ -10,15 +10,25 @@ FLEET_MAINTENANCE_PLAN_STATUS_TRANSITIONS = {
 }
 
 
+# Frappe types `Float` columns as `decimal(21,9)` without a NULL constraint, but
+# `db_insert`/`db_update` serialize through `get_valid_dict()`, which casts every
+# non-float value with `flt()` and so writes `0.0` for a field the user never
+# filled. A schedule must still record a genuine zero odometer (a new vehicle can
+# legitimately sit at 0), so "not recorded" cannot be read back from 0 alone.
+NOT_RECORDED_SENTINEL = -1
+
+# Optional input readings. `next_due_odometer` and `next_due_engine_hours` are
+# derived, and the `non_negative` odometer fields must keep rejecting negatives.
+METER_READING_FIELDS = ("last_service_odometer", "last_service_engine_hours")
+
+
 def is_meter_reading_missing(value):
     """Return True when a meter reading was never entered.
 
-    Frappe stores `Float` fields as `flt(value)`, so an unfilled odometer reads
-    back as `0.0` rather than `None`, and `0.0 in (None, "")` is False. Guarding
-    on "not missing" would therefore let a schedule complete without a reading,
-    so a zero or blank meter value counts as missing.
+    Accepts `None`, a blank string, or the NOT_RECORDED_SENTINEL that before_save
+    writes for an untouched meter field. `0.0` is a real reading, not a blank.
     """
-    return value in (None, "") or not flt(value)
+    return value in (None, "") or flt(value) == NOT_RECORDED_SENTINEL
 
 
 class FleetMaintenancePlan(Document):
@@ -28,12 +38,23 @@ class FleetMaintenancePlan(Document):
     Auto-generates the next occurrence on completion.
     """
 
-    def validate(self):
-        self._set_company_from_vehicle()
-        self._validate_job_type()
-        self._validate_interval()
-        self._validate_status_transition()
-        self._validate_system_managed_fields()
+    def before_save(self):
+        self._preserve_untouched_meter_readings()
+
+    def _preserve_untouched_meter_readings(self):
+        """Keep "not recorded" distinct from a real zero reading.
+
+        Frappe's numeric cast turns an untouched `Float` into `0.0` on the way to
+        the database, which would make a blank odometer indistinguishable from a
+        vehicle at 0 km. Store an explicit sentinel instead.
+
+        Only a truly blank value is rewritten. A real `0.0` reading and a value
+        this hook already stored both pass through untouched, so re-saving an
+        existing schedule never erases a recorded zero.
+        """
+        for fieldname in METER_READING_FIELDS:
+            if getattr(self, fieldname, None) in (None, ""):
+                self.set(fieldname, NOT_RECORDED_SENTINEL)
 
     def _validate_job_type(self):
         if not self.job_type:
@@ -303,13 +324,13 @@ class FleetMaintenancePlan(Document):
         elif (
             self.schedule_type == "Mileage"
             and self.interval_km
-            and self.last_service_odometer is not None
+            and not is_meter_reading_missing(self.last_service_odometer)
         ):
             next_sched.next_due_odometer = self.last_service_odometer + self.interval_km
         elif (
             self.schedule_type == "Operating Hours"
             and self.interval_hours
-            and self.last_service_engine_hours is not None
+            and not is_meter_reading_missing(self.last_service_engine_hours)
         ):
             next_sched.next_due_engine_hours = (
                 self.last_service_engine_hours + self.interval_hours
@@ -330,6 +351,8 @@ class FleetMaintenancePlan(Document):
     def _validate_non_negative_meter_values(self):
         for fieldname in ("last_service_odometer", "next_due_odometer"):
             value = self.get(fieldname)
+            if is_meter_reading_missing(value):
+                continue
             if value not in (None, "") and flt(value) < 0:
                 frappe.throw(
                     _("{0} cannot be negative.").format(
