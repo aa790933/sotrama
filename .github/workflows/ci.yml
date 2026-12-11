@@ -202,15 +202,6 @@ jobs:
           --health-interval=5s
           --health-timeout=2s
           --health-retries=10
-      redis-socketio:
-        image: redis:8-alpine
-        ports:
-          - 12000:6379
-        options: >-
-          --health-cmd="redis-cli ping"
-          --health-interval=5s
-          --health-timeout=2s
-          --health-retries: 10
     steps:
       - name: Check out Sotrama
         uses: actions/checkout@v6
