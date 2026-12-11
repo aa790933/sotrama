@@ -38,7 +38,8 @@ frappe.ui.form.on('Vehicle Inspection', {
             filters: { docstatus: 1, vehicle_status: ['not in', ['Retired', 'Scrapped']] },
         }));
         frm.set_query('driver', () => {
-            const filters = { status: 'Active', docstatus: 1 };
+            const filters = { docstatus: 1 };
+            if (frm.doc.inspection_type !== 'Post-Incident') filters.status = 'Active';
             if (frm.doc.company) filters.company = frm.doc.company;
             return { filters };
         });

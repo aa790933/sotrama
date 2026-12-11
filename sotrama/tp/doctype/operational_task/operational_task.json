@@ -1,6 +1,7 @@
 {
  "doctype": "DocType",
  "name": "Operational Task",
+ "search_fields": "vehicle, task_type, project, status",
  "show_name_in_global_search": 1,
  "module": "TP",
  "fields": [
@@ -319,7 +320,9 @@
   {
    "fieldtype": "Section Break",
    "fieldname": "section_logistics_visa",
-   "label": "Logistics Approval"
+   "label": "Logistics Approval",
+   "depends_on": "eval:doc.logistics_plan",
+   "collapsible": 1
   },
   {
    "label": "Logistics Visa By",

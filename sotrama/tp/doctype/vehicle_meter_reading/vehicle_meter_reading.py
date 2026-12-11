@@ -224,7 +224,23 @@ class VehicleMeterReading(Document):
             if not self.correction_of:
                 frappe.throw(_("Select the approved meter reading being corrected."))
             self.entry_reason = None
+            from sotrama.tp.validation import validate_linked_document_read_permission
+
+            validate_linked_document_read_permission(
+                "Vehicle Meter Reading", self.correction_of
+            )
             original = frappe.get_doc("Vehicle Meter Reading", self.correction_of)
+            if (
+                original.docstatus != 1
+                or original.superseded_by
+                or not self.vehicle
+                or not self.meter_type
+                or self.vehicle != original.vehicle
+                or self.meter_type != original.meter_type
+            ):
+                frappe.throw(
+                    _("Only an active reading for the same Vehicle and meter can be corrected.")
+                )
             self.vehicle = original.vehicle
             self.company = original.company
             self.meter_type = original.meter_type

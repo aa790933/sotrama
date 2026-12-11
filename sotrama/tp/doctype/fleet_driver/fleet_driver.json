@@ -235,15 +235,43 @@
    "fieldtype": "Text Editor",
    "permlevel": 2,
    "description": "Fleet operational notes only. Do not record medical, disciplinary or personal HR information."
+  },
+  {
+   "fieldtype": "Tab Break",
+   "fieldname": "connections_tab",
+   "label": "Connections",
+   "show_dashboard": 1
   }
  ],
- "links": [],
+ "links": [
+  {
+   "group": "Assignments",
+   "link_doctype": "Operational Task",
+   "link_fieldname": "driver"
+  },
+  {
+   "group": "Maintenance",
+   "link_doctype": "Maintenance Job Card",
+   "link_fieldname": "driver_at_time"
+  },
+  {
+   "group": "Safety",
+   "link_doctype": "Vehicle Inspection",
+   "link_fieldname": "driver"
+  },
+  {
+   "group": "Safety",
+   "link_doctype": "Breakdown Incident",
+   "link_fieldname": "driver"
+  }
+ ],
  "istable": 0,
  "issingle": 0,
  "is_submittable": 1,
  "track_changes": 1,
  "title_field": "driver_name",
  "show_title_field_in_link": 1,
+ "search_fields": "driver_name,license_number,license_class,status,company",
  "naming_rule": "Expression",
  "autoname": "DRV-.####",
  "permissions": [

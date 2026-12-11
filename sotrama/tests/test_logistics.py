@@ -886,6 +886,102 @@ class TestFleetLogisticsPlan(IntegrationTestCase):
         self.assertEqual(result["mission_order_reference"], "OM-001")
         self.assertEqual([row["name"] for row in result["allocations"]], ["ALLOC-001"])
 
+    def test_operational_task_rejects_orphaned_logistics_metadata_without_plan(self):
+        for fieldname, value in (
+            ("logistics_plan_allocation", "ALLOC-001"),
+            ("logistics_allocation_title", "VEH-001 | Planned window"),
+            ("logistics_visa_by", "fleet.manager@example.invalid"),
+            ("logistics_visa_at", "2026-12-05 08:00:00"),
+        ):
+            with self.subTest(fieldname=fieldname):
+                task = frappe._dict(doctype="Operational Task", logistics_plan=None)
+                task[fieldname] = value
+                with self.assertRaisesRegex(
+                    frappe.ValidationError, "cannot be set without a Fleet Logistics Plan"
+                ):
+                    OperationalTask._validate_logistics_plan(task)
+
+        task = frappe._dict(
+            doctype="Operational Task",
+            logistics_plan=None,
+            logistics_plan_allocation=None,
+            logistics_allocation_title=None,
+            logistics_visa_by=None,
+            logistics_visa_at=None,
+        )
+        OperationalTask._validate_logistics_plan(task)
+
+        manual_reference = frappe._dict(
+            doctype="Operational Task",
+            logistics_plan=None,
+            mission_order_reference="MANUAL-ORDER-001",
+        )
+        OperationalTask._validate_logistics_plan(manual_reference)
+
+    def test_selected_plan_is_source_of_truth_for_its_mission_order_reference(self):
+        planned_start = add_to_date(now_datetime(), days=1)
+        planned_end = add_to_date(planned_start, hours=4)
+        allocation = frappe._dict(
+            name="ALLOC-001",
+            fleet_vehicle="VEH-001",
+            status="Planned",
+            operational_task=None,
+            planned_start=planned_start,
+            planned_end=planned_end,
+            chauffeur=None,
+            equipment_operator=None,
+            origin=None,
+            destination=None,
+            project=None,
+            service_description=None,
+            allocation_title="VEH-001 | 2026-12-11 08:00 - 12:00",
+        )
+        plan = frappe._dict(
+            name="FLP-TEST-003",
+            docstatus=1,
+            status="Approved",
+            company="COMPANY-A",
+            approved_by="fleet.manager@example.invalid",
+            approved_on=now_datetime(),
+            mission_order_reference=None,
+            allocations=[allocation],
+        )
+        task = frappe._dict(
+            doctype="Operational Task",
+            name="OT-TEST-003",
+            logistics_plan=plan.name,
+            logistics_plan_allocation=allocation.name,
+            company="COMPANY-A",
+            vehicle="VEH-001",
+            task_date=getdate(planned_start),
+            status="Planned",
+            mission_order_reference="OLD-PLAN-ORDER",
+        )
+
+        with (
+            patch("sotrama.tp.validation.validate_linked_document_read_permission"),
+            patch(
+                "sotrama.tp.doctype.operational_task.operational_task.frappe.get_doc",
+                return_value=plan,
+            ),
+            self.assertRaisesRegex(
+                frappe.ValidationError,
+                "Mission Order Reference must match the selected Fleet Logistics Plan",
+            ),
+        ):
+            OperationalTask._validate_logistics_plan(task)
+
+        task.mission_order_reference = None
+        with (
+            patch("sotrama.tp.validation.validate_linked_document_read_permission"),
+            patch(
+                "sotrama.tp.doctype.operational_task.operational_task.frappe.get_doc",
+                return_value=plan,
+            ),
+        ):
+            OperationalTask._validate_logistics_plan(task)
+        self.assertIsNone(task.mission_order_reference)
+
     def test_material_request_link_accepts_permitted_request_from_same_company(self):
         task = frappe._dict(material_request="MAT-REQ-001", company="COMPANY-A")
         with (

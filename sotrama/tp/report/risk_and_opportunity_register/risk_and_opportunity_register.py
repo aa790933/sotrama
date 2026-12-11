@@ -3,6 +3,31 @@ from frappe import _
 from frappe.utils import strip_html_tags
 
 
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def search_risk_opportunity_companies(
+    doctype, txt, searchfield, start, page_len, filters=None
+):
+    """Suggest only Companies represented by Risk records the caller can read."""
+    if doctype != "Company":
+        frappe.throw(
+            _("This lookup is available only for Company filters."),
+            frappe.PermissionError,
+        )
+    frappe.has_permission("Risk Opportunity", "read", throw=True)
+
+    rows = frappe.get_list(
+        "Risk Opportunity",
+        fields=["company"],
+        filters=[["company", "like", f"%{txt or ''}%"]],
+        group_by="company",
+        order_by="company asc",
+        offset=max(int(start or 0), 0),
+        limit=min(max(int(page_len or 20), 1), 50),
+    )
+    return [[row.company] for row in rows if row.company]
+
+
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
 	conditions = []

@@ -2,6 +2,7 @@
  "doctype": "DocType",
  "name": "Company Classification",
  "show_name_in_global_search": 1,
+ "search_fields": "company,registration_number,category",
  "module": "TP",
  "fields": [
   {

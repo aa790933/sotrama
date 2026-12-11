@@ -1223,6 +1223,68 @@ class TestSettingsAndDesignations(unittest.TestCase):
 
 
 class TestFleetDocTypeRules(unittest.TestCase):
+    def test_operational_fleet_doctypes_have_safe_search_fields(self):
+        expected = {
+            "breakdown_incident": ["vehicle", "location", "severity", "status"],
+            "fleet_maintenance_plan": ["vehicle", "job_type", "schedule_type", "status"],
+            "maintenance_job_card": ["vehicle", "job_nature", "job_type", "status"],
+            "operational_task": ["vehicle", "task_type", "project", "status"],
+            "vehicle_inspection": ["vehicle", "inspection_type", "overall_status"],
+        }
+        for folder, search_fields in expected.items():
+            record = _record(f"sotrama/tp/doctype/{folder}/{folder}.json")
+            fields = _fields(record)
+            self.assertEqual(record.get("search_fields", "").split(", "), search_fields)
+            for fieldname in search_fields:
+                with self.subTest(doctype=record["name"], field=fieldname):
+                    self.assertIn(fieldname, fields)
+                    self.assertFalse(fields[fieldname].get("hidden"))
+                    self.assertEqual(fields[fieldname].get("permlevel", 0), 0)
+
+    def test_fleet_reports_default_to_the_users_company(self):
+        reports = (
+            "equipment_history",
+            "equipment_register",
+            "fleet_cost_analysis",
+            "preventive_maintenance_summary",
+            "upcoming_document_expiries",
+            "risk_and_opportunity_register",
+        )
+        for report in reports:
+            source = _source(f"sotrama/tp/report/{report}/{report}.js")
+            with self.subTest(report=report):
+                self.assertIn('default: frappe.defaults.get_user_default("Company")', source)
+                expected_query = (
+                    "sotrama.tp.report.risk_and_opportunity_register.risk_and_opportunity_register.search_risk_opportunity_companies"
+                    if report == "risk_and_opportunity_register"
+                    else "sotrama.tp.settings.search_fleet_report_companies"
+                )
+                self.assertIn(f'query: "{expected_query}"', source)
+
+    def test_submitted_vehicle_and_driver_link_changes_keep_server_validation(self):
+        vehicle_source = _source("sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.py")
+        self.assertIn("def before_update_after_submit(self):", vehicle_source)
+        self.assertIn("self._validate_primary_driver_link()", vehicle_source)
+
+        driver_source = _source("sotrama/tp/doctype/fleet_driver/fleet_driver.py")
+        self.assertIn("def before_update_after_submit(self):", driver_source)
+        self.assertIn("self._validate_employee_link()", driver_source)
+
+    def test_return_to_service_audit_fields_are_not_mutable_after_submit(self):
+        fields = _fields(
+            _record("sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.json")
+        )
+        for fieldname in (
+            "technician_signoff_by",
+            "technician_signoff_at",
+            "return_to_service_status",
+            "return_to_service_approved_by",
+            "return_to_service_approved_at",
+        ):
+            with self.subTest(field=fieldname):
+                self.assertTrue(fields[fieldname]["read_only"])
+                self.assertFalse(fields[fieldname].get("allow_on_submit", False))
+
     def test_controlled_document_register_preserves_unapproved_state_by_default(self):
         record = _record(
             "sotrama/tp/doctype/controlled_document_register/controlled_document_register.json"
@@ -1515,6 +1577,10 @@ class TestFleetDocTypeRules(unittest.TestCase):
         settings = _record("sotrama/tp/doctype/tp_settings/tp_settings.json")
         fields = _fields(settings)
         self.assertEqual(fields["block_expired_driver_license"]["default"], "0")
+        for fieldname in ("tab_company_defaults", "tab_company_matrix"):
+            with self.subTest(tab=fieldname):
+                self.assertEqual(fields[fieldname]["fieldtype"], "Tab Break")
+                self.assertEqual(fields[fieldname]["permlevel"], 2)
         for fieldname in (
             "default_company",
             "default_company_classification",
@@ -1906,6 +1972,206 @@ class TestDeskNavigation(unittest.TestCase):
             {"Fleet Operations", "Maintenance & Safety", "Reports & Analysis", "Setup & Masters"},
         )
 
+    def test_fleet_workspace_quick_lists_match_visible_permission_scoped_widgets(self):
+        workspace = _record("sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json")
+        quick_lists = {row["label"]: row for row in workspace["quick_lists"]}
+        widgets = {
+            block["data"]["quick_list_name"]
+            for block in json.loads(workspace["content"])
+            if block.get("type") == "quick_list"
+        }
+        self.assertEqual(widgets, set(quick_lists))
+
+        roles = {row["role"] for row in workspace["roles"]}
+        catalog = _source("sotrama/locale/fr.po")
+        for label, quick_list in quick_lists.items():
+            self.assertIn(f'msgid "{label}"\nmsgstr "', catalog)
+            doctype = quick_list["document_type"]
+            record = _record(
+                f"sotrama/tp/doctype/{_frappe_scrub(doctype)}/{_frappe_scrub(doctype)}.json"
+            )
+            fields = _fields(record)
+            filters = json.loads(quick_list["quick_list_filter"])
+            for fieldname, (operator, values) in filters.items():
+                with self.subTest(quick_list=label, field=fieldname):
+                    self.assertIn(fieldname, fields)
+                    self.assertEqual(operator, "in")
+                    if fields[fieldname]["fieldtype"] == "Select":
+                        options = set(fields[fieldname]["options"].splitlines())
+                        self.assertTrue(set(values).issubset(options))
+
+            readable_roles = {
+                row["role"] for row in record["permissions"] if row.get("read")
+            }
+            self.assertTrue(roles.issubset(readable_roles), f"{doctype} must be readable by workspace roles")
+            workshop_permission = next(
+                row
+                for row in record["permissions"]
+                if row["role"] == "Workshop" and row.get("permlevel", 0) == 0
+            )
+            if doctype == "Operational Task":
+                self.assertFalse(
+                    workshop_permission.get("create"),
+                    "Frappe Quick List must hide Add New for Workshop on Operational Task",
+                )
+            else:
+                self.assertTrue(
+                    workshop_permission.get("create"),
+                    f"Frappe Quick List should expose Add New for Workshop on {doctype}",
+                )
+
+    def test_fleet_workspace_includes_active_breakdown_follow_up(self):
+        workspace = _record("sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json")
+        quick_list = next(
+            row for row in workspace["quick_lists"]
+            if row["label"] == "Active Breakdown Incidents"
+        )
+        self.assertEqual(quick_list["document_type"], "Breakdown Incident")
+        self.assertEqual(
+            json.loads(quick_list["quick_list_filter"]),
+            {"status": ["in", ["Reported", "Acknowledged", "In Progress"]]},
+        )
+
+    def test_fleet_vehicle_dashboard_links_cover_related_operational_history(self):
+        vehicle = _record("sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.json")
+        self.assertTrue(
+            next(row for row in vehicle["fields"] if row.get("fieldname") == "connections_tab").get(
+                "show_dashboard"
+            ),
+            "Fleet Vehicle must expose its standard Connections dashboard tab",
+        )
+        links = {row["link_doctype"]: row for row in vehicle["links"]}
+        expected = {
+            "Vehicle Meter Reading": "Meter History",
+            "Maintenance Job Card": "Maintenance",
+            "Fleet Maintenance Plan": "Maintenance",
+            "Breakdown Incident": "Safety",
+            "Vehicle Inspection": "Safety",
+            "Operational Task": "Operations",
+        }
+        workspace_roles = {row["role"] for row in _record(
+            "sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json"
+        )["roles"]}
+        for doctype, group in expected.items():
+            with self.subTest(doctype=doctype):
+                self.assertEqual(links[doctype]["link_fieldname"], "vehicle")
+                self.assertEqual(links[doctype]["group"], group)
+                record = _record(
+                    f"sotrama/tp/doctype/{_frappe_scrub(doctype)}/{_frappe_scrub(doctype)}.json"
+                )
+                self.assertIn("vehicle", _fields(record))
+                readable_roles = {
+                    row["role"] for row in record["permissions"] if row.get("read")
+                }
+                self.assertTrue(
+                    workspace_roles.issubset(readable_roles),
+                    f"Vehicle dashboard link {doctype} must remain permission-visible to Fleet workspace roles",
+                )
+
+    def test_fleet_driver_dashboard_links_expose_only_operational_history(self):
+        driver = _record("sotrama/tp/doctype/fleet_driver/fleet_driver.json")
+        self.assertTrue(
+            next(row for row in driver["fields"] if row.get("fieldname") == "connections_tab").get(
+                "show_dashboard"
+            ),
+            "Fleet Driver must expose its standard Connections dashboard tab",
+        )
+        links = {row["link_doctype"]: row for row in driver["links"]}
+        expected = {
+            "Operational Task": "driver",
+            "Maintenance Job Card": "driver_at_time",
+            "Vehicle Inspection": "driver",
+            "Breakdown Incident": "driver",
+        }
+        for doctype, fieldname in expected.items():
+            with self.subTest(doctype=doctype):
+                self.assertEqual(links[doctype]["link_fieldname"], fieldname)
+                record = _record(
+                    f"sotrama/tp/doctype/{_frappe_scrub(doctype)}/{_frappe_scrub(doctype)}.json"
+                )
+                self.assertIn(fieldname, _fields(record))
+                readable_roles = {
+                    row["role"] for row in record["permissions"] if row.get("read")
+                }
+                self.assertTrue(
+                    {"Fleet Manager", "Workshop", "System Manager"}.issubset(readable_roles),
+                    f"Fleet Driver dashboard link {doctype} must respect existing Fleet read permissions",
+                )
+        self.assertNotIn("Employee", links, "Driver dashboard must not expose HR Employee records")
+
+    def test_fleet_master_search_fields_improve_lookup_without_exposing_driver_hr_data(self):
+        def search_fields(doctype):
+            record = _record(
+                f"sotrama/tp/doctype/{_frappe_scrub(doctype)}/{_frappe_scrub(doctype)}.json"
+            )
+            fields = {
+                field.strip()
+                for field in (record.get("search_fields") or "").split(",")
+                if field.strip()
+            }
+            self.assertTrue(
+                fields.issubset(_fields(record)),
+                f"{doctype} search_fields must reference existing DocFields",
+            )
+            return fields
+
+        self.assertTrue(
+            {"license_plate", "chassis_no", "engine_no", "vehicle_make", "model"}.issubset(
+                search_fields("Fleet Vehicle")
+            )
+        )
+        driver_search = search_fields("Fleet Driver")
+        self.assertTrue({"driver_name", "license_number", "license_class"}.issubset(driver_search))
+        self.assertTrue(
+            {"employee", "national_id", "date_of_birth", "phone", "email", "address"}.isdisjoint(
+                driver_search
+            ),
+            "Fleet Driver search must not expose private HR/contact identifiers",
+        )
+        meter_reading = _record("sotrama/tp/doctype/vehicle_meter_reading/vehicle_meter_reading.json")
+        self.assertEqual(meter_reading["title_field"], "reading_datetime")
+        self.assertTrue(meter_reading.get("show_title_field_in_link"))
+        self.assertTrue(
+            {"vehicle", "meter_type", "source_type"}.issubset(
+                search_fields("Vehicle Meter Reading")
+            )
+        )
+        self.assertTrue(
+            {"company", "registration_number", "category"}.issubset(
+                search_fields("Company Classification")
+            )
+        )
+        logistics_plan = _record("sotrama/tp/doctype/fleet_logistics_plan/fleet_logistics_plan.json")
+        self.assertTrue(
+            logistics_plan.get("show_name_in_global_search"),
+            "Fleet Logistics Plans should be discoverable through Frappe's permission-aware global search",
+        )
+
+    def test_company_link_lookup_scripts_are_registered_for_editable_fleet_forms(self):
+        hooks = (Path(__file__).resolve().parents[1] / "hooks.py").read_text(encoding="utf-8")
+        for doctype, script in {
+            "Tool Custody Voucher": "tool_custody_voucher.js",
+            "Equipment Register Printout": "equipment_register_printout.js",
+            "Risk Opportunity Register Printout": "risk_opportunity_register_printout.js",
+        }.items():
+            with self.subTest(doctype=doctype):
+                self.assertIn(f'"{doctype}": "public/js/{script}"', hooks)
+
+    def test_fleet_workflow_sections_and_due_fields_are_conditionally_visible(self):
+        breakdown = _record("sotrama/tp/doctype/breakdown_incident/breakdown_incident.json")
+        job_card = _record("sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.json")
+        task = _record("sotrama/tp/doctype/operational_task/operational_task.json")
+        plan = _record("sotrama/tp/doctype/fleet_maintenance_plan/fleet_maintenance_plan.json")
+
+        def field(record, fieldname):
+            return next(row for row in record["fields"] if row.get("fieldname") == fieldname)
+
+        self.assertIn("doc.status == 'Resolved'", field(breakdown, "section_resolution")["depends_on"])
+        self.assertIn("doc.status == 'Completed'", field(job_card, "section_signoff")["depends_on"])
+        self.assertEqual(field(task, "section_logistics_visa")["depends_on"], "eval:doc.logistics_plan")
+        self.assertEqual(field(plan, "next_due_date")["depends_on"], "eval:doc.schedule_type == 'Calendar'")
+        self.assertEqual(field(plan, "next_due_odometer")["depends_on"], "eval:doc.schedule_type == 'Mileage'")
+
     def test_report_workspace_is_manager_only(self):
         workspace = _record(
             "sotrama/tp/workspace/fleet_management_reports/fleet_management_reports.json"
@@ -1913,7 +2179,7 @@ class TestDeskNavigation(unittest.TestCase):
         self.assertEqual({row["role"] for row in workspace["roles"]}, {"Fleet Manager", "System Manager"})
         links = {row.get("link_to") for row in workspace["links"]}
         self.assertIn("Fleet Cost Analysis", links)
-        self.assertIn("Risk and Opportunity Register", links)
+        self.assertNotIn("Risk and Opportunity Register", links)
         self.assertNotIn("Company Classification", links)
         cards = {
             block.get("data", {}).get("card_name")
@@ -1921,6 +2187,47 @@ class TestDeskNavigation(unittest.TestCase):
             if block.get("type") == "card"
         }
         self.assertEqual(cards, {"Fleet Analysis"})
+
+    def test_risk_register_remains_available_from_the_shared_fleet_workspace(self):
+        workspace = _record("sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json")
+        links = {item.get("link_to") for item in workspace["links"]}
+        self.assertIn("Risk and Opportunity Register", links)
+        self.assertNotIn("Fleet Cost Analysis", links)
+        report = _record(
+            "sotrama/tp/report/risk_and_opportunity_register/risk_and_opportunity_register.json"
+        )
+        self.assertTrue(
+            {"Fleet Manager", "System Manager", "Workshop"}.issubset(
+                {row["role"] for row in report["roles"]}
+            )
+        )
+
+    def test_workshop_report_roles_have_reference_doctype_report_permission(self):
+        reports = (
+            ("Equipment History", "Fleet Vehicle"),
+            ("Equipment Register", "Fleet Vehicle"),
+            ("Upcoming Document Expiries", "Fleet Vehicle"),
+            ("Preventive Maintenance Summary", "Fleet Maintenance Plan"),
+            ("Risk and Opportunity Register", "Risk Opportunity"),
+        )
+        for report_name, ref_doctype in reports:
+            with self.subTest(report=report_name, ref_doctype=ref_doctype):
+                report = _record(
+                    f"sotrama/tp/report/{_frappe_scrub(report_name)}/{_frappe_scrub(report_name)}.json"
+                )
+                self.assertIn("Workshop", {row["role"] for row in report["roles"]})
+                doctype = _record(
+                    f"sotrama/tp/doctype/{_frappe_scrub(ref_doctype)}/{_frappe_scrub(ref_doctype)}.json"
+                )
+                workshop_permission = next(
+                    row
+                    for row in doctype["permissions"]
+                    if row["role"] == "Workshop" and row.get("permlevel", 0) == 0
+                )
+                self.assertTrue(
+                    workshop_permission.get("report"),
+                    f"Workshop needs report permission on {ref_doctype} to run {report_name}",
+                )
 
     def test_controlled_document_register_is_hidden_until_revision_workflow_is_ready(self):
         workspace = _record("sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json")
@@ -1997,9 +2304,25 @@ class TestDeskNavigation(unittest.TestCase):
             translations[json.loads(source)] = json.loads(translated)
 
         for source in (
+            "Active Operational Tasks",
+            "Active Breakdown Incidents",
+            "Meter History",
+            "Assignments",
+            "Connections",
+            "Maintenance",
+            "Safety",
+            "Operations",
+            "Unable to load company defaults. Check TP Settings access and try again.",
+            "Unable to load the default Company. Select a Company manually or check TP Settings access.",
+            "Could not confirm the Employee-link requirement from TP Settings. The field is marked required until the setting can be checked again.",
+            "Unable to verify the selected reading. Check your connection and try again.",
+            "This lookup is available only for Company filters.",
+            "Unsupported Company lookup context.",
             "Equipment Register",
             "Preventive Maintenance Summary",
             "Equipment History",
+            "Inspections Requiring Follow-up",
+            "Maintenance Jobs to Follow",
             "Document Reference",
             "Revision",
             "Print Templates",
@@ -2012,6 +2335,7 @@ class TestDeskNavigation(unittest.TestCase):
             "Recipient Signature",
             "Storekeeper Signature",
             "Receiving Warehouse",
+            "Select the Vehicle and Meter Type first, then choose an approved reading that has not already been superseded.",
         ):
             with self.subTest(source=source):
                 self.assertIn(source, translations)
@@ -2177,9 +2501,11 @@ class TestWhitelistedEndpointContracts(unittest.TestCase):
         "sotrama.tp.settings.get_tp_company_defaults": DEFAULT_WHITELIST_METHODS,
         "sotrama.tp.settings.get_tp_default_company": DEFAULT_WHITELIST_METHODS,
         "sotrama.tp.settings.search_fleet_report_companies": DEFAULT_WHITELIST_METHODS,
+        "sotrama.tp.report.risk_and_opportunity_register.risk_and_opportunity_register.search_risk_opportunity_companies": DEFAULT_WHITELIST_METHODS,
         "sotrama.tp.settings.search_vehicle_companies": DEFAULT_WHITELIST_METHODS,
         "sotrama.tp.settings.search_driver_companies": DEFAULT_WHITELIST_METHODS,
         "sotrama.tp.settings.search_company_classification_companies": DEFAULT_WHITELIST_METHODS,
+        "sotrama.tp.settings.search_companies_for_doctype": ("GET", "QUERY"),
     }
 
     def test_every_whitelisted_endpoint_has_a_reviewed_http_contract(self):

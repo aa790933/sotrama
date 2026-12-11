@@ -10,7 +10,8 @@
   {
    "fieldtype": "Tab Break",
    "fieldname": "tab_company_defaults",
-   "label": "Company & Defaults"
+   "label": "Company & Defaults",
+   "permlevel": 2
   },
   {
    "fieldtype": "Section Break",
@@ -62,7 +63,8 @@
   {
    "fieldtype": "Tab Break",
    "fieldname": "tab_company_matrix",
-   "label": "Company Defaults"
+   "label": "Company Defaults",
+   "permlevel": 2
   },
   {
    "fieldtype": "Section Break",

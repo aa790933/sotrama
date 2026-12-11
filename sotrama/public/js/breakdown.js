@@ -1,4 +1,16 @@
 // Breakdown Incident — client-side logic
+function clearPreviousBreakdownVehicleDefaults(frm) {
+    const previous = frm._vehicle_defaults;
+    frm._vehicle_defaults = null;
+    if (!previous) return;
+
+    const updates = {};
+    if (previous.company && frm.doc.company === previous.company) updates.company = '';
+    if (previous.driver && frm.doc.driver === previous.driver) updates.driver = '';
+    if (previous.location && frm.doc.location === previous.location) updates.location = '';
+    if (Object.keys(updates).length) frm.set_value(updates);
+}
+
 frappe.ui.form.on('Breakdown Incident', {
     setup(frm) {
         frm.set_query('vehicle', () => ({
@@ -13,19 +25,60 @@ frappe.ui.form.on('Breakdown Incident', {
     },
 
     vehicle(frm) {
-        if (!frm.doc.vehicle) return;
+        frm._vehicle_lookup_sequence = (frm._vehicle_lookup_sequence || 0) + 1;
+        const requestSequence = frm._vehicle_lookup_sequence;
         const vehicle = frm.doc.vehicle;
+        if (frm._vehicle_defaults?.vehicle !== vehicle) clearPreviousBreakdownVehicleDefaults(frm);
+        if (frm.doc.company) frm.set_value('company', '');
+        if (!vehicle) return frm.set_value('company', '');
         return frappe.db.get_value('Fleet Vehicle', vehicle, [
             'company', 'primary_driver', 'current_location',
         ]).then(({ message }) => {
-            if (!message || frm.doc.vehicle !== vehicle) return;
-            if (message.company) frm.set_value('company', message.company);
-            if (!frm.doc.driver && message.primary_driver) frm.set_value('driver', message.primary_driver);
-            if (!frm.doc.location && message.current_location) frm.set_value('location', message.current_location);
+            if (
+                frm._vehicle_lookup_sequence !== requestSequence ||
+                !message ||
+                frm.doc.vehicle !== vehicle
+            ) return;
+            const updates = {};
+            const defaults = { vehicle };
+            if (message.company) {
+                updates.company = message.company;
+                defaults.company = message.company;
+            }
+            if (!frm.doc.driver && message.primary_driver) {
+                updates.driver = message.primary_driver;
+                defaults.driver = message.primary_driver;
+            }
+            if (!frm.doc.location && message.current_location) {
+                updates.location = message.current_location;
+                defaults.location = message.current_location;
+            }
+            frm._vehicle_defaults = defaults;
+            if (Object.keys(updates).length) frm.set_value(updates);
         });
     },
 
     refresh: function(frm) {
+        if (frm.doc.vehicle && !frm._vehicle_defaults) {
+            const vehicle = frm.doc.vehicle;
+            frm._vehicle_lookup_sequence = (frm._vehicle_lookup_sequence || 0) + 1;
+            const requestSequence = frm._vehicle_lookup_sequence;
+            frappe.db.get_value('Fleet Vehicle', vehicle, [
+                'company', 'primary_driver', 'current_location',
+            ]).then(({ message }) => {
+                if (
+                    frm._vehicle_lookup_sequence !== requestSequence ||
+                    !message ||
+                    frm.doc.vehicle !== vehicle
+                ) return;
+                frm._vehicle_defaults = {
+                    vehicle,
+                    company: frm.doc.company === message.company ? message.company : null,
+                    driver: frm.doc.driver === message.primary_driver ? message.primary_driver : null,
+                    location: frm.doc.location === message.current_location ? message.current_location : null,
+                };
+            });
+        }
         if (
             frm.doc.linked_job_card &&
             frappe.perm.has_perm('Maintenance Job Card', 0, 'read')

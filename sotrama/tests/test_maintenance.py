@@ -321,6 +321,27 @@ class TestMaintenanceJobCard(IntegrationTestCase):
         self.assertIsNone(job_card.return_to_service_approved_by)
         self.assertIsNone(job_card.return_to_service_approved_at)
 
+    def test_submitted_return_to_service_audit_fields_are_immutable(self):
+        job_card = self._completed_job_card()
+        self._approve_return_to_service(job_card)
+        job_card.submit()
+
+        changes = {
+            "technician_signoff_by": self.fleet_manager_user,
+            "technician_signoff_at": "2000-01-01 00:00:00",
+            "return_to_service_status": "Pending",
+            "return_to_service_approved_by": "Administrator",
+            "return_to_service_approved_at": "2000-01-01 00:00:00",
+        }
+        meta = frappe.get_meta("Maintenance Job Card", cached=False)
+        for fieldname, value in changes.items():
+            with self.subTest(fieldname=fieldname):
+                self.assertFalse(meta.get_field(fieldname).allow_on_submit)
+                job_card.reload()
+                job_card.set(fieldname, value)
+                with self.assertRaises(frappe.UpdateAfterSubmitError):
+                    job_card.save(ignore_permissions=True)
+
     def test_unchanged_child_rows_do_not_revoke_completion_approval(self):
         job_card = self._completed_job_card(include_part=True)
         self._approve_return_to_service(job_card)
@@ -647,6 +668,79 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
 
         repeated = update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
         self.assertEqual(repeated["next_schedule"], successor.name)
+
+    def test_mileage_schedule_accepts_zero_odometer_and_calculates_successor(self):
+        from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
+            update_fleet_maintenance_plan_status,
+        )
+
+        self.schedule.db_set(
+            {
+                "schedule_type": "Mileage",
+                "interval_km": 10000,
+                "last_service_odometer": 0,
+            }
+        )
+        result = update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
+        self.created_schedules.append(result["next_schedule"])
+        successor = frappe.get_doc("Fleet Maintenance Plan", result["next_schedule"])
+        self.assertEqual(successor.last_service_odometer, 0)
+        self.assertEqual(successor.next_due_odometer, 10000)
+
+    def test_mileage_schedule_rejects_negative_odometer_values(self):
+        from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
+            FleetMaintenancePlan,
+        )
+
+        for fieldname in ("last_service_odometer", "next_due_odometer"):
+            with self.subTest(field=fieldname):
+                schedule = frappe.new_doc("Fleet Maintenance Plan")
+                schedule.schedule_type = "Mileage"
+                schedule.interval_km = 1000
+                schedule.set(fieldname, -1)
+                with self.assertRaisesRegex(frappe.ValidationError, "cannot be negative"):
+                    FleetMaintenancePlan._validate_interval(schedule)
+
+    def test_status_endpoint_locks_schedule_before_transition_validation(self):
+        from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
+            update_fleet_maintenance_plan_status,
+        )
+
+        with patch(
+            "sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan.frappe.get_doc",
+            wraps=frappe.get_doc,
+        ) as get_doc:
+            update_fleet_maintenance_plan_status(self.schedule.name, "Active")
+
+        matching_calls = [
+            call
+            for call in get_doc.call_args_list
+            if call.args[:2] == ("Fleet Maintenance Plan", self.schedule.name)
+        ]
+        self.assertEqual(len(matching_calls), 2)
+        self.assertFalse(matching_calls[0].kwargs.get("for_update", False))
+        self.assertIs(matching_calls[1].kwargs.get("for_update"), True)
+
+    def test_status_endpoint_checks_write_permission_before_locking_schedule(self):
+        from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
+            update_fleet_maintenance_plan_status,
+        )
+
+        with (
+            patch(
+                "sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan.frappe.get_doc",
+                wraps=frappe.get_doc,
+            ) as get_doc,
+            patch(
+                "frappe.model.document.Document.check_permission",
+                side_effect=frappe.PermissionError,
+            ),
+            self.assertRaises(frappe.PermissionError),
+        ):
+            update_fleet_maintenance_plan_status(self.schedule.name, "Paused")
+
+        self.assertEqual(get_doc.call_count, 1)
+        self.assertFalse(get_doc.call_args.kwargs.get("for_update", False))
 
     def test_operating_hours_schedule_creates_successor_at_next_hour_interval(self):
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (

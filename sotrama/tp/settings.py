@@ -7,6 +7,12 @@ import frappe
 COMPANY_DEFAULT_ROW_FIELDS = {
     "default_company_classification": "company_classification",
 }
+COMPANY_LINK_LOOKUP_DOCTYPES = {
+    "Fleet Logistics Plan",
+    "Tool Custody Voucher",
+    "Equipment Register Printout",
+    "Risk Opportunity Register Printout",
+}
 
 
 def validate_company_access(
@@ -157,7 +163,6 @@ def search_fleet_report_companies(
         fields=["company"],
         filters=[
             ["docstatus", "=", 1],
-            ["vehicle_status", "not in", ["Retired", "Scrapped"]],
             ["company", "like", f"%{txt or ''}%"],
         ],
         group_by="company",
@@ -236,6 +241,26 @@ def search_company_classification_companies(
     frappe.has_permission("Company Classification", "read", throw=True)
     return _search_company_names(
         txt, start, page_len, applicable_for="Company Classification"
+    )
+
+
+@frappe.whitelist(methods=["GET", "QUERY"])
+@frappe.validate_and_sanitize_search_inputs
+def search_companies_for_doctype(doctype, txt, searchfield, start, page_len, filters=None):
+    """Search Company links for explicitly allowed, company-scoped Fleet forms."""
+    if doctype != "Company":
+        frappe.throw(
+            frappe._("This lookup is available only for Company filters."),
+            frappe.PermissionError,
+        )
+    applicable_for = (filters or {}).get("applicable_for")
+    if applicable_for not in COMPANY_LINK_LOOKUP_DOCTYPES:
+        frappe.throw(
+            frappe._("Unsupported Company lookup context."), frappe.PermissionError
+        )
+    frappe.has_permission(applicable_for, "create", throw=True)
+    return _search_company_names(
+        txt, start, page_len, applicable_for=applicable_for
     )
 
 

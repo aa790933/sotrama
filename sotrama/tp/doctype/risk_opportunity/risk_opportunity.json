@@ -279,7 +279,7 @@
 			"print": 1,
 			"email": 0,
 			"export": 0,
-			"report": 0,
+			"report": 1,
 			"share": 0
 		},
 		{

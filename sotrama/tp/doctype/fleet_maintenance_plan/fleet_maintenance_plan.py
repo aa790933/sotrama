@@ -66,7 +66,7 @@ class FleetMaintenancePlan(Document):
         if (
             self.status == "Completed"
             and self.schedule_type == "Mileage"
-            and not self.last_service_odometer
+            and self.last_service_odometer in (None, "")
         ):
             frappe.throw(
                 _(
@@ -210,6 +210,7 @@ class FleetMaintenancePlan(Document):
             )
 
     def _validate_interval(self):
+        self._validate_non_negative_meter_values()
         if not self.schedule_type:
             frappe.throw(_("Schedule Type is required"))
         if self.schedule_type == "Calendar" and (
@@ -315,12 +316,25 @@ class FleetMaintenancePlan(Document):
             frappe.flags.in_fleet_maintenance_plan_generation = previous_generation_flag
         self.db_set("next_schedule", next_sched.name)
 
+    def _validate_non_negative_meter_values(self):
+        for fieldname in ("last_service_odometer", "next_due_odometer"):
+            value = self.get(fieldname)
+            if value not in (None, "") and flt(value) < 0:
+                frappe.throw(
+                    _("{0} cannot be negative.").format(
+                        frappe.get_meta(self.doctype).get_label(fieldname)
+                    )
+                )
+
 
 @frappe.whitelist(methods=["POST"])
 def update_fleet_maintenance_plan_status(name, status):
     """Apply a permission-checked operational transition to a submitted plan."""
     schedule = frappe.get_doc("Fleet Maintenance Plan", name)
     schedule.check_permission("write")
+    schedule = frappe.get_doc("Fleet Maintenance Plan", name, for_update=True)
+    schedule.check_permission("write")
+    schedule._validate_non_negative_meter_values()
     if schedule.docstatus != 1:
         frappe.throw(
             _("Only submitted Fleet Maintenance Plans can change operational status.")
@@ -340,7 +354,7 @@ def update_fleet_maintenance_plan_status(name, status):
     if (
         status == "Completed"
         and schedule.schedule_type == "Mileage"
-        and not schedule.last_service_odometer
+        and schedule.last_service_odometer in (None, "")
     ):
         frappe.throw(
             _(

@@ -82,6 +82,7 @@ def initialize_app():
     ensure_internal_request_workflow()
     ensure_print_templates_for_existing_companies()
     ensure_default_masters()
+    ensure_fleet_report_company_select_access()
     ensure_quality_procedure_read_access()
 
 
@@ -115,6 +116,46 @@ def ensure_quality_procedure_read_access():
             validate_permissions_for_doctype("Quality Procedure")
 
 
+def ensure_fleet_report_company_select_access():
+    """Allow Fleet report roles to select Company links without granting Company read."""
+    if not frappe.db.exists("DocType", "Company"):
+        return
+
+    from frappe.core.doctype.doctype.doctype import validate_permissions_for_doctype
+    from frappe.permissions import add_permission, setup_custom_perms
+
+    setup_custom_perms("Company")
+    changed = False
+    needs_validation = False
+    for role in ("Fleet Manager", "Workshop"):
+        if not frappe.db.exists("Role", role):
+            continue
+        filters = {
+            "parent": "Company",
+            "role": role,
+            "permlevel": 0,
+            "if_owner": 0,
+        }
+        permission_name = frappe.db.get_value("Custom DocPerm", filters, "name")
+        if not permission_name:
+            add_permission("Company", role, 0, "select")
+            permission_name = frappe.db.get_value("Custom DocPerm", filters, "name")
+            changed = True
+        if permission_name and not frappe.db.get_value(
+            "Custom DocPerm", filters, "select"
+        ):
+            frappe.db.set_value(
+                "Custom DocPerm", permission_name, "select", 1, update_modified=False
+            )
+            changed = True
+            needs_validation = True
+
+    if changed:
+        if needs_validation:
+            validate_permissions_for_doctype("Company")
+        frappe.clear_cache(doctype="Company")
+
+
 def recover_incomplete_install():
     """Reconcile schema extensions and retry first-time defaults when needed."""
     from sotrama.setup.material_request import (
@@ -125,6 +166,7 @@ def recover_incomplete_install():
     from sotrama.setup.stock_entry import ensure_stock_entry_document_fields
 
     ensure_roles()
+    ensure_fleet_report_company_select_access()
     # This is a supported runtime extension, not a Frappe hook key. Reconcile it
     # on every migrate, including sites whose first-install marker is already set.
     ensure_stock_entry_document_fields()

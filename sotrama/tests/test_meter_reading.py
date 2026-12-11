@@ -160,10 +160,12 @@ class TestVehicleMeterReading(IntegrationTestCase):
 
     def test_correction_form_populates_source_fields_and_allows_evidence_after_submit(self):
         meta = frappe.get_meta("Vehicle Meter Reading", cached=False)
-        self.assertEqual(meta.get_field("vehicle").fetch_from, "correction_of.vehicle")
-        self.assertEqual(
-            meta.get_field("meter_type").fetch_from, "correction_of.meter_type"
-        )
+        self.assertFalse(meta.get_field("vehicle").fetch_from)
+        self.assertFalse(meta.get_field("meter_type").fetch_from)
+        self.assertIn("Manual Correction", meta.get_field("vehicle").mandatory_depends_on)
+        self.assertIn("Manual Correction", meta.get_field("meter_type").mandatory_depends_on)
+        self.assertIn("doc.source_type != 'Manual Correction'", meta.get_field("vehicle").read_only_depends_on)
+        self.assertIn("doc.source_type != 'Manual Correction'", meta.get_field("meter_type").read_only_depends_on)
         self.assertFalse(meta.get_field("reading_datetime").fetch_from)
         self.assertEqual(meta.get_field("company").fetch_from, "vehicle.company")
         self.assertTrue(meta.get_field("evidence").allow_on_submit)
@@ -261,6 +263,8 @@ class TestVehicleMeterReading(IntegrationTestCase):
         correction = frappe.new_doc("Vehicle Meter Reading")
         correction.entry_mode = "Manual Correction"
         correction.correction_of = original_name
+        correction.vehicle = self.vehicle_name
+        correction.meter_type = "Odometer"
         correction.reading = 250
         correction.correction_reason = (
             "Test correction that would break meter chronology."
@@ -274,6 +278,30 @@ class TestVehicleMeterReading(IntegrationTestCase):
                 correction.submit()
         finally:
             frappe.db.rollback(save_point="invalid_meter_correction")
+
+    def test_correction_rejects_a_different_vehicle_or_meter_type(self):
+        original_name = frappe.db.get_value(
+            "Vehicle Meter Reading",
+            {
+                "vehicle": self.vehicle_name,
+                "meter_type": "Odometer",
+                "source_type": "Opening Reading",
+            },
+            "name",
+        )
+        correction = frappe.new_doc("Vehicle Meter Reading")
+        correction.entry_mode = "Manual Correction"
+        correction.correction_of = original_name
+        correction.vehicle = self.vehicle_name
+        correction.meter_type = "Engine Hours"
+        correction.reading = 550
+        correction.correction_reason = "Attempt to select a different meter type."
+
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            "Only an active reading for the same Vehicle and meter can be corrected",
+        ):
+            correction.insert(ignore_permissions=True)
 
     def test_correction_supersedes_original_without_deleting_history(self):
         later = self._manual_reading("Odometer", 200)
@@ -292,6 +320,8 @@ class TestVehicleMeterReading(IntegrationTestCase):
         correction = frappe.new_doc("Vehicle Meter Reading")
         correction.entry_mode = "Manual Correction"
         correction.correction_of = original.name
+        correction.vehicle = self.vehicle_name
+        correction.meter_type = "Odometer"
         correction.reading = 150
         correction.correction_reason = "The original value was transcribed incorrectly."
         correction.reading_datetime = None
@@ -310,6 +340,19 @@ class TestVehicleMeterReading(IntegrationTestCase):
             frappe.db.get_value("Fleet Vehicle", self.vehicle_name, "current_odometer"),
             later.reading,
         )
+
+        duplicate_correction = frappe.new_doc("Vehicle Meter Reading")
+        duplicate_correction.entry_mode = "Manual Correction"
+        duplicate_correction.correction_of = original.name
+        duplicate_correction.vehicle = self.vehicle_name
+        duplicate_correction.meter_type = "Odometer"
+        duplicate_correction.reading = 160
+        duplicate_correction.correction_reason = "Attempt to correct a superseded reading."
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            "Only an active reading for the same Vehicle and meter can be corrected",
+        ):
+            duplicate_correction.insert(ignore_permissions=True)
 
     def test_correction_can_adjust_timestamp_without_breaking_sequence(self):
         later = self._manual_reading("Odometer", 200)
@@ -334,6 +377,8 @@ class TestVehicleMeterReading(IntegrationTestCase):
         correction = frappe.new_doc("Vehicle Meter Reading")
         correction.entry_mode = "Manual Correction"
         correction.correction_of = original_name
+        correction.vehicle = self.vehicle_name
+        correction.meter_type = "Odometer"
         correction.reading = 150
         correction.correction_reason = (
             "The original reading timestamp was entered incorrectly."

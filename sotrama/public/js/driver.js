@@ -26,7 +26,12 @@ frappe.ui.form.on('Fleet Driver', {
                 args: { applicable_for: 'Fleet Driver' },
             }).then(({ message: company }) => {
                 if (company && !frm.doc.company) frm.set_value('company', company);
-            }).catch(() => {});
+            }).catch(() => {
+                frappe.show_alert({
+                    message: __('Unable to load the default Company. Select a Company manually or check TP Settings access.'),
+                    indicator: 'orange',
+                });
+            });
         }
 
         // Keep this field visible: the Employee link is optional by default,
@@ -38,7 +43,13 @@ frappe.ui.form.on('Fleet Driver', {
             frm.toggle_display('employee', true);
             frappe.db.get_single_value('TP Settings', 'require_employee_link')
                 .then((required) => frm.set_df_property('employee', 'reqd', Boolean(required)))
-                .catch(() => frm.set_df_property('employee', 'reqd', false));
+                .catch(() => {
+                    frm.set_df_property('employee', 'reqd', true);
+                    frappe.show_alert({
+                        message: __('Could not confirm the Employee-link requirement from TP Settings. The field is marked required until the setting can be checked again.'),
+                        indicator: 'orange',
+                    });
+                });
         }
 
         const canWrite = !!frm.perm?.[0]?.write;

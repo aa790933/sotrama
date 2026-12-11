@@ -363,6 +363,60 @@ msgstr "Actif"
 msgid "Active Maintenance Plans"
 msgstr "Plans de maintenance actifs"
 
+#. Label of a quick list in the Sotrama Fleet Workspace
+#: sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json:221
+msgid "Active Operational Tasks"
+msgstr "Tâches opérationnelles actives"
+
+#. Label of a quick list in the Sotrama Fleet Workspace
+#: sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json:229
+msgid "Active Breakdown Incidents"
+msgstr "Incidents de panne actifs"
+
+#: sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.json
+msgid "Meter History"
+msgstr "Historique des compteurs"
+
+#: sotrama/tp/doctype/fleet_driver/fleet_driver.json
+msgid "Assignments"
+msgstr "Affectations"
+
+#: sotrama/tp/doctype/fleet_driver/fleet_driver.json sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.json
+msgid "Connections"
+msgstr "Connexions"
+
+#: sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.json
+msgid "Maintenance"
+msgstr "Maintenance"
+
+#: sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.json
+msgid "Operations"
+msgstr "Opérations"
+
+#: sotrama/public/js/vehicle.js
+msgid "Unable to load company defaults. Check TP Settings access and try again."
+msgstr "Impossible de charger les paramètres par défaut de l’entreprise. Vérifiez l’accès aux paramètres TP et réessayez."
+
+#: sotrama/public/js/vehicle.js sotrama/public/js/driver.js
+msgid "Unable to load the default Company. Select a Company manually or check TP Settings access."
+msgstr "Impossible de charger la société par défaut. Sélectionnez une société manuellement ou vérifiez l’accès aux paramètres TP."
+
+#: sotrama/public/js/driver.js
+msgid "Could not confirm the Employee-link requirement from TP Settings. The field is marked required until the setting can be checked again."
+msgstr "Impossible de confirmer dans les paramètres TP si le lien vers l’employé est obligatoire. Le champ est marqué comme obligatoire jusqu’à une nouvelle vérification du paramètre."
+
+#: sotrama/public/js/vehicle_meter_reading.js
+msgid "Unable to verify the selected reading. Check your connection and try again."
+msgstr "Impossible de vérifier le relevé sélectionné. Vérifiez votre connexion et réessayez."
+
+#: sotrama/tp/settings.py
+msgid "This lookup is available only for Company filters."
+msgstr "Cette recherche est disponible uniquement pour les filtres Société."
+
+#: sotrama/tp/settings.py
+msgid "Unsupported Company lookup context."
+msgstr "Contexte de recherche de société non pris en charge."
+
 #. Label of a number card in the Sotrama Fleet Workspace
 #: sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json:198
 msgid "Active Vehicles"
@@ -2076,6 +2130,11 @@ msgstr "Le magasin de pièces de rechange par défaut doit appartenir à la soci
 msgid "Defaults to the current time for manual readings and to the original timestamp for corrections; both can be adjusted before submission."
 msgstr "Par défaut, la date et l'heure actuelles sont utilisées pour les relevés manuels et l'horodatage du relevé d'origine pour les corrections ; ces deux valeurs peuvent être modifiées avant validation."
 
+#. Description of the 'Correction Of' (Link) field in DocType 'Vehicle Meter Reading'
+#: sotrama/tp/doctype/vehicle_meter_reading/vehicle_meter_reading.json:107
+msgid "Select the Vehicle and Meter Type first, then choose an approved reading that has not already been superseded."
+msgstr "Sélectionnez d’abord un véhicule et un type de compteur, puis choisissez un relevé validé qui n’a pas déjà été remplacé."
+
 #. Option for the 'Status' (Select) field in DocType 'Inspection Item'
 #: sotrama/tp/doctype/inspection_item/inspection_item.json:33
 msgid "Defective"
@@ -3395,6 +3454,11 @@ msgstr "Le véhicule est obligatoire."
 msgid "Fleet at a glance"
 msgstr "Vue d'ensemble du parc"
 
+#. Label of a quick list in the Sotrama Fleet Workspace
+#: sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json:226
+msgid "Inspections Requiring Follow-up"
+msgstr "Inspections nécessitant un suivi"
+
 #: sotrama/permissions.py:1821
 msgid "Fleet attachments inherit access from their parent record and cannot be shared independently."
 msgstr "Les pièces jointes du parc héritent des droits d'accès de leur document parent et ne peuvent pas être partagées séparément."
@@ -4559,6 +4623,11 @@ msgstr "Gérez les marques, les modèles et les types de services de maintenance
 #: sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json:73
 msgid "Maintenance & Safety"
 msgstr "Maintenance et sécurité"
+
+#. Label of a quick list in the Sotrama Fleet Workspace
+#: sotrama/tp/workspace/sotrama_fleet/sotrama_fleet.json:216
+msgid "Maintenance Jobs to Follow"
+msgstr "Interventions de maintenance à suivre"
 
 #. Label of the maintenance_due_alert_days (Int) field in DocType 'TP Settings'
 #: sotrama/tp/doctype/tp_settings/tp_settings.json:165

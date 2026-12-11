@@ -140,6 +140,9 @@ doctype_js = {
     "Vehicle Meter Reading": "public/js/vehicle_meter_reading.js",
     "TP Settings": "public/js/tp_settings.js",
     "Company Classification": "public/js/company_classification.js",
+    "Tool Custody Voucher": "public/js/tool_custody_voucher.js",
+    "Equipment Register Printout": "public/js/equipment_register_printout.js",
+    "Risk Opportunity Register Printout": "public/js/risk_opportunity_register_printout.js",
 }
 
 

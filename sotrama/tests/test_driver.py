@@ -594,6 +594,27 @@ class TestDriverIntegration(IntegrationTestCase):
         self.assertIn("frappe.user.has_role('HR Manager')", script)
         self.assertIn("set_df_property('employee', 'read_only'", script)
 
+    def test_submitted_driver_revalidates_employee_changes(self):
+        employee = frappe.get_doc("Employee", "EMP-TEST-001")
+        employee.db_set("status", "Inactive")
+        driver = frappe.get_doc(
+            {
+                "doctype": "Fleet Driver",
+                "driver_name": "Employee Link Lifecycle Test",
+                "company": employee.company,
+                "status": "Active",
+            }
+        )
+        driver.insert(ignore_permissions=True)
+        driver.submit()
+
+        driver.employee = employee.name
+        with self.assertRaisesRegex(
+            frappe.ValidationError,
+            "cannot remain Active under the current employment policy",
+        ):
+            driver.save(ignore_permissions=True)
+
     def test_fleet_roles_cannot_remove_an_existing_hrms_employee_link(self):
         driver = frappe.new_doc("Fleet Driver")
         driver.company = "SOTRAMA-TEST-COMPANY"

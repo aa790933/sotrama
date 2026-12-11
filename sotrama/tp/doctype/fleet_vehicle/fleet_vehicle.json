@@ -332,11 +332,43 @@
    "options": "Asset",
    "description": "Optional ERPNext fixed asset; it must belong to the same Company.",
    "permlevel": 1
+  },
+  {
+   "fieldtype": "Tab Break",
+   "fieldname": "connections_tab",
+   "label": "Connections",
+   "show_dashboard": 1
   }
  ],
  "links": [
   {
+   "group": "Meter History",
    "link_doctype": "Vehicle Meter Reading",
+   "link_fieldname": "vehicle"
+  },
+  {
+   "group": "Maintenance",
+   "link_doctype": "Maintenance Job Card",
+   "link_fieldname": "vehicle"
+  },
+  {
+   "group": "Maintenance",
+   "link_doctype": "Fleet Maintenance Plan",
+   "link_fieldname": "vehicle"
+  },
+  {
+   "group": "Safety",
+   "link_doctype": "Breakdown Incident",
+   "link_fieldname": "vehicle"
+  },
+  {
+   "group": "Safety",
+   "link_doctype": "Vehicle Inspection",
+   "link_fieldname": "vehicle"
+  },
+  {
+   "group": "Operations",
+   "link_doctype": "Operational Task",
    "link_fieldname": "vehicle"
   }
  ],
@@ -346,6 +378,7 @@
  "track_changes": 1,
  "title_field": "license_plate",
  "show_title_field_in_link": 1,
+ "search_fields": "license_plate,chassis_no,engine_no,vehicle_make,model,vehicle_category,vehicle_status,current_location",
  "naming_rule": "Expression",
  "autoname": "VEH-.YYYY.-.####",
  "permissions": [
@@ -393,7 +426,7 @@
    "print": 1,
    "email": 0,
    "export": 0,
-   "report": 0,
+   "report": 1,
    "share": 0
   },
   {
