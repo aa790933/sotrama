@@ -605,7 +605,6 @@ class TestDriverIntegration(IntegrationTestCase):
                 "last_name": "Lifecycle",
                 "company": _get_test_company(),
                 "status": "Active",
-                "gender": "Other",
                 "date_of_birth": "1990-01-01",
                 "date_of_joining": "2020-01-15",
             }

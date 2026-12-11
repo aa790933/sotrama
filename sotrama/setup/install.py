@@ -117,14 +117,19 @@ def ensure_quality_procedure_read_access():
 
 
 def ensure_fleet_report_company_select_access():
-    """Allow Fleet report roles to select Company links without granting Company read."""
+    """Give Fleet Manager and Workshop select access on Company.
+
+    Deliberately additive: `setup_custom_perms` copies the standard Company
+    DocPerms, and those already grant these roles read. Only `select` is raised
+    here, and a role that is missing entirely gets a select-only row, which is
+    what a report filter needs for a Company link lookup.
+    """
     if not frappe.db.exists("DocType", "Company"):
         return
 
     from frappe.core.doctype.doctype.doctype import validate_permissions_for_doctype
-    from frappe.permissions import add_permission, setup_custom_perms
+    from frappe.permissions import add_permission
 
-    setup_custom_perms("Company")
     changed = False
     needs_validation = False
     for role in ("Fleet Manager", "Workshop"):

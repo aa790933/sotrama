@@ -673,6 +673,38 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         repeated = update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
         self.assertEqual(repeated["next_schedule"], successor.name)
 
+    def test_blank_odometer_cannot_complete_a_mileage_schedule(self):
+        """An unrecorded odometer must not complete a schedule.
+
+        Frappe's Float cast stores an untouched reading as 0 and the DocType marks
+        the column non_negative, so the reader cannot tell a blank from a real 0.
+        Both documented behaviours are pinned: a blank reading is rejected, and a
+        deliberate zero is accepted.
+        """
+        from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
+            update_fleet_maintenance_plan_status,
+        )
+
+        self.schedule.db_set({"schedule_type": "Mileage", "interval_km": 10000})
+        self.schedule.db_set({"last_service_odometer": 0})
+        result = update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
+        self.created_schedules.append(result["next_schedule"])
+
+        blank = frappe.new_doc("Fleet Maintenance Plan")
+        blank.vehicle = self.vehicle.name
+        blank.job_type = self.job_type.name
+        blank.schedule_type = "Mileage"
+        blank.interval_km = 10000
+        blank.last_service_date = today()
+        blank.insert(ignore_permissions=True)
+        blank.submit()
+        self.created_schedules.append(blank.name)
+        blank.db_set("last_service_odometer", None, update_modified=False)
+        with self.assertRaisesRegex(
+            frappe.ValidationError, "Record the last service odometer"
+        ):
+            update_fleet_maintenance_plan_status(blank.name, "Completed")
+
     def test_mileage_schedule_accepts_zero_odometer_and_calculates_successor(self):
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
             update_fleet_maintenance_plan_status,
@@ -1620,38 +1652,6 @@ class TestMaintenanceIntegration(IntegrationTestCase):
             _call_controller_method(
                 FleetMaintenancePlan, "_validate_status_transition", schedule
             )
-
-    def test_blank_odometer_cannot_complete_a_mileage_schedule(self):
-        """An unrecorded odometer must not complete a schedule.
-
-        Frappe's Float cast stores an untouched reading as 0 and the DocType marks
-        the column non_negative, so the reader cannot tell a blank from a real 0.
-        Both documented behaviours are pinned: a blank reading is rejected, and a
-        deliberate zero is accepted.
-        """
-        from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
-            update_fleet_maintenance_plan_status,
-        )
-
-        self.schedule.db_set({"schedule_type": "Mileage", "interval_km": 10000})
-        self.schedule.db_set({"last_service_odometer": 0})
-        result = update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
-        self.created_schedules.append(result["next_schedule"])
-
-        blank = frappe.new_doc("Fleet Maintenance Plan")
-        blank.vehicle = self.vehicle.name
-        blank.job_type = self.job_type.name
-        blank.schedule_type = "Mileage"
-        blank.interval_km = 10000
-        blank.last_service_date = today()
-        blank.insert(ignore_permissions=True)
-        blank.submit()
-        self.created_schedules.append(blank.name)
-        blank.db_set("last_service_odometer", None, update_modified=False)
-        with self.assertRaisesRegex(
-            frappe.ValidationError, "Record the last service odometer"
-        ):
-            update_fleet_maintenance_plan_status(blank.name, "Completed")
 
     def test_operating_hours_schedule_requires_interval_and_last_service_reading(self):
         schedule = frappe.new_doc("Fleet Maintenance Plan")
