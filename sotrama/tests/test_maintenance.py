@@ -1069,11 +1069,18 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
 
         updated_schedule = frappe.get_doc("Fleet Maintenance Plan", self.schedule.name)
         self.assertEqual(
-            (updated_schedule.last_service_odometer, updated_schedule.next_due_odometer),
-            (42000, 52000),
+            (
+                updated_schedule.last_service_odometer,
+                updated_schedule.next_due_odometer,
+                job_card.odometer_after_recorded,
+                job_card.odometer_after,
+                frappe.db.get_value(
+                    "Maintenance Job Card", job_card.name, "odometer_after_recorded"
+                ),
+            ),
+            (42000, 52000, 0, 0.0, 0),
             "a card with no closing reading must not overwrite the plan history",
         )
-        self.assertEqual(job_card.odometer_after_recorded, 0)
 
     def test_operating_hours_job_card_advances_and_restores_schedule(self):
         self.schedule.db_set(

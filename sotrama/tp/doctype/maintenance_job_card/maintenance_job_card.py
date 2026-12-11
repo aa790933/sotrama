@@ -490,18 +490,20 @@ class MaintenanceJobCard(Document):
 
         Frappe stores every Float as `NOT NULL DEFAULT 0` and serializes an
         untouched value with `flt()`, so a blank reading and a real 0 km are
-        stored identically. The distinction only exists while the submitted
-        document is in memory, which is at insert time: by submit time the card
-        has been reloaded from the database and `odometer_after` already reads
-        0.0. Capture it here so `_generate_next_schedule` can tell the two apart.
+        stored identically. That distinction only exists while the submitted
+        document is still in memory: once the card is reloaded from the database,
+        `odometer_after` already reads 0.0. Capture it here so
+        `_generate_next_schedule` can tell the two apart later.
 
-        A stored `1` is never recomputed from the reloaded document, otherwise the
-        flag would flip back to `0` on any later save.
+        Only a brand-new card is captured. Recomputing on later saves would read
+        the stored 0.0 as a real reading and erase the fact that nothing was
+        entered.
         """
+        if not self.is_new():
+            return
         for fieldname in ("odometer_after_recorded", "engine_hours_after_recorded"):
-            if not self.get(fieldname):
-                reading = self.get(fieldname.replace("_recorded", ""))
-                self.set(fieldname, 0 if _is_blank_meter_reading(reading) else 1)
+            reading = self.get(fieldname.replace("_recorded", ""))
+            self.set(fieldname, 0 if _is_blank_meter_reading(reading) else 1)
 
     def _validate_odometer(self):
         for fieldname in ("odometer_before", "odometer_after"):
