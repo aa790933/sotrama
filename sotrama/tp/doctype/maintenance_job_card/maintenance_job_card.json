@@ -25,6 +25,7 @@
   {
    "label": "Fleet Vehicle",
    "fieldname": "vehicle",
+   "in_global_search": 1,
    "fieldtype": "Link",
    "options": "Fleet Vehicle",
    "in_list_view": 1,
@@ -152,6 +153,26 @@
    "fieldname": "engine_hours_after",
    "fieldtype": "Float",
    "description": "Hour-meter reading when the equipment left."
+  },
+  {
+   "label": "Odometer After Recorded",
+   "fieldname": "odometer_after_recorded",
+   "fieldtype": "Check",
+   "default": "0",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Set when the workshop entered a closing odometer reading. Frappe stores every Float as NOT NULL DEFAULT 0, so without this flag a card that recorded nothing looks exactly like a real 0 km service."
+  },
+  {
+   "label": "Engine Hours After Recorded",
+   "fieldname": "engine_hours_after_recorded",
+   "fieldtype": "Check",
+   "default": "0",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Set when the workshop entered a closing engine-hour reading. Frappe stores every Float as NOT NULL DEFAULT 0, so without this flag a card that recorded nothing looks exactly like a real 0 hour service."
   },
   {
    "label": "Work Start Time",

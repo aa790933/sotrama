@@ -684,7 +684,6 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         """
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
             _was_meter_reading_cleared,
-            update_fleet_maintenance_plan_status,
         )
 
         # A value nobody entered never counts as a reading.
@@ -710,20 +709,6 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         zero.last_service_odometer = 0
         zero._normalize_meter_readings()
         self.assertEqual(zero.last_service_odometer, 0)
-
-        # A real zero completes the schedule and rolls the due odometer forward.
-        self.schedule.db_set(
-            {
-                "schedule_type": "Mileage",
-                "interval_km": 10000,
-                "last_service_odometer": 0,
-            }
-        )
-        result = update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
-        self.created_schedules.append(result["next_schedule"])
-        successor = frappe.get_doc("Fleet Maintenance Plan", result["next_schedule"])
-        self.assertEqual(successor.last_service_odometer, 0)
-        self.assertEqual(successor.next_due_odometer, 10000)
 
     def test_mileage_schedule_accepts_zero_odometer_and_calculates_successor(self):
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
@@ -1038,11 +1023,12 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
     def test_scheduled_job_card_without_a_reading_keeps_the_plan_odometer(self):
         """A card that records no reading must not overwrite the plan with 0.0.
 
-        Frappe stores a Float as NOT NULL DEFAULT 0, so `current_odometer` is
-        never NULL. Falling back to it would wipe the plan's real last service
-        reading (and its next due odometer) whenever a user completes a card
-        without filling Odometer After, which silently suppresses the
-        maintenance-due alert.
+        Frappe stores every Float as NOT NULL DEFAULT 0, so `odometer_after` reads
+        back as 0.0 whether or not the workshop entered anything. Falling back to
+        that value would overwrite the plan's real last service reading and its
+        next due odometer, and the scheduler compares
+        `current_odometer >= next_due_odometer`, so the maintenance-due alert for
+        the vehicle would go quiet.
         """
         self.schedule.db_set(
             {
@@ -1079,24 +1065,15 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         )
         self.created_job_cards.append(job_card.name)
         self._approve_return_to_service(job_card)
-        before_state = frappe.db.get_value(
-            "Fleet Maintenance Plan",
-            self.schedule.name,
-            ["last_service_odometer", "next_due_odometer", "status", "docstatus"],
-            as_dict=True,
-        )
         job_card.submit()
 
         updated_schedule = frappe.get_doc("Fleet Maintenance Plan", self.schedule.name)
-        self.fail(
-            f"probe before={before_state} after={updated_schedule.last_service_odometer}/"
-            f"{updated_schedule.next_due_odometer} plan={self.schedule.name} "
-            f"card_schedule={job_card.maintenance_schedule} "
-            f"linked={job_card.linked_maintenance_schedule} "
-            f"applied={job_card.applied_schedule_last_service_odometer} "
-            f"prev={job_card.previous_schedule_last_service_odometer} "
-            f"after_field={job_card.odometer_after!r}"
+        self.assertEqual(
+            (updated_schedule.last_service_odometer, updated_schedule.next_due_odometer),
+            (42000, 52000),
+            "a card with no closing reading must not overwrite the plan history",
         )
+        self.assertEqual(job_card.odometer_after_recorded, 0)
 
     def test_operating_hours_job_card_advances_and_restores_schedule(self):
         self.schedule.db_set(
