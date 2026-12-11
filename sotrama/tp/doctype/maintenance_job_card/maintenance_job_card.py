@@ -809,17 +809,14 @@ class MaintenanceJobCard(Document):
             )
             service_odometer = self.odometer_after
             if service_odometer is None:
-                service_odometer = frappe.db.get_value(
-                    "Fleet Vehicle", self.vehicle, "current_odometer"
-                )
-            if service_odometer is None:
+                # Frappe stores a Float as NOT NULL DEFAULT 0, so `current_odometer`
+                # is never NULL. Reusing it would turn a card that recorded no
+                # reading into a real 0 km service and erase the plan's history.
+                # Fall back to the plan's own last reading instead; a real zero
+                # is still honoured because it arrives as 0, not None.
                 service_odometer = sched.last_service_odometer
             self.applied_schedule_last_service_odometer = service_odometer
             service_engine_hours = self.engine_hours_after
-            if service_engine_hours is None:
-                service_engine_hours = frappe.db.get_value(
-                    "Fleet Vehicle", self.vehicle, "current_engine_hours"
-                )
             if service_engine_hours is None:
                 service_engine_hours = sched.last_service_engine_hours
             self.applied_schedule_last_service_engine_hours = service_engine_hours

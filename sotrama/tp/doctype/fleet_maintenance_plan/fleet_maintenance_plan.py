@@ -10,18 +10,34 @@ FLEET_MAINTENANCE_PLAN_STATUS_TRANSITIONS = {
 }
 
 
-# Frappe gives no way to tell a blank meter reading from a real zero here:
-# `non_negative` fields reject the negative sentinels Frappe's numeric cast cannot
-# overwrite (the cast turns any non-float into `flt(x)`), and `db_insert`/`db_update`
-# serialize through `get_valid_dict()`, which casts an untouched `Float` to `0.0`.
-# A blank reading and a vehicle genuinely at 0 km therefore both read back as 0.
-def is_meter_reading_missing(value):
-    """Return True when a meter reading was never entered.
+# Frappe declares `Float` as a NOT NULL column with `DEFAULT 0` (see
+# `NOT_NULL_TYPES` and `get_not_null_defaults` in `frappe/database/schema.py`),
+# and `get_valid_dict()` casts an untouched reading with `flt()`. An unrecorded
+# reading would therefore read back as `0.0`, indistinguishable from a vehicle
+# that genuinely sits at 0 km. The distinction is made where the value enters:
+# `_normalize_meter_readings` stores a submitted blank as `None` instead of a
+# cast zero, so `_was_meter_reading_cleared` can tell a deliberate zero (stored
+# as the float `0.0`) from a value nobody entered (`None` or blank).
+NOT_RECORDED_METER_READINGS = (None, "")
 
-    Accepts `None` or a blank string. A stored `0.0` is a real reading, because
-    the cast that stores it also applies to a deliberate zero.
+
+def _is_blank_meter_reading(value):
+    """Return True for a value a form submits for a field the user left empty."""
+    return value in NOT_RECORDED_METER_READINGS or (
+        isinstance(value, str) and not value.strip()
+    )
+
+
+def _was_meter_reading_cleared(value):
+    """Return True when `value` is not a reading anyone could have typed in.
+
+    A deliberate zero survives this check: it reaches the guard as the int `0`
+    or the stored float `0.0`, never as `None` or a blank string. Booleans are
+    excluded because `True in (0, "")` is True.
     """
-    return value in (None, "")
+    if isinstance(value, bool):
+        return False
+    return _is_blank_meter_reading(value)
 
 
 class FleetMaintenancePlan(Document):
@@ -33,10 +49,26 @@ class FleetMaintenancePlan(Document):
 
     def validate(self):
         self._set_company_from_vehicle()
+        self._normalize_meter_readings()
         self._validate_job_type()
         self._validate_interval()
         self._validate_status_transition()
         self._validate_system_managed_fields()
+
+    def before_save(self):
+        self._normalize_meter_readings()
+
+    def _normalize_meter_readings(self):
+        """Store a submitted blank meter reading as "not recorded".
+
+        A form sends a field the user left empty as `None` or `""`, and Frappe's
+        `Float` cast would persist either as `0.0`. Keeping `None` in memory lets
+        `validate()` and the completion guard below see that nobody entered a
+        reading, while a real `0.0` is preserved untouched.
+        """
+        for fieldname in ("last_service_odometer", "last_service_engine_hours"):
+            if _is_blank_meter_reading(self.get(fieldname)):
+                self.set(fieldname, None)
 
     def _validate_job_type(self):
         if not self.job_type:
@@ -80,7 +112,7 @@ class FleetMaintenancePlan(Document):
         if (
             self.status == "Completed"
             and self.schedule_type == "Mileage"
-            and is_meter_reading_missing(self.last_service_odometer)
+            and _was_meter_reading_cleared(self.last_service_odometer)
         ):
             frappe.throw(
                 _(
@@ -90,7 +122,7 @@ class FleetMaintenancePlan(Document):
         if (
             self.status == "Completed"
             and self.schedule_type == "Operating Hours"
-            and self.last_service_engine_hours is None
+            and _was_meter_reading_cleared(self.last_service_engine_hours)
         ):
             frappe.throw(
                 _(
@@ -306,13 +338,13 @@ class FleetMaintenancePlan(Document):
         elif (
             self.schedule_type == "Mileage"
             and self.interval_km
-            and not is_meter_reading_missing(self.last_service_odometer)
+            and self.last_service_odometer is not None
         ):
             next_sched.next_due_odometer = self.last_service_odometer + self.interval_km
         elif (
             self.schedule_type == "Operating Hours"
             and self.interval_hours
-            and not is_meter_reading_missing(self.last_service_engine_hours)
+            and self.last_service_engine_hours is not None
         ):
             next_sched.next_due_engine_hours = (
                 self.last_service_engine_hours + self.interval_hours
@@ -331,9 +363,15 @@ class FleetMaintenancePlan(Document):
         self.db_set("next_schedule", next_sched.name)
 
     def _validate_non_negative_meter_values(self):
-        for fieldname in ("last_service_odometer", "next_due_odometer"):
+        fields = (
+            "last_service_odometer",
+            "next_due_odometer",
+            "last_service_engine_hours",
+            "next_due_engine_hours",
+        )
+        for fieldname in fields:
             value = self.get(fieldname)
-            if value not in (None, "") and flt(value) < 0:
+            if not _is_blank_meter_reading(value) and flt(value) < 0:
                 frappe.throw(
                     _("{0} cannot be negative.").format(
                         frappe.get_meta(self.doctype).get_label(fieldname)
@@ -368,7 +406,7 @@ def update_fleet_maintenance_plan_status(name, status):
     if (
         status == "Completed"
         and schedule.schedule_type == "Mileage"
-        and is_meter_reading_missing(schedule.last_service_odometer)
+        and _was_meter_reading_cleared(schedule.last_service_odometer)
     ):
         frappe.throw(
             _(
@@ -378,7 +416,7 @@ def update_fleet_maintenance_plan_status(name, status):
     if (
         status == "Completed"
         and schedule.schedule_type == "Operating Hours"
-        and schedule.last_service_engine_hours is None
+        and _was_meter_reading_cleared(schedule.last_service_engine_hours)
     ):
         frappe.throw(
             _(
