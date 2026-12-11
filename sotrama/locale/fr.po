@@ -8526,6 +8526,11 @@ msgstr "Le projet sélectionné appartient à une autre société."
 msgid "The selected Quality Procedure belongs to another Company."
 msgstr "La procédure qualité sélectionnée appartient à une autre société."
 
+#: sotrama/tp/doctype/operational_task/operational_task.py:443
+#, python-brace-format
+msgid "{0} cannot be set without a Fleet Logistics Plan."
+msgstr "{0} ne peut pas être renseigné sans un plan logistique."
+
 #: sotrama/tp/doctype/operational_task/operational_task.py:461
 msgid "The selected allocation does not belong to the selected Fleet Logistics Plan."
 msgstr "L'affectation sélectionnée n'appartient pas au plan logistique sélectionné."

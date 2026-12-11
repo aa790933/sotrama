@@ -469,9 +469,9 @@ class TestPackaging(unittest.TestCase):
         self.assertEqual(
             self.project["tool"]["bench"]["frappe-dependencies"],
             {
-                "frappe": ">=16.63.1,<17.0.0",
-                "erpnext": ">=16.62.0,<17.0.0",
-                "hrms": ">=16.60.2,<17.0.0",
+                "frappe": ">=16.65.0,<17.0.0",
+                "erpnext": ">=16.63.0,<17.0.0",
+                "hrms": ">=16.60.3,<17.0.0",
             },
         )
 
@@ -494,9 +494,9 @@ class TestPackaging(unittest.TestCase):
 
     def test_ci_pins_the_latest_official_v16_app_tags(self):
         workflow = (APP_ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        self.assertIn("--frappe-branch v16.63.1", workflow)
-        self.assertIn("--branch v16.62.0 erpnext", workflow)
-        self.assertIn("--branch v16.60.2 hrms", workflow)
+        self.assertIn("--frappe-branch v16.65.0", workflow)
+        self.assertIn("--branch v16.63.0 erpnext", workflow)
+        self.assertIn("--branch v16.60.3 hrms", workflow)
 
     def test_builder_beta_print_format_strings_use_the_official_babel_extractor_hook(self):
         extractor_map = (APP_ROOT / "babel_extractors.csv").read_text(encoding="utf-8")

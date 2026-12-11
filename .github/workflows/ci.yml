@@ -159,7 +159,7 @@ jobs:
           PY
 
   frappe-integration:
-    name: Frappe 16.63.1 / ERPNext 16.62.0 / HRMS 16.60.2
+    name: Frappe 16.65.0 / ERPNext 16.63.0 / HRMS 16.60.3
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     needs: static-and-package
@@ -172,6 +172,10 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
       NODE_ENV: "production"
       WITH_COVERAGE: ${{ github.event_name != 'pull_request' }}
+      # Consumed by frappe.config._apply_common_env_overrides. bench runs on the
+      # host and Redis services are published on these host ports.
+      REDIS_CACHE: redis://127.0.0.1:13000
+      REDIS_QUEUE: redis://127.0.0.1:11000
     services:
       mariadb:
         image: mariadb:11.8
@@ -181,6 +185,29 @@ jobs:
           - 3306:3306
         options: >-
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=2s
+          --health-retries=10
+      # Frappe reaches Redis from the host, so it must publish ports and the
+      # workflow must pass explicit URLs (REDIS_CACHE / REDIS_QUEUE below).
+      # Without them frappe.config falls back to 127.0.0.1:13311 / 11311, which
+      # nothing listens on inside the job container. redis:8.6-alpine matches
+      # the image frappe_docker pins (frappe depends on redis~=7.1.0).
+      redis-cache:
+        image: redis:8.6-alpine
+        ports:
+          - 13000:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=2s
+          --health-retries=10
+      redis-queue:
+        image: redis:8.6-alpine
+        ports:
+          - 11000:6379
+        options: >-
+          --health-cmd="redis-cli ping"
           --health-interval=5s
           --health-timeout=2s
           --health-retries=10
@@ -219,17 +246,17 @@ jobs:
           sudo sysctl -w vm.overcommit_memory=1
           echo "vm.overcommit_memory=1" | sudo tee -a /etc/sysctl.conf
 
-      - name: Initialize Bench with Frappe 16.63.1
+      - name: Initialize Bench with Frappe 16.65.0
         run: |
-          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.63.1 --python "$(which python)" ~/frappe-bench
+          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.65.0 --python "$(which python)" ~/frappe-bench
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
       - name: Install ERPNext, HRMS, and Sotrama
         working-directory: /home/runner/frappe-bench
         run: |
-          bench get-app --skip-assets --branch v16.62.0 erpnext
-          bench get-app --skip-assets --branch v16.60.2 hrms
+          bench get-app --skip-assets --branch v16.63.0 erpnext
+          bench get-app --skip-assets --branch v16.60.3 hrms
           bench get-app --skip-assets sotrama "$GITHUB_WORKSPACE"
           bench setup requirements --dev
 
