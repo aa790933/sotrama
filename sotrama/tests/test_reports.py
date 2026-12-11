@@ -433,8 +433,8 @@ class TestFleetReports(IntegrationTestCase):
             get_report_doc("Fleet Cost Analysis")
 
     def test_workshop_report_company_lookup_and_results_obey_company_user_permissions(self):
-        from frappe.desk.query_report import run
         from sotrama.tp.settings import search_fleet_report_companies
+        from frappe.desk.query_report import run
 
         permitted_company = frappe.get_value("Company", {}, "name")
         self.assertTrue(permitted_company)
