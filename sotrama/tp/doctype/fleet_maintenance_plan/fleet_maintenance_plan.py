@@ -38,8 +38,16 @@ class FleetMaintenancePlan(Document):
     Auto-generates the next occurrence on completion.
     """
 
-    def before_save(self):
+    def validate(self):
+        # Must run inside `validate`, not `before_save`: Frappe sanitizes numeric
+        # fields before hooks run, so an untouched Float is already 0 here, and
+        # `before_save` only runs after mandatory checks.
         self._preserve_untouched_meter_readings()
+        self._set_company_from_vehicle()
+        self._validate_job_type()
+        self._validate_interval()
+        self._validate_status_transition()
+        self._validate_system_managed_fields()
 
     def _preserve_untouched_meter_readings(self):
         """Keep "not recorded" distinct from a real zero reading.

@@ -1633,13 +1633,13 @@ class TestMaintenanceIntegration(IntegrationTestCase):
         schedule.schedule_type = "Mileage"
         schedule.interval_km = 10000
         self.assertIsNone(schedule.last_service_odometer)
-        schedule.before_save()
+        schedule._preserve_untouched_meter_readings()
         self.assertEqual(schedule.last_service_odometer, NOT_RECORDED_SENTINEL)
         self.assertTrue(is_meter_reading_missing(schedule.last_service_odometer))
 
         # A genuine zero reading is kept as zero and stays accepted.
         schedule.last_service_odometer = 0
-        schedule.before_save()
+        schedule._preserve_untouched_meter_readings()
         self.assertEqual(schedule.last_service_odometer, 0)
         self.assertFalse(is_meter_reading_missing(schedule.last_service_odometer))
 
