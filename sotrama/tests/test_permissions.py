@@ -6,7 +6,11 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, getdate, now_datetime
 
-from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
+from sotrama.tests.helpers import (
+    _call_controller_method,
+    _get_test_company,
+    _sotrama_package_path,
+)
 
 # Frappe integration tests for Sotrama permissions behavior.
 
@@ -2017,7 +2021,9 @@ class TestFleetPermissionsIntegration(IntegrationTestCase):
             ),
             self.assertRaises(frappe.ValidationError),
         ):
-            FleetMaintenancePlan._validate_status_transition(schedule)
+            _call_controller_method(
+                FleetMaintenancePlan, "_validate_status_transition", schedule
+            )
 
     def test_submitted_fleet_records_are_preserved_for_audit(self):
         from sotrama.tp.validation import prevent_submitted_fleet_record_deletion

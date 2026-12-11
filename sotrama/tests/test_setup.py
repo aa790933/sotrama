@@ -798,7 +798,9 @@ class TestSotramaFleetFormConfiguration(IntegrationTestCase):
                     "section_documents",
                 ),
                 "single_tab": False,
-                "tab_count": 3,
+                # Vehicle Identity, Acquisition & Value, Assignment & Documents,
+                # plus the trailing Connections tab that hosts the dashboard.
+                "tab_count": 4,
             },
             "Breakdown Incident": {
                 "open": ("section_incident",),
@@ -844,7 +846,8 @@ class TestSotramaFleetFormConfiguration(IntegrationTestCase):
                 ),
                 "collapsed": ("section_restricted_compliance",),
                 "single_tab": False,
-                "tab_count": 3,
+                # Identity, Licences, Contact, plus the trailing Connections tab.
+                "tab_count": 4,
             },
             "Vehicle Document": {
                 "open": ("section_vehicle_document",),

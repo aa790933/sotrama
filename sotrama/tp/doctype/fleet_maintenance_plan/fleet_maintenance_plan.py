@@ -10,6 +10,17 @@ FLEET_MAINTENANCE_PLAN_STATUS_TRANSITIONS = {
 }
 
 
+def is_meter_reading_missing(value):
+    """Return True when a meter reading was never entered.
+
+    Frappe stores `Float` fields as `flt(value)`, so an unfilled odometer reads
+    back as `0.0` rather than `None`, and `0.0 in (None, "")` is False. Guarding
+    on "not missing" would therefore let a schedule complete without a reading,
+    so a zero or blank meter value counts as missing.
+    """
+    return value in (None, "") or not flt(value)
+
+
 class FleetMaintenancePlan(Document):
     """
     Fleet Maintenance Plan — defines recurring preventive maintenance
@@ -66,7 +77,7 @@ class FleetMaintenancePlan(Document):
         if (
             self.status == "Completed"
             and self.schedule_type == "Mileage"
-            and self.last_service_odometer in (None, "")
+            and is_meter_reading_missing(self.last_service_odometer)
         ):
             frappe.throw(
                 _(
@@ -354,7 +365,7 @@ def update_fleet_maintenance_plan_status(name, status):
     if (
         status == "Completed"
         and schedule.schedule_type == "Mileage"
-        and schedule.last_service_odometer in (None, "")
+        and is_meter_reading_missing(schedule.last_service_odometer)
     ):
         frappe.throw(
             _(

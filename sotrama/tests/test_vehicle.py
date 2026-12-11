@@ -734,8 +734,13 @@ class TestVehicle(IntegrationTestCase):
         inspection_js = (
             _sotrama_package_path() / "public" / "js" / "inspection.js"
         ).read_text(encoding="utf-8")
+        # inspection.js starts from every submitted driver and narrows to Active
+        # only for non post-incident inspections, so match that logic rather than
+        # a literal single-line object.
+        self.assertIn("const filters = { docstatus: 1 };", inspection_js)
         self.assertIn(
-            "const filters = { status: 'Active', docstatus: 1 }", inspection_js
+            "if (frm.doc.inspection_type !== 'Post-Incident') filters.status = 'Active';",
+            inspection_js,
         )
 
         for script_name in ("fleet_maintenance_plan.js", "job_card.js"):

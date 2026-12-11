@@ -8,7 +8,11 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, now_datetime, today
 
-from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
+from sotrama.tests.helpers import (
+    _call_controller_method,
+    _get_test_company,
+    _sotrama_package_path,
+)
 
 
 def _create_fleet_manager_test_user():
@@ -699,7 +703,7 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
                 schedule.interval_km = 1000
                 schedule.set(fieldname, -1)
                 with self.assertRaisesRegex(frappe.ValidationError, "cannot be negative"):
-                    FleetMaintenancePlan._validate_interval(schedule)
+                    _call_controller_method(FleetMaintenancePlan, "_validate_interval", schedule)
 
     def test_status_endpoint_locks_schedule_before_transition_validation(self):
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
@@ -857,12 +861,16 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
             schedule_type="Calendar", interval_months=0, interval_km=None
         )
         with self.assertRaises(frappe.ValidationError):
-            FleetMaintenancePlan._validate_interval(calendar_schedule)
+            _call_controller_method(
+                FleetMaintenancePlan, "_validate_interval", calendar_schedule
+            )
         mileage_schedule = frappe._dict(
             schedule_type="Mileage", interval_months=None, interval_km=0
         )
         with self.assertRaises(frappe.ValidationError):
-            FleetMaintenancePlan._validate_interval(mileage_schedule)
+            _call_controller_method(
+                FleetMaintenancePlan, "_validate_interval", mileage_schedule
+            )
 
     def test_job_card_system_managed_odometer_history_allows_only_empty_float_normalization(
         self,
@@ -1607,7 +1615,9 @@ class TestMaintenanceIntegration(IntegrationTestCase):
         schedule.interval_km = 10000
         schedule.status = "Completed"
         with self.assertRaises(frappe.ValidationError):
-            FleetMaintenancePlan._validate_status_transition(schedule)
+            _call_controller_method(
+                FleetMaintenancePlan, "_validate_status_transition", schedule
+            )
 
     def test_operating_hours_schedule_requires_interval_and_last_service_reading(self):
         schedule = frappe.new_doc("Fleet Maintenance Plan")
@@ -1651,7 +1661,9 @@ class TestMaintenanceIntegration(IntegrationTestCase):
             patch.object(schedule, "get_doc_before_save", return_value=previous),
             self.assertRaises(frappe.ValidationError),
         ):
-            FleetMaintenancePlan._validate_system_managed_fields(schedule)
+            _call_controller_method(
+                FleetMaintenancePlan, "_validate_system_managed_fields", schedule
+            )
 
     def test_operating_hours_schedule_keeps_meter_cache_managed_by_readings(self):
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (

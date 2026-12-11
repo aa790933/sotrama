@@ -595,7 +595,22 @@ class TestDriverIntegration(IntegrationTestCase):
         self.assertIn("set_df_property('employee', 'read_only'", script)
 
     def test_submitted_driver_revalidates_employee_changes(self):
-        employee = frappe.get_doc("Employee", "EMP-TEST-001")
+        # EMP-TEST-001 is a mocked fixture elsewhere in this module, so build a
+        # real Employee here: the test drives the actual update path and needs a
+        # row that exists in this test database.
+        employee = frappe.get_doc(
+            {
+                "doctype": "Employee",
+                "first_name": "Fleet",
+                "last_name": "Lifecycle",
+                "company": _get_test_company(),
+                "status": "Active",
+                "gender": "Other",
+                "date_of_birth": "1990-01-01",
+                "date_of_joining": "2020-01-15",
+            }
+        )
+        employee.insert(ignore_permissions=True)
         employee.db_set("status", "Inactive")
         driver = frappe.get_doc(
             {
