@@ -5208,6 +5208,18 @@ msgstr "Kilométrage (km)"
 msgid "Odometer After (km)"
 msgstr "Kilométrage après intervention (km)"
 
+#. Label of the odometer_after_recorded (Check) field in DocType
+#. 'Maintenance Job Card'
+#: sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.json:158
+msgid "Odometer After Recorded"
+msgstr "Kilométrage de sortie saisi"
+
+#. Label of the engine_hours_after_recorded (Check) field in DocType
+#. 'Maintenance Job Card'
+#: sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.json:168
+msgid "Engine Hours After Recorded"
+msgstr "Heures moteur de sortie saisies"
+
 #: sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.py:496
 #, python-brace-format
 msgid "Odometer After ({0}) cannot be less than Odometer Before ({1})"
@@ -5235,6 +5247,18 @@ msgstr "Relevé du compteur kilométrique à l'arrivée du véhicule."
 #: sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.json:141
 msgid "Odometer reading when vehicle left"
 msgstr "Relevé du compteur kilométrique au départ du véhicule."
+
+#. Description of the 'Odometer After Recorded' (Check) field in DocType
+#. 'Maintenance Job Card'
+#: sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.json:158
+msgid "Set when the workshop entered a closing odometer reading. Frappe stores every Float as NOT NULL DEFAULT 0, so without this flag a card that recorded nothing looks exactly like a real 0 km service."
+msgstr "Renseigné lorsque l'atelier a saisi un relevé kilométrique de sortie. Frappe enregistre chaque nombre décimal comme NOT NULL DEFAULT 0 ; sans cet indicateur, une fiche sans relevé est indiscernable d'un entretien réellement effectué à 0 km."
+
+#. Description of the 'Engine Hours After Recorded' (Check) field in DocType
+#. 'Maintenance Job Card'
+#: sotrama/tp/doctype/maintenance_job_card/maintenance_job_card.json:168
+msgid "Set when the workshop entered a closing engine-hour reading. Frappe stores every Float as NOT NULL DEFAULT 0, so without this flag a card that recorded nothing looks exactly like a real 0 hour service."
+msgstr "Renseigné lorsque l'atelier a saisi un relevé d'heures moteur de sortie. Frappe enregistre chaque nombre décimal comme NOT NULL DEFAULT 0 ; sans cet indicateur, une fiche sans relevé est indiscernable d'un entretien réellement effectué à 0 heure."
 
 #. Description of the 'Meter Type' (Select) field in DocType 'Vehicle Meter
 #. Reading'
