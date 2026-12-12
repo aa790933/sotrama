@@ -401,6 +401,10 @@ msgstr "Impossible de charger les paramètres par défaut de l’entreprise. Vé
 msgid "Unable to load the default Company. Select a Company manually or check TP Settings access."
 msgstr "Impossible de charger la société par défaut. Sélectionnez une société manuellement ou vérifiez l’accès aux paramètres TP."
 
+#: sotrama/public/js/job_card.js:56
+msgid "Unable to confirm the maintenance schedule type. Engine Hours After will be checked again on save."
+msgstr "Impossible de confirmer le type de plan de maintenance. Les heures moteur après intervention seront revérifiées à l'enregistrement."
+
 #: sotrama/public/js/driver.js
 msgid "Could not confirm the Employee-link requirement from TP Settings. The field is marked required until the setting can be checked again."
 msgstr "Impossible de confirmer dans les paramètres TP si le lien vers l’employé est obligatoire. Le champ est marqué comme obligatoire jusqu’à une nouvelle vérification du paramètre."
@@ -454,6 +458,10 @@ msgstr "Valorisation réelle des pièces"
 #: sotrama/tp/report/fleet_cost_analysis/fleet_cost_analysis.py:65
 msgid "Actual Parts Valuation & Costed Labour"
 msgstr "Valorisation réelle des pièces et main-d'œuvre chiffrée"
+
+#: sotrama/tp/report/fleet_cost_analysis/fleet_cost_analysis.py:285
+msgid "Total"
+msgstr "Total"
 
 #: sotrama/tp/doctype/operational_task/operational_task.py:257
 msgid "Actual Start Date cannot be in the future."
@@ -7765,6 +7773,46 @@ msgstr "Magasin source"
 #: sotrama/tp/doctype/tp_settings/tp_settings.json:60
 msgid "Source Warehouse for maintenance issues when a vehicle has no dedicated Parts Warehouse."
 msgstr "Magasin source utilisé pour les sorties de pièces de maintenance lorsqu'aucun magasin dédié n'est défini sur le véhicule."
+
+#. Description of the 'Default Company' (Link) field in DocType 'TP Settings'
+#: sotrama/tp/doctype/tp_settings/tp_settings.json:25
+msgid "Company proposed on new Fleet Vehicle, Driver and Company Classification records, and the fallback for company-specific defaults."
+msgstr "Société proposée sur les nouveaux enregistrements de véhicule, de chauffeur et de classification d'entreprise, ainsi que solution de repli pour les paramètres par société."
+
+#. Description of the 'Default Department' (Link) field in DocType 'TP Settings'
+#: sotrama/tp/doctype/tp_settings/tp_settings.json:45
+msgid "Department proposed on new Fleet Vehicles for the Default Company unless a Company Defaults row overrides it."
+msgstr "Département proposé sur les nouveaux véhicules de la société par défaut, sauf si une ligne des paramètres par société le remplace."
+
+#. Description of the 'Default Cost Center' (Link) field in DocType 'TP Settings'
+#: sotrama/tp/doctype/tp_settings/tp_settings.json:53
+msgid "Cost Center proposed on new Fleet Vehicles for the Default Company unless a Company Defaults row overrides it."
+msgstr "Centre de coûts proposé sur les nouveaux véhicules de la société par défaut, sauf si une ligne des paramètres par société le remplace."
+
+#. Description of the 'Company Defaults' (Table) field in DocType 'TP Settings'
+#: sotrama/tp/doctype/tp_settings/tp_settings.json:82
+msgid "Optional per-company overrides of the default department, cost center, parts warehouse and company classification."
+msgstr "Remplacements facultatifs par société du département, du centre de coûts, du magasin de pièces et de la classification d'entreprise par défaut."
+
+#. Description of the 'Require Active Employee for Active Driver' (Check) field in DocType 'TP Settings'
+#: sotrama/tp/doctype/tp_settings/tp_settings.json:109
+msgid "When enabled, a Driver with status Active must link to an Active Employee record."
+msgstr "Lorsqu'elle est activée, l'enregistrement Chauffeur au statut Actif doit être lié à un enregistrement Employé actif."
+
+#. Description of the 'Driver Document Alert Days' (Int) field in DocType 'TP Settings'
+#: sotrama/tp/doctype/tp_settings/tp_settings.json:158
+msgid "Days before a driver document expiry (licence, medical, training) when daily alerts start."
+msgstr "Jours avant l'expiration d'un document chauffeur (licence, certificat médical, formation) à partir desquels les alertes quotidiennes démarrent."
+
+#. Description of the 'Vehicle Document Alert Days' (Int) field in DocType 'TP Settings'
+#: sotrama/tp/doctype/tp_settings/tp_settings.json:166
+msgid "Days before a vehicle document expiry when daily alerts start."
+msgstr "Jours avant l'expiration d'un document véhicule à partir desquels les alertes quotidiennes démarrent."
+
+#. Description of the 'Maintenance Due Alert Days' (Int) field in DocType 'TP Settings'
+#: sotrama/tp/doctype/tp_settings/tp_settings.json:178
+msgid "Days before the next maintenance due date when daily alerts start."
+msgstr "Jours avant la prochaine échéance de maintenance à partir desquels les alertes quotidiennes démarrent."
 
 #. Description of the 'Parts Warehouse' (Link) field in DocType 'Fleet Vehicle'
 #: sotrama/tp/doctype/fleet_vehicle/fleet_vehicle.json:291

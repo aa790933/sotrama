@@ -17,6 +17,7 @@
   {
    "label": "Driver Name",
    "fieldname": "driver_name",
+   "in_global_search": 1,
    "fieldtype": "Data",
    "in_list_view": 1,
    "reqd": 1,
@@ -40,6 +41,7 @@
   {
    "label": "Company",
    "fieldname": "company",
+   "remember_last_selected_value": 1,
    "fieldtype": "Link",
    "options": "Company",
    "reqd": 1,

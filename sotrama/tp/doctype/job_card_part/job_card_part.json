@@ -19,6 +19,7 @@
   {
    "label": "Item Name",
    "fieldname": "item_name",
+   "fetch_from": "item.item_name",
    "fieldtype": "Data",
    "read_only": 1
   },
@@ -29,6 +30,7 @@
   {
    "label": "Quantity",
    "fieldname": "quantity",
+   "non_negative": 1,
    "fieldtype": "Float",
    "in_list_view": 1,
    "reqd": 1,
@@ -37,12 +39,15 @@
   {
    "label": "UOM",
    "fieldname": "uom",
+   "fetch_from": "item.stock_uom",
+   "fetch_if_empty": 1,
    "fieldtype": "Link",
    "options": "UOM"
   },
   {
    "label": "Estimated Rate",
    "fieldname": "rate",
+   "non_negative": 1,
    "fieldtype": "Currency",
    "in_list_view": 1,
    "description": "Optional estimated unit rate only. Actual cost is determined by ERPNext stock valuation.",

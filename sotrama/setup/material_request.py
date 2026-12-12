@@ -201,7 +201,7 @@ def ensure_internal_request_workflow() -> None:
 
     transitions = [
         ("Draft", "Submit Request", "Pending Hierarchical Approval", "Sotrama Requester",
-         "doc.sotrama_hierarchical_approver and doc.sotrama_processing_approver and doc.sotrama_general_manager_approver and doc.requester_name and doc.requester_function and doc.request_purpose", 1),
+         "doc.hierarchical_approver and doc.processing_approver and doc.general_manager_approver and doc.requester_name and doc.requester_function and doc.request_purpose", 1),
         ("Pending Hierarchical Approval", "Approve Hierarchically", "Pending Processing", "Sotrama Hierarchical Approver",
          "doc.hierarchical_approver == frappe.session.user", 0),
         ("Pending Hierarchical Approval", "Reject", "Rejected", "Sotrama Hierarchical Approver",

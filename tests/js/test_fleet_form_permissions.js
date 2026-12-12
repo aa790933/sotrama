@@ -216,6 +216,11 @@ inspection.refresh(form);
 assert.equal(form.buttons.length, 0, "Submitted inspections must not expose draft checklist actions");
 
 const jobCardChildren = loadHandlers("sotrama/public/js/job_card.js");
+assert.equal(
+	jobCardChildren["Job Card Part"].item,
+	undefined,
+	"Job Card Part Item name/UOM must come from native fetch_from, not a manual JS lookup",
+);
 for (const [childDoctype, fieldname] of [
 	["Job Card Part", "parts_used"],
 	["Job Card Labour", "labour_lines"],
@@ -394,6 +399,67 @@ assert.equal(typeof operationalTask.refresh, "function", "Existing vehicle-statu
 assert.equal(typeof operationalTask.vehicle, "function", "Vehicle selection must continue to derive company and primary driver");
 assert.equal(typeof operationalTask.start_odometer, "function");
 assert.equal(typeof operationalTask.end_odometer, "function");
+
+const logisticsPlan = loadHandlers("sotrama/public/js/fleet_logistics_plan.js")["Fleet Logistics Plan"];
+form = makeForm({ doc: { company: "SOTRAMA", project: "PRJ-PLAN" } });
+logisticsPlan.setup(form);
+assert.deepEqual(
+	JSON.parse(JSON.stringify(form.queries["allocations.fleet_vehicle"]().filters)),
+	{
+		company: "SOTRAMA",
+		docstatus: 1,
+		vehicle_status: ["not in", ["Out of Service", "Under Repair", "Retired", "Scrapped"]],
+	},
+	"Logistics allocations must not offer vehicles the server rejects as unavailable",
+);
+assert.deepEqual(
+	JSON.parse(JSON.stringify(form.queries.project().filters)),
+	{ company: "SOTRAMA" },
+	"Fleet Logistics Plan project lookup must stay within the selected Company",
+);
+assert.deepEqual(
+	JSON.parse(JSON.stringify(form.queries["allocations.project"]().filters)),
+	{ company: "SOTRAMA", project: "PRJ-PLAN" },
+	"Allocation projects must match the plan project when the plan is project-scoped",
+);
+
+const internalRequest = loadHandlers("sotrama/public/js/internal_material_request.js")["Internal Material Request"];
+form = makeForm();
+internalRequest.setup(form);
+assert.deepEqual(
+	JSON.parse(JSON.stringify(form.queries.material_request().filters)),
+	{ docstatus: 0 },
+	"Internal Material Request must offer only draft ERPNext Material Requests the server accepts",
+);
+
+for (const [script, doctype] of [
+	["sotrama/public/js/equipment_history_printout.js", "Equipment History Printout"],
+	["sotrama/public/js/preventive_maintenance_summary_printout.js", "Preventive Maintenance Summary Printout"],
+]) {
+	const printout = loadHandlers(script)[doctype];
+	form = makeForm();
+	printout.setup(form);
+	assert.deepEqual(
+		JSON.parse(JSON.stringify(form.queries.vehicle().filters)),
+		{ docstatus: 1 },
+		`${doctype} must offer only submitted Fleet Vehicles`,
+	);
+}
+
+let jobCardMessages = 0;
+const jobCardOdometer = loadHandlers("sotrama/public/js/job_card.js", {
+	frappeOverrides: {
+		msgprint() { jobCardMessages += 1; },
+	},
+})["Maintenance Job Card"];
+form = makeForm({ doc: { odometer_before: 10, odometer_after: 0 } });
+jobCardOdometer.odometer_after(form);
+assert.equal(jobCardMessages, 1, "A zero Odometer After below Odometer Before must be rejected");
+assert.equal(form.doc.odometer_after, "", "An invalid zero Odometer After must be cleared");
+form = makeForm({ doc: { odometer_before: 0, odometer_after: 5 } });
+jobCardOdometer.odometer_before(form);
+assert.equal(jobCardMessages, 1, "A zero Odometer Before must not be treated as blank");
+assert.equal(form.doc.odometer_after, 5);
 
 const driverSource = fs.readFileSync("sotrama/public/js/driver.js", "utf8");
 assert.doesNotMatch(driverSource, /cell_number|personal_email/);
@@ -730,6 +796,57 @@ async function runAsyncRaceTests() {
 	await pendingJobCardVehicle;
 	assert.equal(form.doc.cost_center, "CC-MANUAL", "A delayed Vehicle lookup must not overwrite a manually selected Cost Center");
 	assert.equal(form.doc.odometer_before, 650, "A delayed Vehicle lookup must not overwrite a manually entered starting odometer");
+
+	const pendingScheduleTypes = [];
+	const jobCardSchedule = loadHandlers("sotrama/public/js/job_card.js", {
+		frappeOverrides: {
+			db: {
+				get_value: (doctype, name, fields) => new Promise((resolve) => {
+					pendingScheduleTypes.push({ doctype, name, fields, resolve });
+				}),
+			},
+		},
+	})["Maintenance Job Card"];
+	const makeScheduleForm = (doc) => {
+		const scheduleForm = makeForm({ doc });
+		scheduleForm.dfProperties = {};
+		scheduleForm.set_df_property = (fieldname, prop, value) => {
+			scheduleForm.dfProperties[`${fieldname}.${prop}`] = value;
+		};
+		return scheduleForm;
+	};
+
+	form = makeScheduleForm({ job_nature: "Scheduled Service", maintenance_schedule: "FMP-OP" });
+	let pendingSchedule = jobCardSchedule.maintenance_schedule(form);
+	pendingScheduleTypes[0].resolve({ message: { schedule_type: "Operating Hours" } });
+	await pendingSchedule;
+	assert.equal(form.dfProperties["engine_hours_after.reqd"], 1, "Operating Hours schedules must require Engine Hours After at entry");
+
+	form = makeScheduleForm({ job_nature: "Scheduled Service", maintenance_schedule: "FMP-MI" });
+	pendingSchedule = jobCardSchedule.maintenance_schedule(form);
+	pendingScheduleTypes[1].resolve({ message: { schedule_type: "Mileage" } });
+	await pendingSchedule;
+	assert.equal(form.dfProperties["engine_hours_after.reqd"], 0, "Mileage schedules must not require Engine Hours After");
+
+	form = makeScheduleForm({ job_nature: "Repair", maintenance_schedule: "FMP-OP" });
+	pendingSchedule = jobCardSchedule.maintenance_schedule(form);
+	pendingScheduleTypes[2].resolve({ message: { schedule_type: "Operating Hours" } });
+	await pendingSchedule;
+	assert.equal(form.dfProperties["engine_hours_after.reqd"], 0, "Non-scheduled work must not require Engine Hours After");
+
+	form = makeScheduleForm({ job_nature: "Scheduled Service", maintenance_schedule: "FMP-OP" });
+	const staleSchedule = jobCardSchedule.maintenance_schedule(form);
+	form.doc.maintenance_schedule = "FMP-MI";
+	const currentSchedule = jobCardSchedule.maintenance_schedule(form);
+	pendingScheduleTypes[4].resolve({ message: { schedule_type: "Mileage" } });
+	await currentSchedule;
+	pendingScheduleTypes[3].resolve({ message: { schedule_type: "Operating Hours" } });
+	await staleSchedule;
+	assert.equal(form.dfProperties["engine_hours_after.reqd"], 0, "A stale schedule-type response must not set Engine Hours After required");
+
+	form = makeScheduleForm({ job_nature: "Scheduled Service", maintenance_schedule: "" });
+	jobCardSchedule.maintenance_schedule(form);
+	assert.equal(form.dfProperties["engine_hours_after.reqd"], 0, "Clearing the schedule must clear the Engine Hours After requirement");
 }
 
 runAsyncRaceTests()

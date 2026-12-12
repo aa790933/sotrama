@@ -47,6 +47,7 @@
   {
    "label": "Remarks",
    "fieldname": "remarks",
+   "in_list_view": 1,
    "fieldtype": "Small Text",
    "depends_on": "eval:doc.status == 'Defective'"
   },

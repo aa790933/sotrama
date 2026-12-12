@@ -146,8 +146,11 @@ checks and model choices. This avoids collisions when different valid make/model
 names contain the same hyphen-separated text.
 
 The **Sotrama Fleet** workspace presents submitted-fleet indicators first, then
-descriptive cards for daily operations, maintenance and safety, reports, and
-reference masters. Fleet Cost Analysis is reachable from the role-restricted
+a monthly maintenance-jobs chart and quick-create shortcuts for job cards,
+breakdown incidents and vehicle inspections, then descriptive cards for daily
+operations, maintenance and safety, reports, and reference masters. The
+Fleet Cost Analysis report charts total cost by vehicle for single-currency
+results. Fleet Cost Analysis is reachable from the role-restricted
 Fleet Management Reports workspace in the TP sidebar. Long entry forms use
 task-oriented tabs (identity, acquisition, execution, costs and evidence) while
 short reference forms remain compact and follow the standard Frappe form layout.
@@ -170,6 +173,34 @@ and Workshop users see only active Employee names, IDs and job titles for a
 Company whose vehicles they can access. They are not granted broad read
 permission on HRMS Employee records or access to employees' personal
 information.
+
+#### Daily Desk experience
+
+- **Connections dashboards.** Fleet Vehicle and Fleet Driver show their
+  operational history (meter readings, job cards, maintenance plans,
+  breakdowns, inspections and tasks) in a Connections tab. Maintenance Job
+  Card, Breakdown Incident, Fleet Maintenance Plan and Fleet Logistics Plan
+  forms likewise link their directly related records. Counts only appear for
+  DocTypes the signed-in role can read.
+- **Finding records.** Desk global search matches registration plates, driver
+  names, vehicle and project links, breakdown locations, classification
+  registration numbers and risk descriptions — not only series numbers.
+  Link fields display human titles (registration plate, driver name, plan
+  title, document title) instead of series IDs where a title exists, and a
+  vehicle's `Vehicle Photo`, once uploaded, shows as a thumbnail in lists
+  and vehicle pickers.
+- **Entry feedback.** Event dates default to today (breakdown incident date
+  to now). Conditional requirements appear at entry instead of failing on
+  save: transport and completion fields on Operational Task, custody return
+  details, residual-risk probability/impact pairs, and Engine Hours After
+  for Operating Hours schedules. Numeric fields reject negatives at entry
+  with the same rules the server enforces, and defective inspection rows
+  take their required remarks inline in the checklist grid.
+- **Reports.** Fleet Cost Analysis shows a Total footer row over the
+  additive cost columns (per-kilometre columns are excluded from the sums).
+- **Bulk loading.** Fleet Manager can use Data Import for Vehicle Make,
+  Vehicle Model, Maintenance Job Type and Fleet Vehicle records. Driver and
+  transactional DocTypes are deliberately not import-enabled.
 
 #### Fleet security and audit controls
 

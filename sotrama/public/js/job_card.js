@@ -31,6 +31,34 @@
         return frappe.model.set_value(cdt, cdn, 'amount', lineAmount).then(() => updateTotals(frm));
     };
 
+    const updateEngineHoursAfterRequirement = (frm) => {
+        const schedule = frm.doc.maintenance_schedule;
+        if (!schedule) {
+            frm.set_df_property?.('engine_hours_after', 'reqd', 0);
+            return;
+        }
+        const jobNature = frm.doc.job_nature;
+        frm._engine_hours_req_sequence = (frm._engine_hours_req_sequence || 0) + 1;
+        const requestSequence = frm._engine_hours_req_sequence;
+        const isCurrent = () => frm._engine_hours_req_sequence === requestSequence
+            && frm.doc.maintenance_schedule === schedule
+            && frm.doc.job_nature === jobNature;
+        return frappe.db.get_value('Fleet Maintenance Plan', schedule, ['schedule_type'])
+            .then(({ message }) => {
+                if (!isCurrent() || !message) return;
+                const required = message.schedule_type === 'Operating Hours'
+                    && jobNature === 'Scheduled Service';
+                frm.set_df_property('engine_hours_after', 'reqd', required ? 1 : 0);
+            })
+            .catch(() => {
+                if (!isCurrent()) return;
+                frappe.show_alert({
+                    message: __('Unable to confirm the maintenance schedule type. Engine Hours After will be checked again on save.'),
+                    indicator: 'orange',
+                });
+            });
+    };
+
 frappe.ui.form.on('Maintenance Job Card', {
     setup(frm) {
         frm.set_query('vehicle', () => ({
@@ -84,7 +112,16 @@ frappe.ui.form.on('Maintenance Job Card', {
         if (frm.doc.maintenance_schedule) frm.set_value('maintenance_schedule', '');
     },
 
+    job_nature(frm) {
+        return updateEngineHoursAfterRequirement(frm);
+    },
+
+    maintenance_schedule(frm) {
+        return updateEngineHoursAfterRequirement(frm);
+    },
+
     refresh: function(frm) {
+        updateEngineHoursAfterRequirement(frm);
         // A saved draft needs write permission; create permission applies only
         // while the document is still new. Do not show add-row actions that the
         // user cannot save on an existing draft.
@@ -165,7 +202,7 @@ frappe.ui.form.on('Maintenance Job Card', {
     },
 
     odometer_before: function(frm) {
-        if (frm.doc.odometer_after && frm.doc.odometer_before) {
+        if (!isBlank(frm.doc.odometer_after) && !isBlank(frm.doc.odometer_before)) {
             if (frm.doc.odometer_after < frm.doc.odometer_before) {
                 frappe.msgprint(__('Odometer After cannot be less than Odometer Before'));
                 frm.set_value('odometer_after', '');
@@ -174,7 +211,7 @@ frappe.ui.form.on('Maintenance Job Card', {
     },
 
     odometer_after: function(frm) {
-        if (frm.doc.odometer_before && frm.doc.odometer_after) {
+        if (!isBlank(frm.doc.odometer_before) && !isBlank(frm.doc.odometer_after)) {
             if (frm.doc.odometer_after < frm.doc.odometer_before) {
                 frappe.msgprint(__('Odometer After cannot be less than Odometer Before'));
                 frm.set_value('odometer_after', '');
@@ -210,20 +247,6 @@ frappe.ui.form.on('Job Card Part', {
     },
     parts_used_delete(frm) {
         return updateTotals(frm);
-    },
-    item(frm, cdt, cdn) {
-        const row = locals[cdt][cdn];
-        if (!row.item) return;
-        const item = row.item;
-
-        return frappe.db.get_value('Item', item, ['item_name', 'stock_uom'])
-            .then(({ message }) => {
-                if (!message || row.item !== item) return;
-                return Promise.all([
-                    frappe.model.set_value(cdt, cdn, 'item_name', message.item_name),
-                    frappe.model.set_value(cdt, cdn, 'uom', message.stock_uom),
-                ]);
-            });
     },
     quantity(frm, cdt, cdn) {
         return updateRowAmount(frm, cdt, cdn, 'quantity');

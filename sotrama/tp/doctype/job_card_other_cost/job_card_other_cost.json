@@ -29,6 +29,7 @@
   {
    "label": "Amount",
    "fieldname": "amount",
+   "non_negative": 1,
    "fieldtype": "Currency",
    "in_list_view": 1,
    "reqd": 1,
