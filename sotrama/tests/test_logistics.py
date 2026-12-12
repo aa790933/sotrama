@@ -5,7 +5,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, getdate, now_datetime
 
-from sotrama.tests.helpers import _get_test_company
+from sotrama.tests.helpers import _call_controller_method, _get_test_company
 from sotrama.tp.doctype.fleet_logistics_plan.fleet_logistics_plan import (
     FleetLogisticsPlan,
     update_logistics_plan_allocation,
@@ -969,7 +969,7 @@ class TestFleetLogisticsPlan(IntegrationTestCase):
                 "Mission Order Reference must match the selected Fleet Logistics Plan",
             ),
         ):
-            OperationalTask._validate_logistics_plan(task)
+            _call_controller_method(OperationalTask, "_validate_logistics_plan", task)
 
         task.mission_order_reference = None
         with (
@@ -979,7 +979,7 @@ class TestFleetLogisticsPlan(IntegrationTestCase):
                 return_value=plan,
             ),
         ):
-            OperationalTask._validate_logistics_plan(task)
+            _call_controller_method(OperationalTask, "_validate_logistics_plan", task)
         self.assertIsNone(task.mission_order_reference)
 
     def test_material_request_link_accepts_permitted_request_from_same_company(self):

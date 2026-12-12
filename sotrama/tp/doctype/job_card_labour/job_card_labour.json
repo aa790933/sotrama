@@ -30,6 +30,7 @@
   {
    "label": "Hours",
    "fieldname": "hours",
+   "non_negative": 1,
    "fieldtype": "Float",
    "in_list_view": 1,
    "reqd": 1,
@@ -38,6 +39,7 @@
   {
    "label": "Rate",
    "fieldname": "rate",
+   "non_negative": 1,
    "fieldtype": "Currency",
    "in_list_view": 1,
    "description": "Optional costing rate. Leave blank for salaried employees when labour hours are recorded for the maintenance report only.",

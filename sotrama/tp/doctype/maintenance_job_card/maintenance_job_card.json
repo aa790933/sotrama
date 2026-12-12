@@ -18,6 +18,7 @@
   {
    "label": "Job Date",
    "fieldname": "job_date",
+   "default": "Today",
    "fieldtype": "Date",
    "in_list_view": 1,
    "reqd": 1
@@ -25,6 +26,7 @@
   {
    "label": "Fleet Vehicle",
    "fieldname": "vehicle",
+   "in_global_search": 1,
    "fieldtype": "Link",
    "options": "Fleet Vehicle",
    "in_list_view": 1,
@@ -132,26 +134,50 @@
   {
    "label": "Odometer Before (km)",
    "fieldname": "odometer_before",
+   "non_negative": 1,
    "fieldtype": "Float",
    "description": "Odometer reading when vehicle arrived"
   },
   {
    "label": "Odometer After (km)",
    "fieldname": "odometer_after",
+   "non_negative": 1,
    "fieldtype": "Float",
    "description": "Odometer reading when vehicle left"
   },
   {
    "label": "Engine Hours Before",
    "fieldname": "engine_hours_before",
+   "non_negative": 1,
    "fieldtype": "Float",
    "description": "Hour-meter reading when the equipment arrived."
   },
   {
    "label": "Engine Hours After",
    "fieldname": "engine_hours_after",
+   "non_negative": 1,
    "fieldtype": "Float",
    "description": "Hour-meter reading when the equipment left."
+  },
+  {
+   "label": "Odometer After Recorded",
+   "fieldname": "odometer_after_recorded",
+   "fieldtype": "Check",
+   "default": "0",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Set when the workshop entered a closing odometer reading. Frappe stores every Float as NOT NULL DEFAULT 0, so without this flag a card that recorded nothing looks exactly like a real 0 km service."
+  },
+  {
+   "label": "Engine Hours After Recorded",
+   "fieldname": "engine_hours_after_recorded",
+   "fieldtype": "Check",
+   "default": "0",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Set when the workshop entered a closing engine-hour reading. Frappe stores every Float as NOT NULL DEFAULT 0, so without this flag a card that recorded nothing looks exactly like a real 0 hour service."
   },
   {
    "label": "Work Start Time",
@@ -317,6 +343,7 @@
   {
    "label": "Estimated Total Cost",
    "fieldname": "estimated_total_cost",
+   "bold": 1,
    "fieldtype": "Currency",
    "read_only": 1,
    "description": "Estimated parts, costed labour and other recorded costs.",
@@ -325,6 +352,7 @@
   {
    "label": "Total Recorded Cost",
    "fieldname": "total_cost",
+   "bold": 1,
    "fieldtype": "Currency",
    "read_only": 1,
    "in_list_view": 1,
@@ -442,6 +470,7 @@
   {
    "label": "Spare Parts (Stock Items)",
    "fieldname": "parts_used",
+   "allow_bulk_edit": 1,
    "fieldtype": "Table",
    "options": "Job Card Part",
    "description": "Select ERPNext Item stock records and quantities. Optional rates are estimates only; actual parts cost is taken from the submitted Stock Entry valuation."
@@ -449,6 +478,7 @@
   {
    "label": "Labour (Employees / Mechanics)",
    "fieldname": "labour_lines",
+   "allow_bulk_edit": 1,
    "fieldtype": "Table",
    "options": "Job Card Labour",
    "description": "Add mechanics from Frappe HR Employee and record time spent. Hourly rate is optional; leave it blank for salaried employees when hours are recorded for the maintenance report only."

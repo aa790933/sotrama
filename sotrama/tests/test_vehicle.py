@@ -8,7 +8,11 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
-from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
+from sotrama.tests.helpers import (
+    _get_test_company,
+    _read_doctype_fields,
+    _sotrama_package_path,
+)
 
 
 class TestVehicle(IntegrationTestCase):
@@ -97,17 +101,30 @@ class TestVehicle(IntegrationTestCase):
             vehicle_field_order.index("vehicle_documents"),
             vehicle_field_order.index("notes"),
         )
+        # Frappe does not append `connections_tab`; Sotrama declares the dashboard
+        # tab in the DocType, so the database and the shipped JSON must agree.
+        declared_tabs = [
+            field["fieldname"]
+            for field in _read_doctype_fields("fleet_vehicle")
+            if field.get("fieldtype") == "Tab Break"
+        ]
+        self.assertEqual(
+            declared_tabs,
+            [
+                "tab_vehicle_identity",
+                "tab_vehicle_value",
+                "tab_vehicle_assignment",
+                "connections_tab",
+            ],
+        )
         self.assertEqual(
             [
                 field.fieldname
                 for field in vehicle_meta.fields
                 if field.fieldtype == "Tab Break"
             ],
-            [
-                "tab_vehicle_identity",
-                "tab_vehicle_value",
-                "tab_vehicle_assignment",
-            ],
+            declared_tabs,
+            "Fleet Vehicle tabs in the database must match the DocType JSON.",
         )
 
     def test_vehicle_rejects_invalid_acquisition_and_depreciation_values(self):
@@ -734,8 +751,13 @@ class TestVehicle(IntegrationTestCase):
         inspection_js = (
             _sotrama_package_path() / "public" / "js" / "inspection.js"
         ).read_text(encoding="utf-8")
+        # inspection.js starts from every submitted driver and narrows to Active
+        # only for non post-incident inspections, so match that logic rather than
+        # a literal single-line object.
+        self.assertIn("const filters = { docstatus: 1 };", inspection_js)
         self.assertIn(
-            "const filters = { status: 'Active', docstatus: 1 }", inspection_js
+            "if (frm.doc.inspection_type !== 'Post-Incident') filters.status = 'Active';",
+            inspection_js,
         )
 
         for script_name in ("fleet_maintenance_plan.js", "job_card.js"):

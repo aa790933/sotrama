@@ -59,8 +59,10 @@ def ensure_default_masters():
             ).insert(ignore_permissions=True)
 
     # Keep the marker in the same transaction as the successful seed. Frappe
-    # v16.60.2 stamps Patch Log rows before after_install, so after_migrate uses
-    # this value to recover a failed first-time seed without repeating normal runs.
+    # only stamps Patch Log rows after after_install returns and the request
+    # commits, so a failed first-time seed never marks this app patched;
+    # after_migrate uses this value to recover the seed without repeating it on
+    # normal runs.
     frappe.db.set_single_value("Sotrama Settings", "setup_initialized", 1)
 
 

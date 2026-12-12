@@ -18,6 +18,8 @@
   {
    "label": "Company",
    "fieldname": "company",
+   "remember_last_selected_value": 1,
+   "in_global_search": 1,
    "fieldtype": "Link",
    "options": "Company",
    "reqd": 1,
@@ -50,6 +52,7 @@
   {
    "label": "Registration Number",
    "fieldname": "registration_number",
+   "in_global_search": 1,
    "fieldtype": "Data",
    "in_list_view": 1,
    "description": "Certificate number from MTPIB"
@@ -238,7 +241,7 @@
  "links": [],
  "istable": 0,
  "issingle": 0,
- "is_submittable": 1,
+ "is_submittable": 0,
  "track_changes": 1,
  "naming_rule": "Expression",
  "autoname": "CLAS-.YYYY.-.####",

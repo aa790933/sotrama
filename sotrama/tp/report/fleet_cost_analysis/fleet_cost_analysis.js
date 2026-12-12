@@ -41,4 +41,24 @@ frappe.query_reports["Fleet Cost Analysis"] = {
             default: frappe.datetime.get_today(),
         },
     ],
+    get_chart_data(_columns, result) {
+        const currencies = new Set(
+            (result || []).map((row) => row.currency).filter(Boolean),
+        );
+        if (currencies.size !== 1) return undefined;
+        return {
+            data: {
+                labels: result.map((row) => row.license_plate || row.vehicle),
+                datasets: [
+                    {
+                        name: __("Total Cost"),
+                        values: result.map((row) => row.total_cost || 0),
+                    },
+                ],
+            },
+            type: "bar",
+            fieldtype: "Currency",
+            options: [...currencies][0],
+        };
+    },
 };

@@ -17,10 +17,17 @@
   {
    "label": "Registration / Fleet Number",
    "fieldname": "license_plate",
+   "in_global_search": 1,
    "fieldtype": "Data",
    "in_list_view": 1,
    "reqd": 1,
    "description": "Enter the road registration plate, or the internal fleet number for off-road machinery. Use one stable identifier for every unit."
+  },
+  {
+   "label": "Vehicle Photo",
+   "fieldname": "vehicle_photo",
+   "fieldtype": "Attach Image",
+   "description": "Optional photo of the unit, shown in lists and vehicle pickers."
   },
   {
    "label": "Vehicle Make",
@@ -39,6 +46,7 @@
   {
    "label": "Company",
    "fieldname": "company",
+   "remember_last_selected_value": 1,
    "fieldtype": "Link",
    "options": "Company",
    "reqd": 1,
@@ -134,6 +142,7 @@
   {
    "label": "Current Odometer (km)",
    "fieldname": "current_odometer",
+   "non_negative": 1,
    "fieldtype": "Float",
    "read_only_depends_on": "eval:doc.docstatus == 1",
    "in_list_view": 1,
@@ -142,6 +151,7 @@
   {
    "label": "Current Engine Hours",
    "fieldname": "current_engine_hours",
+   "non_negative": 1,
    "fieldtype": "Float",
    "read_only_depends_on": "eval:doc.docstatus == 1",
    "description": "Latest approved engine-hour reading. Enter an opening value before submitting the Vehicle; later values come from Vehicle Meter Reading."
@@ -168,6 +178,7 @@
   {
    "label": "Acquisition Value",
    "fieldname": "acquisition_value",
+   "non_negative": 1,
    "fieldtype": "Currency",
    "description": "Purchase value in the Company currency; cannot be negative.",
    "permlevel": 1,
@@ -184,6 +195,7 @@
   {
    "label": "Depreciation Rate (%)",
    "fieldname": "depreciation_rate",
+   "non_negative": 1,
    "fieldtype": "Float",
    "default": "10",
    "description": "Annual depreciation rate as a percentage (0 to 100).",
@@ -192,6 +204,7 @@
   {
    "label": "Salvage Value",
    "fieldname": "salvage_value",
+   "non_negative": 1,
    "fieldtype": "Currency",
    "description": "Estimated residual value at end of useful life; cannot exceed Acquisition Value.",
    "permlevel": 1,
@@ -377,10 +390,12 @@
  "is_submittable": 1,
  "track_changes": 1,
  "title_field": "license_plate",
+ "image_field": "vehicle_photo",
  "show_title_field_in_link": 1,
  "search_fields": "license_plate,chassis_no,engine_no,vehicle_make,model,vehicle_category,vehicle_status,current_location",
  "naming_rule": "Expression",
  "autoname": "VEH-.YYYY.-.####",
+ "allow_import": 1,
  "permissions": [
   {
    "role": "System Manager",
@@ -400,6 +415,7 @@
   },
   {
    "role": "Fleet Manager",
+   "import": 1,
    "permlevel": 0,
    "read": 1,
    "write": 1,

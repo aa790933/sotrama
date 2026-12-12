@@ -18,6 +18,7 @@
   {
    "label": "Task Date",
    "fieldname": "task_date",
+   "default": "Today",
    "fieldtype": "Date",
    "in_list_view": 1,
    "reqd": 1
@@ -25,6 +26,7 @@
   {
    "label": "Fleet Vehicle",
    "fieldname": "vehicle",
+   "in_global_search": 1,
    "fieldtype": "Link",
    "options": "Fleet Vehicle",
    "in_list_view": 1,
@@ -92,6 +94,7 @@
   {
    "label": "Project",
    "fieldname": "project",
+   "in_global_search": 1,
    "fieldtype": "Link",
    "options": "Project",
    "in_list_view": 1,
@@ -244,6 +247,7 @@
   {
    "label": "Actual Hours",
    "fieldname": "actual_hours",
+   "bold": 1,
    "fieldtype": "Float",
    "read_only": 1
   },
@@ -254,6 +258,7 @@
   {
    "label": "Start Odometer",
    "fieldname": "start_odometer",
+   "non_negative": 1,
    "fieldtype": "Float",
    "read_only": 1,
    "description": "Automatically populated from the latest approved meter reading at the task start time."
@@ -261,6 +266,7 @@
   {
    "label": "End Odometer",
    "fieldname": "end_odometer",
+   "non_negative": 1,
    "fieldtype": "Float",
    "mandatory_depends_on": "eval:doc.status == 'Completed' && doc.start_odometer != null",
    "description": "Enter the actual meter reading at task completion; the approved start reading is populated from meter history."
@@ -268,6 +274,7 @@
   {
    "label": "Start Engine Hours",
    "fieldname": "start_engine_hours",
+   "non_negative": 1,
    "fieldtype": "Float",
    "description": "Automatically populated from the latest approved meter reading at the task start time.",
    "read_only": 1
@@ -275,6 +282,7 @@
   {
    "label": "End Engine Hours",
    "fieldname": "end_engine_hours",
+   "non_negative": 1,
    "fieldtype": "Float",
    "description": "Enter the actual meter reading at task completion; the approved start reading is populated from meter history.",
    "mandatory_depends_on": "eval:doc.status == 'Completed' && doc.start_engine_hours != null"
@@ -282,6 +290,7 @@
   {
    "label": "Distance Covered (km)",
    "fieldname": "distance_covered",
+   "bold": 1,
    "fieldtype": "Float",
    "read_only": 1
   },

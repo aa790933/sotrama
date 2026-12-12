@@ -8,7 +8,11 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, now_datetime, today
 
-from sotrama.tests.helpers import _get_test_company, _sotrama_package_path
+from sotrama.tests.helpers import (
+    _call_controller_method,
+    _get_test_company,
+    _sotrama_package_path,
+)
 
 
 def _create_fleet_manager_test_user():
@@ -669,6 +673,43 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         repeated = update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
         self.assertEqual(repeated["next_schedule"], successor.name)
 
+    def test_blank_odometer_cannot_complete_a_mileage_schedule(self):
+        """A reading nobody entered must not complete a schedule; an explicit 0 must.
+
+        Frappe persists a `Float` as `NOT NULL DEFAULT 0` and casts an untouched
+        value with `flt()`, so a submitted blank would reach the database as 0.0
+        and look exactly like a vehicle that really is at 0 km.
+        `_normalize_meter_readings` keeps such a blank as "not recorded", and
+        `_was_meter_reading_cleared` is the rule both completion guards share.
+        """
+        from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
+            _was_meter_reading_cleared,
+        )
+
+        # A value nobody entered never counts as a reading.
+        for blank in (None, "", "   "):
+            self.assertTrue(
+                _was_meter_reading_cleared(blank),
+                f"{blank!r} must count as a missing reading",
+            )
+        # A deliberate zero and a real reading are both readings.
+        for recorded in (0, 0.0, 42000, 42000.0):
+            self.assertFalse(
+                _was_meter_reading_cleared(recorded),
+                f"{recorded!r} must count as a recorded reading",
+            )
+
+        # A submitted blank is normalized before it can be cast to 0.0, while a
+        # deliberate zero survives untouched.
+        blank = frappe.new_doc("Fleet Maintenance Plan")
+        blank.last_service_odometer = ""
+        blank._normalize_meter_readings()
+        self.assertIsNone(blank.last_service_odometer)
+        zero = frappe.new_doc("Fleet Maintenance Plan")
+        zero.last_service_odometer = 0
+        zero._normalize_meter_readings()
+        self.assertEqual(zero.last_service_odometer, 0)
+
     def test_mileage_schedule_accepts_zero_odometer_and_calculates_successor(self):
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
             update_fleet_maintenance_plan_status,
@@ -699,7 +740,9 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
                 schedule.interval_km = 1000
                 schedule.set(fieldname, -1)
                 with self.assertRaisesRegex(frappe.ValidationError, "cannot be negative"):
-                    FleetMaintenancePlan._validate_interval(schedule)
+                    _call_controller_method(
+                        FleetMaintenancePlan, "_validate_interval", schedule
+                    )
 
     def test_status_endpoint_locks_schedule_before_transition_validation(self):
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
@@ -819,14 +862,23 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         )
         self.schedule.before_cancel()
 
-    def test_mileage_plan_cannot_complete_without_a_last_service_reading(self):
+    def test_mileage_plan_completion_preserves_the_zero_odometer_reading(self):
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
             update_fleet_maintenance_plan_status,
         )
 
-        self.schedule.db_set({"schedule_type": "Mileage", "interval_km": 10000})
-        with self.assertRaises(frappe.ValidationError):
-            update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
+        self.schedule.db_set(
+            {
+                "schedule_type": "Mileage",
+                "interval_km": 10000,
+                "last_service_odometer": 0,
+            }
+        )
+        result = update_fleet_maintenance_plan_status(self.schedule.name, "Completed")
+        self.created_schedules.append(result["next_schedule"])
+        successor = frappe.get_doc("Fleet Maintenance Plan", result["next_schedule"])
+        self.assertEqual(successor.last_service_odometer, 0)
+        self.assertEqual(successor.next_due_odometer, 10000)
 
     def test_schedule_interval_fields_are_conditionally_required_and_positive(self):
         meta = frappe.get_meta("Fleet Maintenance Plan", cached=False)
@@ -857,12 +909,16 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
             schedule_type="Calendar", interval_months=0, interval_km=None
         )
         with self.assertRaises(frappe.ValidationError):
-            FleetMaintenancePlan._validate_interval(calendar_schedule)
+            _call_controller_method(
+                FleetMaintenancePlan, "_validate_interval", calendar_schedule
+            )
         mileage_schedule = frappe._dict(
             schedule_type="Mileage", interval_months=None, interval_km=0
         )
         with self.assertRaises(frappe.ValidationError):
-            FleetMaintenancePlan._validate_interval(mileage_schedule)
+            _call_controller_method(
+                FleetMaintenancePlan, "_validate_interval", mileage_schedule
+            )
 
     def test_job_card_system_managed_odometer_history_allows_only_empty_float_normalization(
         self,
@@ -962,6 +1018,68 @@ class TestFleetMaintenancePlanWorkflow(IntegrationTestCase):
         )
         self.assertEqual(
             getdate(restored_schedule.next_due_date), getdate(original_due_date)
+        )
+
+    def test_scheduled_job_card_without_a_reading_keeps_the_plan_odometer(self):
+        """A card that records no reading must not overwrite the plan with 0.0.
+
+        Frappe stores every Float as NOT NULL DEFAULT 0, so `odometer_after` reads
+        back as 0.0 whether or not the workshop entered anything. Falling back to
+        that value would overwrite the plan's real last service reading and its
+        next due odometer, and the scheduler compares
+        `current_odometer >= next_due_odometer`, so the maintenance-due alert for
+        the vehicle would go quiet.
+        """
+        self.schedule.db_set(
+            {
+                "schedule_type": "Mileage",
+                "interval_km": 10000,
+                "last_service_date": add_days(today(), -30),
+                "last_service_odometer": 42000,
+                "next_due_odometer": 52000,
+                "last_service_job_card": None,
+            }
+        )
+        self.vehicle.db_set("current_odometer", 0)
+
+        job_card = frappe.new_doc("Maintenance Job Card")
+        job_card.job_date = today()
+        job_card.completion_date = today()
+        job_card.vehicle = self.vehicle.name
+        job_card.job_nature = "Scheduled Service"
+        job_card.job_type = self.job_type.name
+        job_card.maintenance_schedule = self.schedule.name
+        job_card.status = "Draft"
+        job_card.functional_test_result = "Not Applicable"
+        job_card.functional_test_notes = (
+            "Not applicable in this regression test; it verifies that a card "
+            "without a meter reading leaves the plan history untouched."
+        )
+        job_card.insert(ignore_permissions=True)
+        job_card.db_set(
+            {
+                "status": "Completed",
+                "technician_signoff_by": "Administrator",
+                "technician_signoff_at": now_datetime(),
+            }
+        )
+        self.created_job_cards.append(job_card.name)
+        self._approve_return_to_service(job_card)
+        job_card.submit()
+
+        updated_schedule = frappe.get_doc("Fleet Maintenance Plan", self.schedule.name)
+        self.assertEqual(
+            (
+                updated_schedule.last_service_odometer,
+                updated_schedule.next_due_odometer,
+                job_card.odometer_after_recorded,
+                job_card.odometer_after,
+                frappe.db.get_value(
+                    "Maintenance Job Card", job_card.name, "odometer_after_recorded"
+                ),
+            ),
+            (42000, 52000, 0, 0.0, 0),
+            "a card with no closing reading must not overwrite the plan history",
         )
 
     def test_operating_hours_job_card_advances_and_restores_schedule(self):
@@ -1607,7 +1725,9 @@ class TestMaintenanceIntegration(IntegrationTestCase):
         schedule.interval_km = 10000
         schedule.status = "Completed"
         with self.assertRaises(frappe.ValidationError):
-            FleetMaintenancePlan._validate_status_transition(schedule)
+            _call_controller_method(
+                FleetMaintenancePlan, "_validate_status_transition", schedule
+            )
 
     def test_operating_hours_schedule_requires_interval_and_last_service_reading(self):
         schedule = frappe.new_doc("Fleet Maintenance Plan")
@@ -1651,7 +1771,9 @@ class TestMaintenanceIntegration(IntegrationTestCase):
             patch.object(schedule, "get_doc_before_save", return_value=previous),
             self.assertRaises(frappe.ValidationError),
         ):
-            FleetMaintenancePlan._validate_system_managed_fields(schedule)
+            _call_controller_method(
+                FleetMaintenancePlan, "_validate_system_managed_fields", schedule
+            )
 
     def test_operating_hours_schedule_keeps_meter_cache_managed_by_readings(self):
         from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (

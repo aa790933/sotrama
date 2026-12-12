@@ -102,6 +102,7 @@ def get_columns():
             "fieldtype": "Currency",
             "options": "currency",
             "width": 160,
+            "disable_total": True,
         },
         {
             "label": _("Cost per km incl. Estimated Depreciation"),
@@ -109,6 +110,7 @@ def get_columns():
             "fieldtype": "Currency",
             "options": "currency",
             "width": 115,
+            "disable_total": True,
         },
     ]
 
@@ -266,6 +268,25 @@ def get_data(filters):
                 if distance > 0
                 else 0,
                 "cost_per_km": round(total_cost / distance, 2) if distance > 0 else 0,
+            }
+        )
+
+    if data:
+        additive_fields = (
+            "distance_km",
+            "maintenance_cost",
+            "other_costs",
+            "depreciation",
+            "recorded_cost_before_depreciation",
+            "total_cost",
+        )
+        data.append(
+            {
+                "vehicle": _("Total"),
+                **{
+                    fieldname: round(sum(flt(row.get(fieldname)) for row in data), 2)
+                    for fieldname in additive_fields
+                },
             }
         )
 

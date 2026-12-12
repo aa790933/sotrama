@@ -18,6 +18,7 @@
   {
    "label": "Incident Date",
    "fieldname": "incident_date",
+   "default": "Now",
    "fieldtype": "Datetime",
    "in_list_view": 1,
    "reqd": 1
@@ -25,6 +26,7 @@
   {
    "label": "Fleet Vehicle",
    "fieldname": "vehicle",
+   "in_global_search": 1,
    "fieldtype": "Link",
    "options": "Fleet Vehicle",
    "in_list_view": 1,
@@ -55,6 +57,7 @@
   {
    "label": "Location",
    "fieldname": "location",
+   "in_global_search": 1,
    "fieldtype": "Data",
    "in_list_view": 1,
    "description": "Where the breakdown occurred"
@@ -124,6 +127,7 @@
   {
    "label": "Downtime (Hours)",
    "fieldname": "downtime_hours",
+   "bold": 1,
    "fieldtype": "Float",
    "read_only": 1,
    "in_list_view": 1,

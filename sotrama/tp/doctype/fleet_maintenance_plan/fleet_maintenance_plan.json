@@ -18,6 +18,7 @@
   {
    "label": "Fleet Vehicle",
    "fieldname": "vehicle",
+   "in_global_search": 1,
    "fieldtype": "Link",
    "options": "Fleet Vehicle",
    "in_list_view": 1,
@@ -57,6 +58,7 @@
   {
    "label": "Interval Months",
    "fieldname": "interval_months",
+   "non_negative": 1,
    "fieldtype": "Int",
    "depends_on": "eval:doc.schedule_type == 'Calendar'",
    "mandatory_depends_on": "eval:doc.schedule_type == 'Calendar'"
@@ -64,6 +66,7 @@
   {
    "label": "Interval KM",
    "fieldname": "interval_km",
+   "non_negative": 1,
    "fieldtype": "Float",
    "depends_on": "eval:doc.schedule_type == 'Mileage'",
    "mandatory_depends_on": "eval:doc.schedule_type == 'Mileage'"
@@ -71,6 +74,7 @@
   {
    "label": "Interval Engine Hours",
    "fieldname": "interval_hours",
+   "non_negative": 1,
    "fieldtype": "Float",
    "depends_on": "eval:doc.schedule_type == 'Operating Hours'",
    "mandatory_depends_on": "eval:doc.schedule_type == 'Operating Hours'",
@@ -103,6 +107,7 @@
   {
    "label": "Last Service Engine Hours",
    "fieldname": "last_service_engine_hours",
+   "non_negative": 1,
    "fieldtype": "Float",
    "depends_on": "eval:doc.schedule_type == 'Operating Hours'",
    "mandatory_depends_on": "eval:doc.schedule_type == 'Operating Hours'",
@@ -140,6 +145,7 @@
   {
    "label": "Next Due Engine Hours",
    "fieldname": "next_due_engine_hours",
+   "non_negative": 1,
    "fieldtype": "Float",
    "in_list_view": 1,
    "depends_on": "eval:doc.schedule_type == 'Operating Hours'",

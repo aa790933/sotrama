@@ -142,6 +142,9 @@ doctype_js = {
     "Company Classification": "public/js/company_classification.js",
     "Tool Custody Voucher": "public/js/tool_custody_voucher.js",
     "Equipment Register Printout": "public/js/equipment_register_printout.js",
+    "Equipment History Printout": "public/js/equipment_history_printout.js",
+    "Preventive Maintenance Summary Printout": "public/js/preventive_maintenance_summary_printout.js",
+    "Internal Material Request": "public/js/internal_material_request.js",
     "Risk Opportunity Register Printout": "public/js/risk_opportunity_register_printout.js",
 }
 

@@ -22,6 +22,7 @@
   {
    "label": "Default Company",
    "fieldname": "default_company",
+   "description": "Company proposed on new Fleet Vehicle, Driver and Company Classification records, and the fallback for company-specific defaults.",
    "fieldtype": "Link",
    "options": "Company",
    "permlevel": 2
@@ -41,6 +42,7 @@
   {
    "label": "Default Department",
    "fieldname": "default_department",
+   "description": "Department proposed on new Fleet Vehicles for the Default Company unless a Company Defaults row overrides it.",
    "fieldtype": "Link",
    "options": "Department",
    "permlevel": 2
@@ -48,6 +50,7 @@
   {
    "label": "Default Cost Center",
    "fieldname": "default_cost_center",
+   "description": "Cost Center proposed on new Fleet Vehicles for the Default Company unless a Company Defaults row overrides it.",
    "fieldtype": "Link",
    "options": "Cost Center",
    "permlevel": 2
@@ -76,6 +79,7 @@
   {
    "label": "Company Defaults",
    "fieldname": "company_defaults",
+   "description": "Optional per-company overrides of the default department, cost center, parts warehouse and company classification.",
    "fieldtype": "Table",
    "options": "TP Company Defaults",
    "permlevel": 2
@@ -102,6 +106,7 @@
   {
    "label": "Require Active Employee for Active Driver",
    "fieldname": "require_active_employee_for_active_driver",
+   "description": "When enabled, a Driver with status Active must link to an Active Employee record.",
    "fieldtype": "Check",
    "permlevel": 1,
    "default": "1"
@@ -150,12 +155,16 @@
   {
    "label": "Driver Document Alert Days",
    "fieldname": "driver_document_alert_days",
+   "description": "Days before a driver document expiry (licence, medical, training) when daily alerts start.",
+   "non_negative": 1,
    "fieldtype": "Int",
    "default": "60"
   },
   {
    "label": "Vehicle Document Alert Days",
    "fieldname": "vehicle_document_alert_days",
+   "description": "Days before a vehicle document expiry when daily alerts start.",
+   "non_negative": 1,
    "fieldtype": "Int",
    "default": "30"
   },
@@ -166,6 +175,8 @@
   {
    "label": "Maintenance Due Alert Days",
    "fieldname": "maintenance_due_alert_days",
+   "description": "Days before the next maintenance due date when daily alerts start.",
+   "non_negative": 1,
    "fieldtype": "Int",
    "default": "14"
   }

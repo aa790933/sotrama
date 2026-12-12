@@ -4,36 +4,60 @@ on:
   push:
     branches: [main]
   pull_request:
+    paths-ignore:
+      - "**.css"
+      - "**.js"
+      - "**.md"
+      - "**.html"
+      - "**.csv"
+      - "**.po"
+      - "**.pot"
+      - 'crowdin.yml'
+      - '.mergify.yml'
+      - '**.vue'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.number || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   static-and-package:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 200
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v6
         with:
           python-version: "3.14"
+          cache: pip
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v6
         with:
           node-version: "24"
+
+      - name: Check for valid Python & Merge Conflicts
+        run: |
+          python -m compileall -fq sotrama tests
+          if grep -lr --exclude-dir=node_modules "^<<<<<<< " "sotrama" "tests" ".github"; then
+            echo "Found merge conflicts"
+            exit 1
+          fi
 
       - name: Install build and lint tools
         run: python -m pip install --upgrade pip build 'flit_core>=3.12,<4' ruff
 
       - name: Lint
         run: ruff check sotrama tests
-
-      - name: Compile Python
-        run: python -m compileall -q sotrama tests
 
       - name: Verify Frappe metadata and hook conventions
         run: python -m unittest -v sotrama.tests.test_conventions
@@ -135,9 +159,23 @@ jobs:
           PY
 
   frappe-integration:
-    name: Frappe 16.63.1 / ERPNext 16.62.0 / HRMS 16.60.2
+    name: Frappe 16.65.0 / ERPNext 16.63.0 / HRMS 16.60.3
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 180
+    needs: static-and-package
+    strategy:
+      fail-fast: false
+      matrix:
+        container: [1]
+    env:
+      TZ: 'Asia/Kolkata'
+      DEBIAN_FRONTEND: noninteractive
+      NODE_ENV: "production"
+      WITH_COVERAGE: ${{ github.event_name != 'pull_request' }}
+      # Consumed by frappe.config._apply_common_env_overrides. bench runs on the
+      # host and Redis services are published on these host ports.
+      REDIS_CACHE: redis://127.0.0.1:13000
+      REDIS_QUEUE: redis://127.0.0.1:11000
     services:
       mariadb:
         image: mariadb:11.8
@@ -150,8 +188,13 @@ jobs:
           --health-interval=5s
           --health-timeout=2s
           --health-retries=10
+      # Frappe reaches Redis from the host, so it must publish ports and the
+      # workflow must pass explicit URLs (REDIS_CACHE / REDIS_QUEUE below).
+      # Without them frappe.config falls back to 127.0.0.1:13311 / 11311, which
+      # nothing listens on inside the job container. redis:8.6-alpine matches
+      # the image frappe_docker pins (frappe depends on redis~=7.1.0).
       redis-cache:
-        image: redis:8-alpine
+        image: redis:8.6-alpine
         ports:
           - 13000:6379
         options: >-
@@ -160,7 +203,7 @@ jobs:
           --health-timeout=2s
           --health-retries=10
       redis-queue:
-        image: redis:8-alpine
+        image: redis:8.6-alpine
         ports:
           - 11000:6379
         options: >-
@@ -168,28 +211,28 @@ jobs:
           --health-interval=5s
           --health-timeout=2s
           --health-retries=10
-      redis-socketio:
-        image: redis:8-alpine
-        ports:
-          - 12000:6379
-        options: >-
-          --health-cmd="redis-cli ping"
-          --health-interval=5s
-          --health-timeout=2s
-          --health-retries=10
     steps:
       - name: Check out Sotrama
-        uses: actions/checkout@v7
+        uses: actions/checkout@v6
 
       - name: Set up Python 3.14
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v6
         with:
           python-version: "3.14"
+          cache: pip
 
       - name: Set up Node.js 24
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v6
         with:
           node-version: "24"
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('**/pyproject.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
 
       - name: Install system and Bench dependencies
         run: |
@@ -198,17 +241,22 @@ jobs:
           python -m pip install --upgrade pip frappe-bench
           npm install --global yarn@1.22.22
 
-      - name: Initialize Bench with Frappe 16.63.1
+      - name: Optimize system for bench (vm.overcommit_memory)
         run: |
-          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.63.1 --python "$(which python)" ~/frappe-bench
+          sudo sysctl -w vm.overcommit_memory=1
+          echo "vm.overcommit_memory=1" | sudo tee -a /etc/sysctl.conf
+
+      - name: Initialize Bench with Frappe 16.65.0
+        run: |
+          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.65.0 --python "$(which python)" ~/frappe-bench
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
       - name: Install ERPNext, HRMS, and Sotrama
         working-directory: /home/runner/frappe-bench
         run: |
-          bench get-app --skip-assets --branch v16.62.0 erpnext
-          bench get-app --skip-assets --branch v16.60.2 hrms
+          bench get-app --skip-assets --branch v16.63.0 erpnext
+          bench get-app --skip-assets --branch v16.60.3 hrms
           bench get-app --skip-assets sotrama "$GITHUB_WORKSPACE"
           bench setup requirements --dev
 
@@ -221,9 +269,19 @@ jobs:
             bench --site test_site install-app erpnext
             bench --site test_site install-app hrms
             bench --site test_site install-app sotrama
-            bench --site test_site migrate
             bench --site test_site set-config allow_tests true
           } 2>&1 | tee /tmp/sotrama-install.log
+
+      - name: Create an ERPNext company for Fleet integration tests
+        working-directory: /home/runner/frappe-bench
+        run: |
+          bench --site test_site execute "frappe.get_doc({'doctype': 'Warehouse Type', 'name': 'Transit'}).insert(ignore_permissions=True) if not frappe.db.exists('Warehouse Type', 'Transit') else None"
+          bench --site test_site execute "frappe.get_attr('erpnext.setup.setup_wizard.operations.company_setup.create_fiscal_year_and_company')({'company_name': 'Sotrama CI', 'company_abbr': 'SCI', 'currency': 'DZD', 'country': 'Algeria'})"
+
+      - name: Disable hiredis for Python 3.14 compatibility
+        working-directory: /home/runner/frappe-bench
+        run: |
+          ./env/bin/python -c "import redis.connection; redis.connection.HIREDIS_AVAILABLE = False; print('hiredis disabled')"
 
       - name: Sync and validate Sotrama French Gettext catalog
         working-directory: /home/runner/frappe-bench
@@ -325,22 +383,14 @@ jobs:
           print(f"Compiled French catalogue covers {len(compiled_by_key)} active messages.")
           PY
 
-      - name: Create an ERPNext company for Fleet integration tests
-        working-directory: /home/runner/frappe-bench
-        run: |
-          bench --site test_site execute "frappe.get_doc({'doctype': 'Warehouse Type', 'name': 'Transit'}).insert(ignore_permissions=True) if not frappe.db.exists('Warehouse Type', 'Transit') else None"
-          bench --site test_site execute "frappe.get_attr('erpnext.setup.setup_wizard.operations.company_setup.create_fiscal_year_and_company')({'company_name': 'Sotrama CI', 'company_abbr': 'SCI', 'currency': 'DZD', 'country': 'Algeria'})"
-
-      - name: Disable hiredis for Python 3.14 compatibility
-        working-directory: /home/runner/frappe-bench
-        run: |
-          ./env/bin/python -c "import redis.connection; redis.connection.HIREDIS_AVAILABLE = False; print('hiredis disabled')"
-
-      - name: Run Sotrama server-side integration tests
+      - name: Run Sotrama server-side integration tests (parallel)
         working-directory: /home/runner/frappe-bench
         run: |
           set -o pipefail
-          bench --site test_site run-tests --app sotrama 2>&1 | tee /tmp/sotrama-tests.log
+          bench --site test_site run-parallel-tests --app sotrama \
+            --total-builds ${{ strategy.job-total }} \
+            --build-number ${{ matrix.container }} \
+            --lightmode 2>&1 | tee /tmp/sotrama-tests.log
 
       - name: Publish Sotrama test failure details
         if: failure()

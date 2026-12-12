@@ -18,6 +18,7 @@
   {
    "label": "Company",
    "fieldname": "company",
+   "remember_last_selected_value": 1,
    "fieldtype": "Link",
    "options": "Company",
    "reqd": 1,
@@ -110,6 +111,7 @@
   {
    "label": "Allocations",
    "fieldname": "allocations",
+   "allow_bulk_edit": 1,
    "fieldtype": "Table",
    "options": "Fleet Logistics Plan Allocation",
    "reqd": 1
@@ -128,6 +130,7 @@
  "naming_rule": "Expression",
  "autoname": "FLP-.YYYY.-.####",
  "title_field": "plan_title",
+ "show_title_field_in_link": 1,
  "search_fields": "plan_title,company,project,status",
  "show_name_in_global_search": 1,
  "sort_field": "period_start",

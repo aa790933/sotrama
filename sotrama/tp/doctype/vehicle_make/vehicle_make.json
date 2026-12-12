@@ -13,6 +13,7 @@
   {
    "label": "Make Name",
    "fieldname": "make_name",
+   "in_global_search": 1,
    "fieldtype": "Data",
    "in_list_view": 1,
    "reqd": 1,
@@ -43,6 +44,8 @@
  "show_title_field_in_link": 1,
  "naming_rule": "By fieldname",
  "autoname": "field:make_name",
+ "quick_entry": 1,
+ "allow_import": 1,
  "permissions": [
   {
    "role": "System Manager",
@@ -59,6 +62,7 @@
   },
   {
    "role": "Fleet Manager",
+   "import": 1,
    "permlevel": 0,
    "read": 1,
    "write": 1,

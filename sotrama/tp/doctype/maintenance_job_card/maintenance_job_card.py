@@ -3,6 +3,10 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, get_datetime, getdate, now_datetime, today
 
+from sotrama.tp.doctype.fleet_maintenance_plan.fleet_maintenance_plan import (
+    _is_blank_meter_reading,
+)
+
 
 class MaintenanceJobCard(Document):
     """
@@ -23,6 +27,10 @@ class MaintenanceJobCard(Document):
         self._validate_driver_at_time()
         self._validate_labour_lines()
         self._validate_other_costs()
+        # Capture new closing readings before the tamper guard, then let the guard
+        # protect the stored flags. `_generate_next_schedule` needs them because
+        # the Float column cannot represent "not entered" once it is 0.0.
+        self._capture_meter_reading_presence()
         self._validate_system_managed_fields()
         self._revalidate_completion_signoffs()
         self._calculate_totals()
@@ -477,6 +485,26 @@ class MaintenanceJobCard(Document):
                 )
             self.maintenance_schedule = schedule.name
 
+    def _capture_meter_reading_presence(self):
+        """Remember which closing meter readings were actually entered.
+
+        Frappe stores every Float as `NOT NULL DEFAULT 0` and serializes an
+        untouched value with `flt()`, so a blank reading and a real 0 km are
+        stored identically. That distinction only exists while the submitted
+        document is still in memory: once the card is reloaded from the database,
+        `odometer_after` already reads 0.0. Capture it here so
+        `_generate_next_schedule` can tell the two apart later.
+
+        Only a brand-new card is captured. Recomputing on later saves would read
+        the stored 0.0 as a real reading and erase the fact that nothing was
+        entered.
+        """
+        if not self.is_new():
+            return
+        for fieldname in ("odometer_after_recorded", "engine_hours_after_recorded"):
+            reading = self.get(fieldname.replace("_recorded", ""))
+            self.set(fieldname, 0 if _is_blank_meter_reading(reading) else 1)
+
     def _validate_odometer(self):
         for fieldname in ("odometer_before", "odometer_after"):
             value = self.get(fieldname)
@@ -807,25 +835,28 @@ class MaintenanceJobCard(Document):
             self.previous_schedule_next_due_engine_hours = (
                 sched.next_due_engine_hours
             )
-            service_odometer = self.odometer_after
-            if service_odometer is None:
-                service_odometer = frappe.db.get_value(
-                    "Fleet Vehicle", self.vehicle, "current_odometer"
-                )
-            if service_odometer is None:
-                service_odometer = sched.last_service_odometer
+            # Frappe stores every Float as NOT NULL DEFAULT 0, so a card that
+            # recorded no closing reading and one that recorded a real 0 km both
+            # read back as 0.0. The `*_recorded` flags are the only honest signal:
+            # without them, keep the plan's own last reading instead of writing the
+            # column default over a real service reading.
+            service_odometer = (
+                self.odometer_after
+                if self.odometer_after_recorded
+                else sched.last_service_odometer
+            )
             self.applied_schedule_last_service_odometer = service_odometer
-            service_engine_hours = self.engine_hours_after
-            if service_engine_hours is None:
-                service_engine_hours = frappe.db.get_value(
-                    "Fleet Vehicle", self.vehicle, "current_engine_hours"
-                )
-            if service_engine_hours is None:
-                service_engine_hours = sched.last_service_engine_hours
+            service_engine_hours = (
+                self.engine_hours_after
+                if self.engine_hours_after_recorded
+                else sched.last_service_engine_hours
+            )
             self.applied_schedule_last_service_engine_hours = service_engine_hours
             self.db_set(
                 {
                     "linked_maintenance_schedule": self.linked_maintenance_schedule,
+                    "odometer_after_recorded": self.odometer_after_recorded,
+                    "engine_hours_after_recorded": self.engine_hours_after_recorded,
                     "previous_schedule_last_service_date": self.previous_schedule_last_service_date,
                     "previous_schedule_last_service_odometer": self.previous_schedule_last_service_odometer,
                     "previous_schedule_last_service_job_card": self.previous_schedule_last_service_job_card,

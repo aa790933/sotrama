@@ -92,4 +92,25 @@ assert.equal(
     "Fleet reports must leave Company unset when the user has no default instead of inventing one",
 );
 
+const fleetCostChart = reports["Fleet Cost Analysis"].get_chart_data([], [
+    { vehicle: "VEH-1", license_plate: "PLATE-1", currency: "DZD", total_cost: 120 },
+    { vehicle: "VEH-2", license_plate: "PLATE-2", currency: "DZD", total_cost: 80 },
+]);
+assert.deepEqual(fleetCostChart.data.labels, ["PLATE-1", "PLATE-2"]);
+assert.deepEqual(fleetCostChart.data.datasets[0].values, [120, 80]);
+assert.equal(fleetCostChart.type, "bar");
+assert.equal(
+    reports["Fleet Cost Analysis"].get_chart_data([], [
+        { vehicle: "VEH-1", currency: "DZD", total_cost: 120 },
+        { vehicle: "VEH-2", currency: "EUR", total_cost: 80 },
+    ]),
+    undefined,
+    "Mixed-currency results must not render a misleading single-series chart",
+);
+assert.equal(
+    reports["Fleet Cost Analysis"].get_chart_data([], []),
+    undefined,
+    "Empty results must not render a chart",
+);
+
 console.log("Fleet report Company defaults, scoped lookups and dependent Vehicle filters are covered.");

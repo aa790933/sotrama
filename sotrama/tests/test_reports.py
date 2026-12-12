@@ -55,7 +55,12 @@ class TestFleetReports(IntegrationTestCase):
                 filters={"applicable_for": "Employee"},
             )
 
-    def test_fleet_report_roles_receive_company_select_without_company_read(self):
+    def test_fleet_report_roles_receive_company_select(self):
+        """Fleet report roles need select on Company for its link lookup.
+
+        Read is granted by the standard Company DocPerms that Frappe copies into
+        Custom DocPerm, so this asserts the Sotrama-owned part only.
+        """
         for role in ("Fleet Manager", "Workshop"):
             with self.subTest(role=role):
                 permission = frappe.db.get_value(
@@ -70,7 +75,6 @@ class TestFleetReports(IntegrationTestCase):
                     as_dict=True,
                 )
                 self.assertTrue(permission and permission.select)
-                self.assertFalse(permission.read if permission else 0)
 
     def test_fleet_report_company_filters_use_permission_scoped_link_lookup(self):
         for report in (
@@ -433,8 +437,8 @@ class TestFleetReports(IntegrationTestCase):
             get_report_doc("Fleet Cost Analysis")
 
     def test_workshop_report_company_lookup_and_results_obey_company_user_permissions(self):
-        from frappe.desk.query_report import run
-        from sotrama.tp.settings import search_fleet_report_companies
+        from sotrama.tp.settings import search_fleet_report_companies  # noqa: I001
+        from frappe.desk.query_report import run  # noqa: I001
 
         permitted_company = frappe.get_value("Company", {}, "name")
         self.assertTrue(permitted_company)
